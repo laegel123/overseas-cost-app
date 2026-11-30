@@ -24,6 +24,7 @@ export const SOURCE = {
 };
 
 // 기준정보 조회(getStandardInfoSvc.do) 코드 — classCode=AR 의 '서울특별시', classCode=BU 의 '대형마트'.
+// 판매점의 entpAreaCode 는 시·도 단위다 (구 단위는 areaDetailCode). 2026-11 주소가 서울인 154곳 모두 이 값.
 export const SEOUL_AREA_CODE = '020100000';
 export const LARGE_MART_TYPE_CODE = 'LM';
 
@@ -244,6 +245,7 @@ export default async function refresh(opts = {}) {
     return { source: 'kr_kca', cities: [], fields: [], changes: [], errors, warnings };
   };
   const query = (params) => new URLSearchParams({ serviceKey: apiKey, ...params }).toString();
+  // 오퍼레이션 이름은 공식 명세 그대로 — 판매점·상품·기준정보는 `.do` 가 붙고 가격 조회만 붙지 않는다.
   const priceUrl = (goodId, day) => `${API_BASE}/getProductPriceInfoSvc?${query({ goodInspectDay: day, goodId })}`;
 
   let martIds;
