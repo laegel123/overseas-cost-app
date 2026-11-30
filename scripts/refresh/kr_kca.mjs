@@ -256,26 +256,33 @@ export default async function refresh(opts = {}) {
     return fail(`No Seoul large-mart stores (entpAreaCode ${SEOUL_AREA_CODE}, entpTypeCode ${LARGE_MART_TYPE_CODE})`);
   }
 
-  // 첫 대표 상품으로 자료가 있는 가장 최근 조사일을 찾는다.
+  // 필드별 첫 상품을 차례로 시도해 서울 대형마트 판매가가 있는 가장 최근 조사일을 찾는다 — 상품 하나가
+  // 단종돼도 조사일을 못 찾는 일이 없도록. 공개 전 조사일은 resultCode 00 + 빈 결과로 온다 (01 은 날짜
+  // 형식 오류라 거슬러 올라가지 않고 실패시킨다).
   const allGoods = Object.values(PRODUCTS).flatMap((p) => p.goods);
-  const probe = allGoods[0];
+  const probes = Object.values(PRODUCTS).map((p) => p.goods[0]);
   const days = recentFridays(opts.now ?? new Date(), MAX_WEEKS_BACK);
   const pricesByGood = new Map();
   let surveyDay;
+  let probeId;
   try {
     for (const day of days) {
-      const prices = parseStorePrices(await fetchXml(priceUrl(probe.id, day)), martIds);
-      if (prices.length > 0) {
-        surveyDay = day;
-        pricesByGood.set(probe.id, prices);
-        break;
+      for (const probe of probes) {
+        probeId = probe.id;
+        const prices = parseStorePrices(await fetchXml(priceUrl(probe.id, day)), martIds);
+        if (prices.length > 0) {
+          surveyDay = day;
+          pricesByGood.set(probe.id, prices);
+          break;
+        }
       }
+      if (surveyDay) break;
     }
   } catch (err) {
-    return fail(`Price fetch failed (goodId ${probe.id}): ${redactErrorMessage(String(err?.message ?? 'unknown'))}`);
+    return fail(`Price fetch failed (goodId ${probeId}): ${redactErrorMessage(String(err?.message ?? 'unknown'))}`);
   }
   if (!surveyDay) {
-    return fail(`No Seoul large-mart price for goodId ${probe.id} on survey days ${days.join(', ')}`);
+    return fail(`No Seoul large-mart price for goodIds ${probes.map((p) => p.id).join(', ')} on survey days ${days.join(', ')}`);
   }
 
   for (const { id } of allGoods) {

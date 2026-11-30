@@ -156,7 +156,7 @@ export default async function refresh(opts = {}) {
       return { source: 'kr_kosis', cities: [], fields: [], changes: [], errors };
     }
     if (data && !Array.isArray(data) && typeof data === 'object' && 'err' in data) {
-      errors.push({ cityId: 'seoul', reason: `API error ${String(data.err)}: ${String(data.errMsg ?? '')}` });
+      errors.push({ cityId: 'seoul', reason: redactErrorMessage(`API error ${String(data.err)}: ${String(data.errMsg ?? '')}`) });
       return { source: 'kr_kosis', cities: [], fields: [], changes: [], errors };
     }
     cpiItems = parseCpiData(data);

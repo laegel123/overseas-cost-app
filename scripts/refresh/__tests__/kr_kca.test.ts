@@ -297,12 +297,15 @@ describe('refresh (integration)', () => {
       expect(u.searchParams.get('serviceKey')).toBe('test-api-key');
     }
     expect(urls[0]?.pathname).toMatch(/\/getStoreInfoSvc\.do$/);
-    // 직전 금요일(빈 결과) → 그 전 금요일 순으로 탐색.
-    expect(urls[1]?.searchParams.get('goodInspectDay')).toBe('20261127');
-    expect(urls[2]?.searchParams.get('goodInspectDay')).toBe('20261120');
-    const goodIds = urls.slice(2).map((u) => u.searchParams.get('goodId'));
+    // 직전 금요일은 필드별 첫 상품 7개가 모두 빈 결과 → 그 전 금요일에 첫 상품(224)부터 자료 있음.
+    const probeIds = Object.values(PRODUCTS).map((p) => p.goods[0]?.id);
+    const priceCalls = urls.slice(1);
+    expect(priceCalls.slice(0, probeIds.length).map((u) => [u.searchParams.get('goodInspectDay'), u.searchParams.get('goodId')]))
+      .toEqual(probeIds.map((id) => ['20261127', id]));
+    const rest = priceCalls.slice(probeIds.length);
+    expect(rest.every((u) => u.searchParams.get('goodInspectDay') === '20261120')).toBe(true);
     const allIds = Object.values(PRODUCTS).flatMap((p) => p.goods.map((g) => g.id));
-    expect(goodIds.sort()).toEqual([...allIds].sort());
+    expect(rest.map((u) => u.searchParams.get('goodId')).sort()).toEqual([...allIds].sort());
   });
 
   it('정상 응답: 가장 최근 자료 조사일의 서울 대형마트 판매가로 7개 필드 갱신', async () => {
@@ -355,8 +358,24 @@ describe('refresh (integration)', () => {
 
     expect(result.cities).toHaveLength(0);
     expect(result.errors).toEqual([
-      { cityId: 'seoul', reason: 'No Seoul large-mart price for goodId 224 on survey days 20261127, 20261120, 20261113, 20261106' },
+      {
+        cityId: 'seoul',
+        reason: 'No Seoul large-mart price for goodIds 224, 1075, 1785, 144, 1341, 295, 553 on survey days 20261127, 20261120, 20261113, 20261106',
+      },
     ]);
+  });
+
+  it('첫 probe 상품(224) 단종: 다음 필드 첫 상품으로 조사일을 찾고, 우유는 나머지 3개 상품으로', async () => {
+    mockFetch(fetchSpy, (url) => (url.searchParams.get('goodId') === '224' ? EMPTY_PRICE_XML : defaultRoute(url)));
+
+    const result = await refreshKrKca({ dryRun: true, now: NOW });
+
+    expect(result.errors).toEqual([]);
+    const byField = Object.fromEntries(
+      result.changes.map((c: RefreshChange) => [c.field.replace('food.groceries.', ''), c.newValue]),
+    );
+    // 우유 [3.2, 3.2222, 3.2778] ×2 → 정렬 3·4번째 3.2222 × 1000
+    expect(byField).toEqual({ ...EXPECTED, milk1L: 3222 });
   });
 
   it('판매점 목록에 서울 대형마트 없음: errors', async () => {

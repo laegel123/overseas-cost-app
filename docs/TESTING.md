@@ -3297,7 +3297,7 @@ afterEach(() => {
 - [x] 요청 주소: `B551919/ProductPriceInfoService` (판매점 목록 `getStoreInfoSvc.do`, 가격 `getProductPriceInfoSvc`) + `serviceKey`·`goodInspectDay`·`goodId` (ADR-090)
 - [x] XML 응답 파싱 (실제 응답 형식 — content-type `text/html`, 레코드 태그 `iros.openapi.service.vo.*`), resultCode `00`/`01` 추출
 - [x] 판매점 필터: 서울(`020100000`) + 대형마트(`LM`) 만 — 서울 슈퍼마켓·인천 대형마트 판매가 제외
-- [x] 조사일: 가장 최근 금요일부터 1주씩 (금요일 당일·월·연 경계), 직전 금요일이 빈 결과면 그 전 금요일
+- [x] 조사일: 가장 최근 금요일부터 1주씩 (금요일 당일·월·연 경계), 직전 금요일이 빈 결과면 그 전 금요일. 필드별 첫 상품을 차례로 시도 — 첫 상품(224) 단종에도 조사일을 찾고 우유는 남은 상품으로
 - [x] 7개 필드 (apple1kg 제외 — 참가격에 신선 과일 상품 없음) = 대표 상품 (판매가 ÷ 용량) 메디안 × 기준 용량, 상품 ID 중복 없음
 - [x] 기존 파일: groceries 만 병합 저장, apple1kg·restaurantMeal·cafe 는 기존 값 유지
 - [x] 최근 4주 조사일 모두 빈 결과·서울 대형마트 없음·resultCode 오류·resultCode 없는 응답·HTTP 4xx: errors (본문 코드·메시지·앞부분, 키 미노출)
