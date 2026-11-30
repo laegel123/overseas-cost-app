@@ -3,17 +3,19 @@
  *
  * 한국소비자원 참가격 → seoul.food.groceries 갱신.
  *
- * API: https://www.data.go.kr/data/15047042/openapi.do (생필품 가격)
- * 공공데이터포털 키 필요: KR_DATA_API_KEY
+ * API: 공공데이터포털 「한국소비자원_생필품 가격 정보_GW」 https://www.data.go.kr/data/15158701/openapi.do
+ *   `https://apis.data.go.kr/B551919/ProductPriceInfoService` — 응답은 XML 인데 content-type 은
+ *   `text/html` 로 온다. 정상 여부는 본문의 `resultCode` (`00`) 로 판정한다.
+ * 공공데이터포털 키 필요: KR_DATA_API_KEY (활용신청 자동승인)
  *
- * 방법: 32개 품목 중 8개 표준 매핑 (milk1L, eggs12, rice1kg, chicken1kg, bread, onion1kg, apple1kg, ramen)
- * 서울 대형마트 평균가 사용.
+ * 방법 (ADR-090): 필드별 대표 상품(PRODUCTS)의 최근 조사일(매주 금요일) 판매가 중 서울 대형마트 것만 모아
+ * (판매가 ÷ 용량) 메디안 × 기준 용량. 참가격 상품 목록에 신선 과일이 없어 apple1kg 는 갱신하지 않는다.
  */
 
 import { fetchWithRetry, readCity, writeCity, createMissingApiKeyError, createCitySeed, redactErrorMessage} from './_common.mjs';
 import { computePctChange } from './_outlier.mjs';
 
-const API_BASE = 'https://apis.data.go.kr/B553077/api/open/sdsc/priceOfNeccesGoodsService';
+const API_BASE = 'https://apis.data.go.kr/B551919/ProductPriceInfoService';
 
 export const SOURCE = {
   category: 'food',
@@ -21,106 +23,201 @@ export const SOURCE = {
   url: 'https://www.price.go.kr/',
 };
 
+// 기준정보 조회(getStandardInfoSvc.do) 코드 — classCode=AR 의 '서울특별시', classCode=BU 의 '대형마트'.
+export const SEOUL_AREA_CODE = '020100000';
+export const LARGE_MART_TYPE_CODE = 'LM';
+
+// 조사일 자료는 약 1주 뒤에 공개된다 (2026-11-20 조사분 입력 2026-11-27). 가장 최근 금요일부터 거슬러 찾는다.
+export const MAX_WEEKS_BACK = 4;
+
 /**
- * 품목명 → 우리 스키마 필드 매핑.
- * 참가격 API 품목명은 보통 정확히 일치하지만, prefix 매칭 fallback 도 지원 (normalizePrice 참고).
+ * 필드별 대표 상품 — 상품정보 조회(getProductInfoSvc.do) 의 goodId 와 상품 1개의 용량(qty).
+ * qty 와 targetQty 는 필드마다 같은 단위다 (ml·개·g·봉). 값 = (판매가 ÷ qty) 의 메디안 × targetQty.
+ * 2026-11 상품 목록 기준 (ADR-090). 상품이 단종되면 그 상품만 빠지고, 필드가 통째로 비면 errors/warnings 로 드러난다.
  *
- * @typedef {Object} ItemMapping
- * @property {string} field - 우리 스키마 필드명 (milk1L 등)
- * @property {number} unit - API 가 반환하는 가격 기준 단위 (예: 1000ml, 30개 등)
- * @property {string} baseUnit - 단위 종류 (ml/g/ea)
- * @property {number} [targetUnit] - 우리 스키마 변환 후 단위. 없으면 unit 그대로
- * @property {boolean} [fallback] - prefix 매칭 시점에 우선 매칭 제외 (normalizePrice 의 이중 패스 중
- *   첫 패스에서 skip). 정확 매칭 또는 endsWith 매칭 (라면 변종) 에서만 사용. 예: '라면' 매핑은
- *   '신라면'(정확매칭) / '진라면'(endsWith) 처럼 별도 패스에서만 사용 — '쌀(라면용)' 등 오탐 방지.
- *
- * @type {Record<string, ItemMapping>}
+ * @type {Record<string, {targetQty: number, goods: Array<{id: string, qty: number}>}>}
  */
-export const ITEM_MAPPING = {
-  '우유': { field: 'milk1L', unit: 1000, baseUnit: 'ml' },
-  '계란': { field: 'eggs12', unit: 30, baseUnit: 'ea', targetUnit: 12 },
-  '쌀': { field: 'rice1kg', unit: 20000, baseUnit: 'g', targetUnit: 1000 },
-  '닭고기': { field: 'chicken1kg', unit: 1000, baseUnit: 'g' },
-  '식빵': { field: 'bread', unit: 1, baseUnit: 'ea' },
-  '양파': { field: 'onion1kg', unit: 1000, baseUnit: 'g' },
-  '사과': { field: 'apple1kg', unit: 1000, baseUnit: 'g' },
-  '신라면': { field: 'ramen', unit: 5, baseUnit: 'ea', targetUnit: 1 },
-  '라면': { field: 'ramen', unit: 5, baseUnit: 'ea', targetUnit: 1, fallback: true },
+export const PRODUCTS = {
+  // 우유 소분류(030203005) 중 4개 브랜드 일반 흰우유
+  milk1L: {
+    targetQty: 1000,
+    goods: [
+      { id: '224', qty: 1000 }, // 서울우유 흰우유(1L)
+      { id: '1258', qty: 900 }, // 매일우유 오리지널(900ml)
+      { id: '1388', qty: 900 }, // 남양유업 맛있는우유GT(900ml)
+      { id: '1389', qty: 900 }, // 파스퇴르우유 후레쉬(900ml)
+    ],
+  },
+  // 계란 소분류(030101001) 중 일반란 (동물복지·유정란·목초란 제외)
+  eggs12: {
+    targetQty: 12,
+    goods: [
+      { id: '1075', qty: 15 }, // CJ 1등급 깨끗한 계란(15개)
+      { id: '1598', qty: 10 }, // CJ 1등급 깨끗한 계란(10개)
+    ],
+  },
+  // 쌀(백미) 소분류(030205015) 전체
+  rice1kg: {
+    targetQty: 1000,
+    goods: [
+      { id: '1785', qty: 10000 }, // 햇살드리 수향미(10kg)
+      { id: '1782', qty: 4000 }, // 임금님표 이천쌀(4kg)
+      { id: '1783', qty: 4000 }, // 대왕님표 여주 진상미(4kg)
+      { id: '1784', qty: 10000 }, // 김천 금물쌀(10kg)
+      { id: '1739', qty: 10000 }, // 당찬진미 특등급(10kg)
+      { id: '1569', qty: 10000 }, // 대왕님표 여주 진상미(10kg)
+      { id: '1568', qty: 10000 }, // 임금님표 이천쌀 특등급(10kg)
+      { id: '1570', qty: 10000 }, // 바른고을 의성진쌀(10kg)
+      { id: '1571', qty: 10000 }, // 당진 해나루쌀 특등급(10kg)
+      { id: '1572', qty: 10000 }, // 철원 오대쌀(10kg)
+    ],
+  },
+  // 닭고기 소분류(030101003) 전체 — 백숙용 통닭
+  chicken1kg: {
+    targetQty: 1000,
+    goods: [
+      { id: '144', qty: 1050 }, // 하림 참진 토종닭백숙(1.05kg)
+      { id: '1626', qty: 1050 }, // 하림 동물복지 닭백숙(1.05kg)
+    ],
+  },
+  // 빵 소분류(030201001) 중 식빵 — 1봉 가격
+  bread: {
+    targetQty: 1,
+    goods: [
+      { id: '1341', qty: 1 }, // 탕종숙식빵(420g)
+      { id: '1603', qty: 1 }, // 촉촉한 우유식빵(330g)
+    ],
+  },
+  // 양파 소분류(030102002) — 상품 용량이 '1망' 이라 상품명의 1.5kg 을 쓴다
+  onion1kg: {
+    targetQty: 1000,
+    goods: [{ id: '295', qty: 1500 }], // 양파(껍질 있는 망포장, 1.5kg)
+  },
+  // 라면 소분류(030201011) 중 신라면
+  ramen: {
+    targetQty: 1,
+    goods: [{ id: '553', qty: 5 }], // 신라면(5개입)
+  },
 };
 
+export const REQUIRED_FIELDS = ['milk1L', 'eggs12', 'rice1kg', 'chicken1kg', 'bread'];
+
 /**
- * API 응답에서 가격 데이터 파싱.
- * @param {unknown} data
- * @returns {Array<{itemName: string, price: number, unit: number}>}
+ * XML 에서 `<tag>…</tag>` 레코드를 {자식 태그: 텍스트} 객체 배열로 파싱.
+ * @param {string} xml
+ * @param {string} tag
+ * @returns {Array<Record<string, string>>}
  */
-export function parsePriceData(data) {
-  const items = [];
-
-  if (!data || typeof data !== 'object') return items;
-
-  const response = data;
-  const body = response.response?.body;
-  const itemList = body?.items?.item;
-
-  if (!Array.isArray(itemList)) return items;
-
-  for (const item of itemList) {
-    const itemName = item?.goodsName;
-    const price = parseFloat(item?.price);
-    // unit 은 단위환산 보정값 (예: 500ml → 1L 변환). 0 또는 음수는 1 로 간주 — falsy chain 회피.
-    const parsedUnit = parseFloat(item?.unit);
-    const unit = Number.isFinite(parsedUnit) && parsedUnit > 0 ? parsedUnit : 1;
-    const regionName = item?.areaName;
-
-    if (regionName !== '서울') continue;
-
-    if (typeof itemName === 'string' && Number.isFinite(price) && price > 0) {
-      items.push({ itemName: itemName.trim(), price, unit });
+export function parseRecords(xml, tag) {
+  const escaped = tag.replace(/\./g, '\\.');
+  const recordRegex = new RegExp(`<${escaped}>([\\s\\S]*?)</${escaped}>`, 'g');
+  const records = [];
+  for (const match of xml.matchAll(recordRegex)) {
+    const record = {};
+    for (const field of match[1].matchAll(/<(\w+)>([^<]*)<\/\1>/g)) {
+      record[field[1]] = field[2].trim();
     }
+    records.push(record);
   }
-
-  return items;
+  return records;
 }
 
 /**
- * 품목 가격 → 표준 단위 변환.
- * @param {string} itemName
- * @param {number} price
- * @param {number} unit
- * @returns {{field: string, value: number} | null}
+ * 응답 코드 추출. 정상 = `00`. 오류 예: `01` 올바른 조사일자가 아닙니다, `02` classCode 값이 정확하지 않습니다.
+ * @param {string} xml
+ * @returns {{code: string | null, msg: string}}
  */
-export function normalizePrice(itemName, price, unit) {
-  let mapping = ITEM_MAPPING[itemName];
+export function parseResultCode(xml) {
+  const code = /<resultCode>(\w+)<\/resultCode>/.exec(xml)?.[1] ?? null;
+  const msg = /<resultMsg>([^<]*)<\/resultMsg>/.exec(xml)?.[1] ?? '';
+  return { code, msg };
+}
 
-  // 1) 정확 매칭 우선 (위에서 처리). 2) 정확 매칭 실패 시 prefix 매칭 — 부분 문자열 오탐 방지.
-  // (예: '쌀(20kg)' → '쌀' 매칭 OK, but '현미쌀' / '메추리계란' 은 prefix 가 아니라서 매칭 안 됨)
-  if (!mapping) {
-    for (const [key, m] of Object.entries(ITEM_MAPPING)) {
-      if (itemName.startsWith(key) && !m.fallback) {
-        mapping = m;
-        break;
-      }
+/**
+ * now 이전(당일 포함) 금요일부터 1주씩 거슬러 count 개의 조사일 (YYYYMMDD, UTC 기준).
+ * @param {Date} now
+ * @param {number} count
+ * @returns {string[]}
+ */
+export function recentFridays(now, count) {
+  const daysSinceFriday = (now.getUTCDay() - 5 + 7) % 7;
+  const days = [];
+  for (let week = 0; week < count; week++) {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - daysSinceFriday - week * 7));
+    days.push(`${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}${String(d.getUTCDate()).padStart(2, '0')}`);
+  }
+  return days;
+}
+
+/**
+ * 메디안.
+ * @param {number[]} values
+ * @returns {number | null}
+ */
+export function median(values) {
+  if (values.length === 0) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
+}
+
+/**
+ * 판매점 목록에서 서울 대형마트 entpId 집합.
+ * @param {string} xml getStoreInfoSvc.do 응답
+ * @returns {Set<string>}
+ */
+export function parseSeoulMartIds(xml) {
+  const ids = new Set();
+  for (const store of parseRecords(xml, 'iros.openapi.service.vo.entpInfoVO')) {
+    if (store.entpAreaCode === SEOUL_AREA_CODE && store.entpTypeCode === LARGE_MART_TYPE_CODE && store.entpId) {
+      ids.add(store.entpId);
     }
   }
+  return ids;
+}
 
-  // 라면 변종 (X라면) 만 endsWith 매칭. 다른 품목은 startsWith 만 — '메추리계란' / '현미쌀' 등 오탐 차단.
-  if (!mapping) {
-    const ramenMapping = ITEM_MAPPING['라면'];
-    if (itemName.endsWith('라면') && ramenMapping) {
-      mapping = ramenMapping;
-    }
+/**
+ * 상품 가격 응답에서 지정 판매점의 판매가만 추출.
+ * @param {string} xml getProductPriceInfoSvc 응답
+ * @param {Set<string>} storeIds
+ * @returns {number[]}
+ */
+export function parseStorePrices(xml, storeIds) {
+  const prices = [];
+  for (const row of parseRecords(xml, 'iros.openapi.service.vo.goodPriceVO')) {
+    const price = Number(row.goodPrice);
+    if (storeIds.has(row.entpId) && Number.isFinite(price) && price > 0) prices.push(price);
   }
+  return prices;
+}
 
-  if (!mapping) return null;
-
-  let normalizedPrice = price;
-
-  // mapping.targetUnit 이 정의된 경우만 단위 환산 — undefined 면 mapping.unit == basePrice 단위.
-  if (mapping.targetUnit !== undefined) {
-    normalizedPrice = (price / unit) * mapping.targetUnit;
+/**
+ * 상품별 서울 대형마트 판매가 → 필드별 값.
+ * @param {Map<string, number[]>} pricesByGood goodId → 판매가 배열
+ * @returns {Record<string, number>} 판매가가 하나도 없는 필드는 빠진다
+ */
+export function computeGroceries(pricesByGood) {
+  const values = {};
+  for (const [field, { targetQty, goods }] of Object.entries(PRODUCTS)) {
+    const unitPrices = goods.flatMap(({ id, qty }) => (pricesByGood.get(id) ?? []).map((p) => p / qty));
+    const m = median(unitPrices);
+    if (m !== null) values[field] = Math.round(m * targetQty);
   }
+  return values;
+}
 
-  return { field: mapping.field, value: Math.round(normalizedPrice) };
+/**
+ * XML 요청 1건. resultCode 가 `00` 이 아니면 throw (본문의 코드·메시지 포함).
+ * @param {string} url
+ * @returns {Promise<string>}
+ */
+async function fetchXml(url) {
+  const response = await fetchWithRetry(url, { timeoutMs: 20000 });
+  const xml = await response.text();
+  const { code, msg } = parseResultCode(xml);
+  if (code === null) throw new Error(`Unexpected response (no resultCode): ${xml.slice(0, 200)}`);
+  if (code !== '00') throw new Error(`API error ${code}: ${msg}`);
+  return xml;
 }
 
 /**
@@ -129,7 +226,7 @@ export function normalizePrice(itemName, price, unit) {
 
 /**
  * 한국소비자원 참가격 → seoul.food.groceries 갱신.
- * @param {{dryRun?: boolean}} [opts]
+ * @param {{dryRun?: boolean, now?: Date}} [opts]
  * @returns {Promise<RefreshResult>}
  */
 export default async function refresh(opts = {}) {
@@ -141,57 +238,68 @@ export default async function refresh(opts = {}) {
   }
 
   const errors = [];
-  const params = new URLSearchParams({
-    serviceKey: apiKey,
-    numOfRows: '100',
-    pageNo: '1',
-    type: 'json',
-  });
-  const url = `${API_BASE}?${params}`;
+  const warnings = [];
+  const fail = (reason) => {
+    errors.push({ cityId: 'seoul', reason });
+    return { source: 'kr_kca', cities: [], fields: [], changes: [], errors, warnings };
+  };
+  const query = (params) => new URLSearchParams({ serviceKey: apiKey, ...params }).toString();
+  const priceUrl = (goodId, day) => `${API_BASE}/getProductPriceInfoSvc?${query({ goodInspectDay: day, goodId })}`;
 
-  let priceItems;
+  let martIds;
   try {
-    const response = await fetchWithRetry(url, { timeoutMs: 20000 });
-    const contentType = response.headers.get('content-type') ?? '';
-
-    if (contentType.includes('xml') || contentType.includes('html')) {
-      const text = await response.text();
-      if (text.includes('SERVICE_KEY_IS_NOT_REGISTERED_ERROR') || text.includes('LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR')) {
-        errors.push({ cityId: 'seoul', reason: 'API key invalid or rate limited' });
-        return { source: 'kr_kca', cities: [], fields: [], changes: [], errors };
-      }
-      errors.push({ cityId: 'seoul', reason: 'Unexpected response format (expected JSON)' });
-      return { source: 'kr_kca', cities: [], fields: [], changes: [], errors };
-    }
-
-    const data = await response.json();
-    priceItems = parsePriceData(data);
+    martIds = parseSeoulMartIds(await fetchXml(`${API_BASE}/getStoreInfoSvc.do?${query({})}`));
   } catch (err) {
-    errors.push({ cityId: 'seoul', reason: `Fetch failed: ${redactErrorMessage(String(err?.message ?? "unknown"))}` });
-    return { source: 'kr_kca', cities: [], fields: [], changes: [], errors };
+    return fail(`Store list fetch failed: ${redactErrorMessage(String(err?.message ?? 'unknown'))}`);
+  }
+  if (martIds.size === 0) {
+    return fail(`No Seoul large-mart stores (entpAreaCode ${SEOUL_AREA_CODE}, entpTypeCode ${LARGE_MART_TYPE_CODE})`);
   }
 
-  if (priceItems.length === 0) {
-    errors.push({ cityId: 'seoul', reason: 'No price data found for Seoul' });
-    return { source: 'kr_kca', cities: [], fields: [], changes: [], errors };
+  // 첫 대표 상품으로 자료가 있는 가장 최근 조사일을 찾는다.
+  const allGoods = Object.values(PRODUCTS).flatMap((p) => p.goods);
+  const probe = allGoods[0];
+  const days = recentFridays(opts.now ?? new Date(), MAX_WEEKS_BACK);
+  const pricesByGood = new Map();
+  let surveyDay;
+  try {
+    for (const day of days) {
+      const prices = parseStorePrices(await fetchXml(priceUrl(probe.id, day)), martIds);
+      if (prices.length > 0) {
+        surveyDay = day;
+        pricesByGood.set(probe.id, prices);
+        break;
+      }
+    }
+  } catch (err) {
+    return fail(`Price fetch failed (goodId ${probe.id}): ${redactErrorMessage(String(err?.message ?? 'unknown'))}`);
+  }
+  if (!surveyDay) {
+    return fail(`No Seoul large-mart price for goodId ${probe.id} on survey days ${days.join(', ')}`);
   }
 
-  const newGroceries = {};
-  const mappedFields = new Set();
-
-  for (const item of priceItems) {
-    const normalized = normalizePrice(item.itemName, item.price, item.unit);
-    if (normalized && !mappedFields.has(normalized.field)) {
-      newGroceries[normalized.field] = normalized.value;
-      mappedFields.add(normalized.field);
+  for (const { id } of allGoods) {
+    if (pricesByGood.has(id)) continue;
+    try {
+      pricesByGood.set(id, parseStorePrices(await fetchXml(priceUrl(id, surveyDay)), martIds));
+    } catch (err) {
+      // 상품 1개 실패는 그 상품만 빠진다 — 필드가 통째로 비면 아래에서 errors/warnings 로 남는다.
+      warnings.push({ cityId: 'seoul', reason: `Price fetch failed for goodId ${id} (${surveyDay}): ${redactErrorMessage(String(err?.message ?? 'unknown'))}` });
     }
   }
 
-  const requiredFields = ['milk1L', 'eggs12', 'rice1kg', 'chicken1kg', 'bread'];
-  const missingFields = requiredFields.filter((f) => !(f in newGroceries));
+  const newGroceries = computeGroceries(pricesByGood);
+
+  const missingFields = Object.keys(PRODUCTS).filter((f) => !(f in newGroceries));
   for (const field of missingFields) {
-    errors.push({ cityId: 'seoul', reason: `Missing required field: ${field}` });
+    const reason = `No Seoul large-mart price for ${field} on ${surveyDay}`;
+    if (REQUIRED_FIELDS.includes(field)) {
+      errors.push({ cityId: 'seoul', reason: `Missing required field: ${field} — ${reason}` });
+    } else {
+      warnings.push({ cityId: 'seoul', reason: `${reason}, keeping existing value` });
+    }
   }
+  const missingRequired = missingFields.filter((f) => REQUIRED_FIELDS.includes(f));
 
   let oldData;
   try {
@@ -204,8 +312,8 @@ export default async function refresh(opts = {}) {
 
   // 신규 도시 (CITY_NOT_FOUND) + 필수 필드 누락 시 write 차단 — createCitySeed 의 0 placeholder 가
   // 그대로 저장되어 validate_cities 가 차단하는 것을 사전 방지.
-  if (!oldData && missingFields.length > 0) {
-    return { source: 'kr_kca', cities: [], fields: [], changes: [], errors };
+  if (!oldData && missingRequired.length > 0) {
+    return { source: 'kr_kca', cities: [], fields: [], changes: [], errors, warnings };
   }
 
   const changes = [];
@@ -243,6 +351,6 @@ export default async function refresh(opts = {}) {
     fields,
     changes,
     errors,
+    warnings,
   };
 }
-

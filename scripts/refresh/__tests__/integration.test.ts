@@ -324,6 +324,21 @@ describe('Integration: Workflow YAML Validation', () => {
     expect(fetcherIdOf(skip!)).toBeNull();
   });
 
+  // KOSIS 는 공공데이터포털 키(KR_DATA_API_KEY)를 err 11 로 거부한다 (ADR-090). kosis.kr 에서 따로
+  // 발급한 KOSIS_API_KEY 가 있을 때만 실행 — 키 등록 전에도 kr_kosis 때문에 게이트가 빨간불이 되지 않는다.
+  it('refresh-prices: kr_kosis 는 KOSIS_API_KEY 있을 때만 실행, 없으면 skip 경고', () => {
+    const content = fs.readFileSync(path.join(WORKFLOW_DIR, 'refresh-prices.yml'), 'utf-8');
+    expect(content).toMatch(/^\s+KOSIS_API_KEY: \$\{\{ secrets\.KOSIS_API_KEY \}\}$/m);
+    const steps = splitSteps(content);
+    const run = steps.find((s) => fetcherIdOf(s) === 'kr_kosis');
+    expect(run).toBeDefined();
+    expect(run).toMatch(/^\s+if: env\.KOSIS_API_KEY != ''$/m);
+    const skip = steps.find((s) => /^\s+if: env\.KOSIS_API_KEY == ''$/m.test(s));
+    expect(skip).toBeDefined();
+    expect(skip).toContain('::warning::KOSIS_API_KEY not set, skipping kr_kosis.mjs');
+    expect(fetcherIdOf(skip!)).toBeNull();
+  });
+
   it('build / validate / detect_outliers step 에는 continue-on-error 없음 (스키마 위반 fail-fast)', () => {
     for (const workflow of REFRESH_WORKFLOWS) {
       const content = fs.readFileSync(path.join(WORKFLOW_DIR, workflow), 'utf-8');
