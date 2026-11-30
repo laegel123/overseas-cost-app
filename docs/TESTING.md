@@ -3294,17 +3294,26 @@ afterEach(() => {
 
 #### `kr_kca.mjs` (한국소비자원 참가격)
 
-- [x] 32개 품목 중 8개 표준 매핑 (milk1L, eggs12, rice1kg, chicken1kg, bread, onion1kg, apple1kg, ramen)
-- [x] ramen 매핑: "신라면" 키워드 검색 (없으면 일반 라면 평균)
-- [x] 매핑 누락 품목: errors + 기존값 유지
-- [x] 가격 단위 처리 (개당·100g당 등)
+- [x] 요청 주소: `B551919/ProductPriceInfoService` (판매점 목록 `getStoreInfoSvc.do`, 가격 `getProductPriceInfoSvc`) + `serviceKey`·`goodInspectDay`·`goodId` (ADR-090)
+- [x] XML 응답 파싱 (실제 응답 형식 — content-type `text/html`, 레코드 태그 `iros.openapi.service.vo.*`), resultCode `00`/`01` 추출
+- [x] 판매점 필터: 서울(`020100000`) + 대형마트(`LM`) 만 — 서울 슈퍼마켓·인천 대형마트 판매가 제외
+- [x] 조사일: 가장 최근 금요일부터 1주씩 (금요일 당일·월·연 경계), 직전 금요일이 빈 결과면 그 전 금요일
+- [x] 7개 필드 (apple1kg 제외 — 참가격에 신선 과일 상품 없음) = 대표 상품 (판매가 ÷ 용량) 메디안 × 기준 용량, 상품 ID 중복 없음
+- [x] 기존 파일: groceries 만 병합 저장, apple1kg·restaurantMeal·cafe 는 기존 값 유지
+- [x] 최근 4주 조사일 모두 빈 결과·서울 대형마트 없음·resultCode 오류·resultCode 없는 응답·HTTP 4xx: errors (본문 코드·메시지·앞부분, 키 미노출)
+- [x] 필수 필드 판매가 없음: errors + 나머지 필드 갱신 / 비필수 필드: warnings + 기존 값 유지 / 상품 1개 요청 실패: 그 상품만 빠지고 warnings
+- [x] 신규 도시 + 필수 필드 누락: write 차단
 
 #### `kr_kosis.mjs` (통계청 외식·교통 CPI)
 
 - [x] 외식 CPI 추출 → restaurantMeal 변환 (정적 보정계수 적용)
 - [x] 카페·음료 CPI → cafe 변환
 - [x] CPI 시계열 응답: 최신 월 사용
-- [x] 통계 ID 정확
+- [ ] 통계 ID 정확 — 실제 KOSIS 키로 확인된 적 없음, 필수 `objL1` 미전달 (ADR-090)
+- [x] 키는 `KOSIS_API_KEY` (공공데이터포털 키 아님), 없으면 MissingApiKeyError — 워크플로는 skip + 경고 (integration.test.ts)
+- [x] content-type `text/html` 인 JSON 본문 파싱 (실제 응답 형식)
+- [x] 인증 오류 실제 응답 (200 + `{"err":"11","errMsg":"유효하지 않은 인증KEY입니다."}`): errors 에 err·errMsg
+- [x] 비-JSON 응답: errors 에 형식 오류 + 본문 앞부분
 
 #### `kr_seoul_metro.mjs` (서울교통공사)
 
@@ -3824,6 +3833,7 @@ actionlint 가 CI 워크플로우로 자동화되어 있지 않다 — 본 항�
 - [x] 각 워크플로우의 마지막 step 은 `Fail if any fetcher failed` (`if: always()`) 게이트이고 그 워크플로우의 fetcher step id **전부**의 `steps.<id>.outcome` 을 참조 — 새 fetcher step 추가 시 게이트 누락 차단 (ADR-079)
 - [x] build_data / validate_cities / detect_outliers step 에는 `continue-on-error` 없음 — 스키마 위반 fail-fast 유지 (ADR-079)
 - [x] `refresh-rent.yml` 의 us_hud 는 `US_HUD_API_KEY` 가 있을 때만 실행하고, 없으면 skip 안내 step 이 `::warning::` 을 남긴다 — 키 등록 전에도 게이트 빨간불 없음 (AUTOMATION.md §4.5c, ADR-085)
+- [x] `refresh-prices.yml` 의 kr_kosis 는 `KOSIS_API_KEY` 가 있을 때만 실행하고, 없으면 skip 안내 step 이 `::warning::` 을 남긴다 — 공공데이터포털 키(`KR_DATA_API_KEY`)로는 실행하지 않음 (ADR-090)
 
 ### 9-A.14 `_registry.mjs` (도시 ↔ 출처 매핑)
 

@@ -92,17 +92,22 @@ CPI 또는 공공 가격조사 데이터에서 매핑. 항목별 매핑은 도�
 ### 식재료
 
 - **출처**: 한국소비자원 **참가격**
-- **API**: `https://www.data.go.kr/data/15047042/openapi.do` (생필품 가격)
-- **공공데이터포털 키 필요**
+- **API**: `https://apis.data.go.kr/B551919/ProductPriceInfoService` — 공공데이터포털 「한국소비자원_생필품 가격 정보_GW」 (https://www.data.go.kr/data/15158701/openapi.do)
+- **공공데이터포털 키 필요** (`KR_DATA_API_KEY`, 활용신청 자동승인)
 - **자동화**: `scripts/refresh/kr_kca.mjs` — 주 1회
-- **방법**: 32개 품목 중 우리 8개 매핑 (우유·계란·쌀·닭가슴살·식빵·양파·사과·라면). 서울 대형마트 평균가.
+- **방법**: 필드별 대표 상품(`PRODUCTS`, 7개 필드 22개 상품)의 최근 조사일 판매가 중 **서울(`020100000`) 대형마트(`LM`)** 판매가만 모아 (판매가 ÷ 용량) 메디안 × 기준 용량 (ADR-090). 조사일은 매주 금요일이고 약 1주 뒤 공개돼, 가장 최근 금요일부터 4주 전까지 거슬러 자료가 있는 날을 쓴다
+- **응답**: XML 인데 content-type 은 `text/html`. 정상 resultCode `00` (자료 없는 조사일도 `00` + 빈 `<result/>`), 조사일 형식 오류 `01`
+- **한계**: 참가격 상품 목록에 신선 과일이 없어 `apple1kg` 는 갱신하지 않는다 (기존 값 유지). 서울 대형마트는 이마트·농협유통 31곳이라 지점 간 가격 차이가 거의 없다
 
 ### 외식·카페
 
 - **출처**: 통계청 **KOSIS 소비자물가지수 (외식)** + 정적 보정
-- **API**: `https://kosis.kr/openapi/`
+- **API**: `https://kosis.kr/openapi/Param/statisticsParameterData.do`
+- **KOSIS 인증키 필요** (`KOSIS_API_KEY`) — https://kosis.kr/openapi/ 에서 따로 발급한다. 공공데이터포털 키는 `err 11 유효하지 않은 인증KEY` 로 거부된다. 키가 없으면 워크플로가 건너뛴다 (ADR-090)
 - **자동화**: `scripts/refresh/kr_kosis.mjs` — 주 1회
 - **방법**: 외식·음료 카테고리 평균값 + 정적 보정계수 1.0
+- **응답**: JSON 인데 content-type 은 `text/html`. 오류도 HTTP 200 + `{"err": "...", "errMsg": "..."}`
+- **미검증**: 통계표 `DT_1J22011`·항목 `G1201`/`G1301` 은 실제 응답으로 확인된 적이 없고, 공식 명세상 필수인 `objL1` 을 보내지 않는다. 키 등록 후 첫 실행의 err·errMsg 를 보고 맞춘다 (ADR-090)
 
 ### 교통
 

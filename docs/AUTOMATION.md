@@ -420,7 +420,8 @@ GitHub Actions Secrets 로 관리. 무료 키들이라 비용 0.
 
 | Secret              | 출처                              | 발급                                                     |
 | ------------------- | --------------------------------- | -------------------------------------------------------- |
-| `KR_DATA_API_KEY`   | 공공데이터포털 (KOSIS·국토부·KCA) | https://www.data.go.kr — 무료, 즉시                      |
+| `KR_DATA_API_KEY`   | 공공데이터포털 (국토부·KCA)       | https://www.data.go.kr — 무료, 즉시. 서비스마다 활용신청 (`kr_molit` 전월세·`kr_kca` 생필품 가격, 둘 다 자동승인) |
+| `KOSIS_API_KEY`     | KOSIS 공유서비스 (`kr_kosis`)     | https://kosis.kr/openapi/ — 무료, 회원가입 후 인증키 신청. 공공데이터포털 키와 다르다. 없으면 `kr_kosis` skip + 경고 (ADR-090) |
 | `US_BLS_API_KEY`    | US BLS API                        | https://www.bls.gov/developers/ — 무료, 이메일 인증      |
 | `US_CENSUS_API_KEY` | US Census                         | https://api.census.gov/data/key_signup.html — 무료, 즉시 |
 | `US_HUD_API_KEY`    | HUD User FMR API (`us_hud`)       | https://www.huduser.gov/hudapi/public/register — 무료, 가입·메일 인증 후 access token 생성. `Authorization: Bearer` 로 전송 (ADR-085) |
