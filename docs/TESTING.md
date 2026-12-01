@@ -3309,7 +3309,11 @@ afterEach(() => {
 - [x] 외식 CPI 추출 → restaurantMeal 변환 (정적 보정계수 적용)
 - [x] 카페·음료 CPI → cafe 변환
 - [x] CPI 시계열 응답: 최신 월 사용
-- [ ] 통계 ID 정확 — 실제 KOSIS 키로 확인된 적 없음, 필수 `objL1` 미전달 (ADR-090)
+- [x] 요청: `DT_1J22112` · `objL1=T11` (서울) · `objL2=F01+F01K01133` (외식·커피(외식)) · `itmId=T` — 2026-12-01 실제 응답으로 확인 (ADR-091)
+- [x] 실제 응답 행 형태: 품목 코드는 `C2` (`ITM_ID` 는 항목 `T`), 단위 `2020＝100` 의 전각 `＝` 정규화, `C2` 없는 행 무시
+- [x] 최신 월 지수 × 2020 기준 가격 — 2026-10 서울 외식 128.68 → 11,600 · 커피(외식) 111.87 → 6,200
+- [x] 단위가 2020=100 이 아니면 (기준년도 개편): errors + 갱신 없음
+- [x] 최신 월이 `MAX_LAG_MONTHS`(3)개월보다 오래되면 (표 갱신 중단 의심): 값은 갱신 + warnings. `monthsBehind` 연 경계
 - [x] 키는 `KOSIS_API_KEY` (공공데이터포털 키 아님), 없으면 MissingApiKeyError — 워크플로는 skip + 경고 (integration.test.ts)
 - [x] content-type `text/html` 인 JSON 본문 파싱 (실제 응답 형식)
 - [x] 인증 오류 실제 응답 (200 + `{"err":"11","errMsg":"유효하지 않은 인증KEY입니다."}`): errors 에 err·errMsg

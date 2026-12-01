@@ -244,7 +244,7 @@ describe('refresh (integration)', () => {
     expect(result.errors).toEqual([]);
     expect(result.changes).toHaveLength(2);
     expect(result.warnings).toHaveLength(2);
-    expect(result.warnings[0]?.reason).toContain('Latest CPI for restaurantMeal (F01) is 202610');
+    expect(result.warnings?.[0]?.reason).toContain('Latest CPI for restaurantMeal (F01) is 202610');
   });
 
   it('dryRun=true: 파일 미갱신', async () => {

@@ -21,6 +21,7 @@ PR #19 review (data-automation step 0–3) 에서 다음 4 가지 방법론적 �
    - 출처 추적:
      - `kr_kosis.mjs` `restaurantMeal`: KOSIS "도시별 소비자물가지수" 표 (코드 `DT_1J17001`) §외식 / 일반음식점 평균가 2020
      - `kr_kosis.mjs` `cafe`: 동 표의 §커피전문점 평균가 2020
+     - 정정 (2026-12-01, [ADR-091](091-kr-kosis-seoul-dining-cpi-table.md)): 위 두 근거는 확인되지 않는다. 지수 표에는 가격이 없고, `DT_1J17001` 은 2021.11 에서 수록이 끝났다. `kr_kosis` 가 실제로 쓰는 지수는 `DT_1J22112` 의 서울 외식·커피(외식) 이다.
    - 기준년도 변경 시 (예: 2025 = 100 으로 전환) 모든 출처 일괄 갱신 + 본 ADR 갱신.
 
 3. **BLS 지역 → 도시별 보정계수** (us_bls.mjs `CITY_ADJUSTMENT` — step 4 도입 예정):
