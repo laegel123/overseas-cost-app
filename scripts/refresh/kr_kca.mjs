@@ -9,10 +9,12 @@
  * 공공데이터포털 키 필요: KR_DATA_API_KEY (활용신청 자동승인)
  *
  * 방법 (ADR-090): 필드별 대표 상품(PRODUCTS)의 최근 조사일(매주 금요일) 판매가 중 서울 대형마트 것만 모아
- * (판매가 ÷ 용량) 메디안 × 기준 용량. 참가격 상품 목록에 신선 과일이 없어 apple1kg 는 갱신하지 않는다.
+ * (판매가 ÷ 용량) 메디안 × 기준 용량. 갱신하지 않는 필드 (기존 값 유지):
+ *   - apple1kg — 참가격 상품 목록에 신선 과일이 없다.
+ *   - eggs12·chicken1kg — 참가격에 CJ 1등급 브랜드란, 토종닭·동물복지 백숙만 있어 대표성이 없다 (2026-12-01 결정).
  */
 
-import { fetchWithRetry, readCity, writeCity, createMissingApiKeyError, createCitySeed, redactErrorMessage} from './_common.mjs';
+import { fetchWithRetry, readCity, writeCity, createMissingApiKeyError, redactErrorMessage} from './_common.mjs';
 import { computePctChange } from './_outlier.mjs';
 
 const API_BASE = 'https://apis.data.go.kr/B551919/ProductPriceInfoService';
@@ -49,14 +51,6 @@ export const PRODUCTS = {
       { id: '1389', qty: 900 }, // 파스퇴르우유 후레쉬(900ml)
     ],
   },
-  // 계란 소분류(030101001) 중 일반란 (동물복지·유정란·목초란 제외)
-  eggs12: {
-    targetQty: 12,
-    goods: [
-      { id: '1075', qty: 15 }, // CJ 1등급 깨끗한 계란(15개)
-      { id: '1598', qty: 10 }, // CJ 1등급 깨끗한 계란(10개)
-    ],
-  },
   // 쌀(백미) 소분류(030205015) 전체
   rice1kg: {
     targetQty: 1000,
@@ -71,14 +65,6 @@ export const PRODUCTS = {
       { id: '1570', qty: 10000 }, // 바른고을 의성진쌀(10kg)
       { id: '1571', qty: 10000 }, // 당진 해나루쌀 특등급(10kg)
       { id: '1572', qty: 10000 }, // 철원 오대쌀(10kg)
-    ],
-  },
-  // 닭고기 소분류(030101003) 전체 — 백숙용 통닭
-  chicken1kg: {
-    targetQty: 1000,
-    goods: [
-      { id: '144', qty: 1050 }, // 하림 참진 토종닭백숙(1.05kg)
-      { id: '1626', qty: 1050 }, // 하림 동물복지 닭백숙(1.05kg)
     ],
   },
   // 빵 소분류(030201001) 중 식빵 — 1봉 가격
@@ -101,7 +87,7 @@ export const PRODUCTS = {
   },
 };
 
-export const REQUIRED_FIELDS = ['milk1L', 'eggs12', 'rice1kg', 'chicken1kg', 'bread'];
+export const REQUIRED_FIELDS = ['milk1L', 'rice1kg', 'bread'];
 
 /**
  * XML 에서 `<tag>…</tag>` 레코드를 {자식 태그: 텍스트} 객체 배열로 파싱.
@@ -308,7 +294,6 @@ export default async function refresh(opts = {}) {
       warnings.push({ cityId: 'seoul', reason: `${reason}, keeping existing value` });
     }
   }
-  const missingRequired = missingFields.filter((f) => REQUIRED_FIELDS.includes(f));
 
   let oldData;
   try {
@@ -316,18 +301,20 @@ export default async function refresh(opts = {}) {
   } catch (err) {
     if (err?.code !== 'CITY_NOT_FOUND') {
       errors.push({ cityId: 'seoul', reason: `Failed to read existing data: ${redactErrorMessage(String(err?.message ?? ""))}` });
+    } else {
+      errors.push({ cityId: 'seoul', reason: 'seoul.json not found — kr_kca does not provide eggs12, chicken1kg, apple1kg, so it does not create the file' });
     }
   }
 
-  // 신규 도시 (CITY_NOT_FOUND) + 필수 필드 누락 시 write 차단 — createCitySeed 의 0 placeholder 가
-  // 그대로 저장되어 validate_cities 가 차단하는 것을 사전 방지.
-  if (!oldData && missingRequired.length > 0) {
+  // 기존 파일이 없으면 쓰지 않는다 — kr_kca 가 채우지 않는 eggs12·chicken1kg 가 createCitySeed 의 0
+  // placeholder 로 저장되어 validate_cities 가 차단한다 (ADR-090).
+  if (!oldData) {
     return { source: 'kr_kca', cities: [], fields: [], changes: [], errors, warnings };
   }
 
   const changes = [];
   const fields = [];
-  const oldGroceries = oldData?.food?.groceries ?? {};
+  const oldGroceries = oldData.food?.groceries ?? {};
 
   for (const [field, newVal] of Object.entries(newGroceries)) {
     const oldVal = oldGroceries[field] ?? null;
@@ -340,10 +327,9 @@ export default async function refresh(opts = {}) {
   }
 
   if (!opts.dryRun && changes.length > 0) {
-    const base = oldData ?? createCitySeed({ id: 'seoul', name: { ko: '서울', en: 'Seoul' }, country: 'KR', currency: 'KRW', region: 'asia' });
-    const baseFood = base.food ?? { restaurantMeal: 0, cafe: 0, groceries: {} };
+    const baseFood = oldData.food ?? { restaurantMeal: 0, cafe: 0, groceries: {} };
     const updatedData = {
-      ...base,
+      ...oldData,
       food: { ...baseFood, groceries: { ...baseFood.groceries, ...newGroceries } },
     };
 

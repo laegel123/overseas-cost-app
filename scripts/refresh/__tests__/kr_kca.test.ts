@@ -84,10 +84,8 @@ const EMPTY_PRICE_XML = ok('<result/>');
 /** 상품별 서울 대형마트 판매가 (매장 1·2 같은 값) — 비서울·비대형마트 매장에는 터무니없는 값을 둬서 필터를 검증. */
 const PRICES: Record<string, number> = {
   '224': 2970, '1258': 2880, '1388': 2900, '1389': 2950,
-  '1075': 7990, '1598': 5490,
   '1785': 38900, '1782': 17900, '1783': 17900, '1784': 36900, '1739': 32900,
   '1569': 39900, '1568': 41900, '1570': 35900, '1571': 37900, '1572': 39900,
-  '144': 11980, '1626': 12980,
   '1341': 3980, '1603': 3480,
   '295': 4980,
   '553': 4480,
@@ -138,9 +136,7 @@ const NOW = new Date('2026-12-01T00:00:00Z');
 
 const EXPECTED = {
   milk1L: 3211, // 단위가격 [2.97, 3.2, 3.2222, 3.2778] ×2 의 메디안 (3.2 + 3.2222) / 2 × 1000
-  eggs12: 6490, // [532.67, 549] ×2 → 메디안 540.83 × 12
   rice1kg: 3940, // 10kg 8개 + 4kg 2개(4.475) → 정렬 5·6번째 (3.89 + 3.99) / 2 × 1000
-  chicken1kg: 11886, // [11.410, 12.362] ×2 → 11.886 × 1000
   bread: 3730, // [3980, 3480] ×2 → 3730
   onion1kg: 3320, // 4980 ÷ 1500 × 1000
   ramen: 896, // 4480 ÷ 5
@@ -217,11 +213,9 @@ describe('median / computeGroceries', () => {
 });
 
 describe('constants', () => {
-  it('PRODUCTS: apple1kg 를 뺀 7개 필드 (참가격에 신선 과일 상품 없음)', () => {
-    expect(Object.keys(PRODUCTS).sort()).toEqual(
-      ['bread', 'chicken1kg', 'eggs12', 'milk1L', 'onion1kg', 'ramen', 'rice1kg'],
-    );
-    expect(PRODUCTS).not.toHaveProperty('apple1kg');
+  it('PRODUCTS: apple1kg·eggs12·chicken1kg 를 뺀 5개 필드 (신선 과일 없음 / 브랜드·특수 상품뿐)', () => {
+    expect(Object.keys(PRODUCTS).sort()).toEqual(['bread', 'milk1L', 'onion1kg', 'ramen', 'rice1kg']);
+    for (const f of ['apple1kg', 'eggs12', 'chicken1kg']) expect(PRODUCTS).not.toHaveProperty(f);
   });
 
   it('PRODUCTS: 상품 ID 중복 없음, 용량·기준 용량 양수', () => {
@@ -234,6 +228,7 @@ describe('constants', () => {
   });
 
   it('필수 필드는 모두 PRODUCTS 에 있음', () => {
+    expect(REQUIRED_FIELDS).toEqual(['milk1L', 'rice1kg', 'bread']);
     for (const f of REQUIRED_FIELDS) expect(PRODUCTS).toHaveProperty(f);
   });
 
@@ -276,8 +271,11 @@ function writeExistingSeoul(): string {
 describe('refresh (integration)', () => {
   let fetchSpy: jest.SpyInstance;
 
+  let seoulPath: string;
+
   beforeEach(() => {
     fetchSpy = jest.spyOn(global, 'fetch');
+    seoulPath = writeExistingSeoul();
   });
 
   it('API 키 부재: MissingApiKeyError throw', async () => {
@@ -297,7 +295,7 @@ describe('refresh (integration)', () => {
       expect(u.searchParams.get('serviceKey')).toBe('test-api-key');
     }
     expect(urls[0]?.pathname).toMatch(/\/getStoreInfoSvc\.do$/);
-    // 직전 금요일은 필드별 첫 상품 7개가 모두 빈 결과 → 그 전 금요일에 첫 상품(224)부터 자료 있음.
+    // 직전 금요일은 필드별 첫 상품 5개가 모두 빈 결과 → 그 전 금요일에 첫 상품(224)부터 자료 있음.
     const probeIds = Object.values(PRODUCTS).map((p) => p.goods[0]?.id);
     const priceCalls = urls.slice(1);
     expect(priceCalls.slice(0, probeIds.length).map((u) => [u.searchParams.get('goodInspectDay'), u.searchParams.get('goodId')]))
@@ -306,9 +304,11 @@ describe('refresh (integration)', () => {
     expect(rest.every((u) => u.searchParams.get('goodInspectDay') === '20261120')).toBe(true);
     const allIds = Object.values(PRODUCTS).flatMap((p) => p.goods.map((g) => g.id));
     expect(rest.map((u) => u.searchParams.get('goodId')).sort()).toEqual([...allIds].sort());
+    // 계란·닭고기 상품은 요청하지 않는다 (ADR-090).
+    for (const id of ['1075', '1598', '144', '1626']) expect(allIds).not.toContain(id);
   });
 
-  it('정상 응답: 가장 최근 자료 조사일의 서울 대형마트 판매가로 7개 필드 갱신', async () => {
+  it('정상 응답: 가장 최근 자료 조사일의 서울 대형마트 판매가로 5개 필드 갱신', async () => {
     mockFetch(fetchSpy, defaultRoute);
 
     const result = await refreshKrKca({ dryRun: true, now: NOW });
@@ -323,8 +323,7 @@ describe('refresh (integration)', () => {
     expect(byField).toEqual(EXPECTED);
   });
 
-  it('기존 파일: groceries 만 병합 저장, apple1kg 는 기존 값 유지', async () => {
-    const seoulPath = writeExistingSeoul();
+  it('기존 파일: groceries 만 병합 저장, apple1kg·eggs12·chicken1kg 는 기존 값 유지', async () => {
     mockFetch(fetchSpy, defaultRoute);
 
     const result = await refreshKrKca({ now: NOW });
@@ -333,20 +332,23 @@ describe('refresh (integration)', () => {
     const milk = result.changes.find((c: RefreshChange) => c.field === 'food.groceries.milk1L');
     expect(milk).toMatchObject({ oldValue: 3200, newValue: EXPECTED.milk1L });
     expect(typeof milk?.pctChange).toBe('number');
+    expect(result.fields).not.toContain('eggs12');
+    expect(result.fields).not.toContain('chicken1kg');
     const saved = JSON.parse(fs.readFileSync(seoulPath, 'utf-8'));
     expect(saved.food).toEqual({
       restaurantMeal: 10400,
       cafe: 5900,
-      groceries: { ...EXPECTED, apple1kg: 8000 },
+      groceries: { ...EXPECTED, eggs12: 2600, chicken1kg: 12000, apple1kg: 8000 },
     });
   });
 
   it('dryRun=true: 파일 미갱신', async () => {
+    const before = fs.readFileSync(seoulPath, 'utf-8');
     mockFetch(fetchSpy, defaultRoute);
 
     await refreshKrKca({ dryRun: true, now: NOW });
 
-    expect(fs.existsSync(path.join(testDir, 'cities', 'seoul.json'))).toBe(false);
+    expect(fs.readFileSync(seoulPath, 'utf-8')).toBe(before);
   });
 
   it(`최근 ${MAX_WEEKS_BACK}주 조사일 모두 빈 결과: errors (조사일 목록 포함)`, async () => {
@@ -360,7 +362,7 @@ describe('refresh (integration)', () => {
     expect(result.errors).toEqual([
       {
         cityId: 'seoul',
-        reason: 'No Seoul large-mart price for goodIds 224, 1075, 1785, 144, 1341, 295, 553 on survey days 20261127, 20261120, 20261113, 20261106',
+        reason: 'No Seoul large-mart price for goodIds 224, 1785, 1341, 295, 553 on survey days 20261127, 20261120, 20261113, 20261106',
       },
     ]);
   });
@@ -424,18 +426,17 @@ describe('refresh (integration)', () => {
   });
 
   it('필수 필드 상품 전부 판매가 없음: errors + 나머지 필드는 갱신', async () => {
-    writeExistingSeoul();
     mockFetch(fetchSpy, (url) => {
       const id = url.searchParams.get('goodId');
-      if (id === '1075' || id === '1598') return EMPTY_PRICE_XML;
+      if (id === '1341' || id === '1603') return EMPTY_PRICE_XML;
       return defaultRoute(url);
     });
 
     const result = await refreshKrKca({ dryRun: true, now: NOW });
 
-    expect(result.errors.some((e: RefreshError) => e.reason.startsWith('Missing required field: eggs12'))).toBe(true);
+    expect(result.errors.some((e: RefreshError) => e.reason.startsWith('Missing required field: bread'))).toBe(true);
     expect(result.cities).toEqual(['seoul']);
-    expect(result.changes.some((c: RefreshChange) => c.field === 'food.groceries.eggs12')).toBe(false);
+    expect(result.changes.some((c: RefreshChange) => c.field === 'food.groceries.bread')).toBe(false);
   });
 
   it('비필수 필드 판매가 없음: warnings (기존 값 유지), errors 없음', async () => {
@@ -468,12 +469,16 @@ describe('refresh (integration)', () => {
     expect(milk?.newValue).toBe(3222);
   });
 
-  it('신규 도시 + 필수 필드 누락: write 차단', async () => {
-    mockFetch(fetchSpy, (url) => (url.searchParams.get('goodId') === '144' || url.searchParams.get('goodId') === '1626' ? EMPTY_PRICE_XML : defaultRoute(url)));
+  it('seoul.json 없음: eggs12·chicken1kg 를 채울 수 없으므로 write 차단 + errors', async () => {
+    fs.rmSync(seoulPath);
+    mockFetch(fetchSpy, defaultRoute);
 
     const result = await refreshKrKca({ now: NOW });
 
     expect(result.cities).toHaveLength(0);
-    expect(fs.existsSync(path.join(testDir, 'cities', 'seoul.json'))).toBe(false);
+    expect(result.errors).toEqual([
+      { cityId: 'seoul', reason: 'seoul.json not found — kr_kca does not provide eggs12, chicken1kg, apple1kg, so it does not create the file' },
+    ]);
+    expect(fs.existsSync(seoulPath)).toBe(false);
   });
 });
