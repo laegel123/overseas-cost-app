@@ -1,0 +1,31 @@
+# TEMP — 병합 전 제거. 실제 KOSIS_API_KEY 로 KOSIS 통계표·항목 메타 확인 (데이터 commit·PR 없음).
+name: TEMP diag KOSIS
+
+on:
+  push:
+    branches: [laegel123/kr-kosis-verify]
+    paths:
+      - '.github/workflows/diag-kosis.yml'
+      - 'scripts/diag/kosis_diag.mjs'
+
+permissions:
+  contents: read
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      KOSIS_API_KEY: ${{ secrets.KOSIS_API_KEY }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '20'
+      - run: node scripts/diag/kosis_diag.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diag-out
+          path: diag-out/
+          retention-days: 1
