@@ -27,9 +27,9 @@ beforeEach(() => {
   fs.mkdirSync(path.join(testDir, 'cities'), { recursive: true });
 
   originalDataDir = process.env.DATA_DIR;
-  originalApiKey = process.env.KR_DATA_API_KEY;
+  originalApiKey = process.env.KOSIS_API_KEY;
   process.env.DATA_DIR = path.join(testDir, 'cities');
-  process.env.KR_DATA_API_KEY = 'test-api-key';
+  process.env.KOSIS_API_KEY = 'test-api-key';
 });
 
 afterEach(() => {
@@ -37,7 +37,7 @@ afterEach(() => {
     fs.rmSync(testDir, { recursive: true, force: true });
   }
   process.env.DATA_DIR = originalDataDir;
-  process.env.KR_DATA_API_KEY = originalApiKey;
+  process.env.KOSIS_API_KEY = originalApiKey;
   jest.restoreAllMocks();
 });
 
@@ -131,17 +131,17 @@ describe('refresh (integration)', () => {
   });
 
   it('API 키 부재: MissingApiKeyError throw', async () => {
-    delete process.env.KR_DATA_API_KEY;
+    delete process.env.KOSIS_API_KEY;
 
-    await expect(refreshKrKosis()).rejects.toThrow('KR_DATA_API_KEY');
+    await expect(refreshKrKosis()).rejects.toThrow('KOSIS_API_KEY');
   });
 
   it('정상 응답: restaurantMeal, cafe 매핑', async () => {
     fetchSpy.mockResolvedValue({
       ok: true,
       status: 200,
-      headers: new Map([['content-type', 'application/json']]),
-      json: async () => VALID_CPI_RESPONSE,
+      headers: new Map([['content-type', 'text/html;charset=UTF-8']]),
+      text: async () => JSON.stringify(VALID_CPI_RESPONSE),
     });
 
     const result = await refreshKrKosis({ dryRun: true });
@@ -154,8 +154,8 @@ describe('refresh (integration)', () => {
     fetchSpy.mockResolvedValue({
       ok: true,
       status: 200,
-      headers: new Map([['content-type', 'application/json']]),
-      json: async () => VALID_CPI_RESPONSE,
+      headers: new Map([['content-type', 'text/html;charset=UTF-8']]),
+      text: async () => JSON.stringify(VALID_CPI_RESPONSE),
     });
 
     await refreshKrKosis({ dryRun: true });
@@ -168,8 +168,8 @@ describe('refresh (integration)', () => {
     fetchSpy.mockResolvedValue({
       ok: true,
       status: 200,
-      headers: new Map([['content-type', 'application/json']]),
-      json: async () => VALID_CPI_RESPONSE,
+      headers: new Map([['content-type', 'text/html;charset=UTF-8']]),
+      text: async () => JSON.stringify(VALID_CPI_RESPONSE),
     });
 
     const result = await refreshKrKosis({ dryRun: true });
@@ -182,8 +182,8 @@ describe('refresh (integration)', () => {
     fetchSpy.mockResolvedValue({
       ok: true,
       status: 200,
-      headers: new Map([['content-type', 'application/json']]),
-      json: async () => [],
+      headers: new Map([['content-type', 'text/html;charset=UTF-8']]),
+      text: async () => JSON.stringify([]),
     });
 
     const result = await refreshKrKosis({ dryRun: true });
@@ -197,8 +197,8 @@ describe('refresh (integration)', () => {
     fetchSpy.mockResolvedValue({
       ok: true,
       status: 200,
-      headers: new Map([['content-type', 'application/json']]),
-      json: async () => partialResponse,
+      headers: new Map([['content-type', 'text/html;charset=UTF-8']]),
+      text: async () => JSON.stringify(partialResponse),
     });
 
     const result = await refreshKrKosis({ dryRun: true });
@@ -206,7 +206,7 @@ describe('refresh (integration)', () => {
     expect(result.errors.some((e: RefreshError) => e.reason.includes('Missing CPI for cafe'))).toBe(true);
   });
 
-  it('비-JSON 응답: errors 추가', async () => {
+  it('비-JSON 응답: errors 에 형식 오류 + 본문 앞부분', async () => {
     fetchSpy.mockResolvedValue({
       ok: true,
       status: 200,
@@ -216,7 +216,25 @@ describe('refresh (integration)', () => {
 
     const result = await refreshKrKosis({ dryRun: true });
 
-    expect(result.errors.length).toBeGreaterThan(0);
+    expect(result.errors).toHaveLength(1);
+    expect(result.errors[0]?.reason).toBe('Unexpected response format (expected JSON): <html>Error</html>');
+  });
+
+  it('인증 오류 (실제 응답: 200 + text/html + JSON err 객체): errors 에 err·errMsg', async () => {
+    // 2026-11-30 정기 실행에서 공공데이터포털 키로 받은 응답 그대로 (ADR-090).
+    fetchSpy.mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: new Map([['content-type', 'text/html;charset=UTF-8']]),
+      text: async () => '{"err":"11","errMsg":"유효하지 않은 인증KEY입니다."}',
+    });
+
+    const result = await refreshKrKosis({ dryRun: true });
+
+    expect(result.cities).toHaveLength(0);
+    expect(result.errors).toEqual([
+      { cityId: 'seoul', reason: 'API error 11: 유효하지 않은 인증KEY입니다.' },
+    ]);
   });
 
   it('HTTP 4xx: errors에 추가', async () => {
@@ -255,8 +273,8 @@ describe('refresh (integration)', () => {
     fetchSpy.mockResolvedValue({
       ok: true,
       status: 200,
-      headers: new Map([['content-type', 'application/json']]),
-      json: async () => VALID_CPI_RESPONSE,
+      headers: new Map([['content-type', 'text/html;charset=UTF-8']]),
+      text: async () => JSON.stringify(VALID_CPI_RESPONSE),
     });
 
     const result = await refreshKrKosis({ dryRun: true });
@@ -271,8 +289,8 @@ describe('refresh (integration)', () => {
     fetchSpy.mockResolvedValue({
       ok: true,
       status: 200,
-      headers: new Map([['content-type', 'application/json']]),
-      json: async () => VALID_CPI_RESPONSE,
+      headers: new Map([['content-type', 'text/html;charset=UTF-8']]),
+      text: async () => JSON.stringify(VALID_CPI_RESPONSE),
     });
 
     const result = await refreshKrKosis({ dryRun: true });

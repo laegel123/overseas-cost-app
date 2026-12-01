@@ -26,6 +26,8 @@ jobs:
     timeout-minutes: 30
     env:
       KR_DATA_API_KEY: ${{ secrets.KR_DATA_API_KEY }}
+      # KOSIS 는 공공데이터포털 키가 아니라 kosis.kr 에서 따로 발급한 키를 쓴다 (ADR-090).
+      KOSIS_API_KEY: ${{ secrets.KOSIS_API_KEY }}
       US_BLS_API_KEY: ${{ secrets.US_BLS_API_KEY }}
     steps:
       - name: Checkout repository
@@ -53,12 +55,12 @@ jobs:
 
       # Korea - KOSIS (Statistics)
       - name: Skip kr_kosis if API key absent
-        if: env.KR_DATA_API_KEY == ''
-        run: echo "::warning::KR_DATA_API_KEY not set, skipping kr_kosis.mjs"
+        if: env.KOSIS_API_KEY == ''
+        run: echo "::warning::KOSIS_API_KEY not set, skipping kr_kosis.mjs"
 
       - name: Refresh KR KOSIS
         id: kr_kosis
-        if: env.KR_DATA_API_KEY != ''
+        if: env.KOSIS_API_KEY != ''
         run: node scripts/refresh/_run.mjs kr_kosis
         continue-on-error: true
 

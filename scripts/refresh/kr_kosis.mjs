@@ -4,7 +4,9 @@
  * 통계청 KOSIS 소비자물가지수 → seoul.food.restaurantMeal, seoul.food.cafe 갱신.
  *
  * API: https://kosis.kr/openapi/
- * 공공데이터포털 키 필요: KR_DATA_API_KEY
+ * KOSIS 공유서비스 인증키 필요: KOSIS_API_KEY (https://kosis.kr/openapi/ 에서 발급 — 공공데이터포털 키는
+ * `err 11 유효하지 않은 인증KEY` 로 거부된다, ADR-090). 응답은 JSON 인데 content-type 이 `text/html` 로
+ * 오고, 오류도 200 + `{"err": "...", "errMsg": "..."}` 로 온다.
  *
  * 방법: 외식·음료 카테고리 CPI 평균값 + 정적 보정계수(1.0) 적용.
  * CPI 지수를 실제 가격으로 변환 (기준년도 2020 = 100).
@@ -15,6 +17,9 @@ import { computePctChange } from './_outlier.mjs';
 
 const API_BASE = 'https://kosis.kr/openapi/Param/statisticsParameterData.do';
 
+// 미검증 (ADR-090): 통계표·항목 코드는 실제 KOSIS 키로 확인된 적이 없고, 공식 명세상 필수인 objL1 도
+// 빠져 있다. 값을 추측해 넣으면 다른 분류의 행이 섞여도 조용히 통과하므로, KOSIS_API_KEY 등록 후 첫
+// 실행의 오류 메시지(err·errMsg)를 보고 맞춘다.
 const TABLE_ID = 'DT_1J22011';
 const ORG_ID = '101';
 
@@ -109,10 +114,10 @@ function getLatestCpiByItem(items) {
  * @returns {Promise<RefreshResult>}
  */
 export default async function refresh(opts = {}) {
-  const apiKey = process.env.KR_DATA_API_KEY;
+  const apiKey = process.env.KOSIS_API_KEY;
   if (!apiKey) {
     throw createMissingApiKeyError(
-      'KR_DATA_API_KEY is required. Register at https://www.data.go.kr',
+      'KOSIS_API_KEY is required. Register at https://kosis.kr/openapi/',
     );
   }
 
@@ -141,21 +146,19 @@ export default async function refresh(opts = {}) {
   let cpiItems;
   try {
     const response = await fetchWithRetry(url, { timeoutMs: 20000 });
-    const contentType = response.headers.get('content-type') ?? '';
-
-    if (!contentType.includes('json')) {
-      const text = await response.text();
-      // KOSIS API 비-JSON 에러 응답 패턴: "<err>...</err>" XML, "ERR_:" 코드, 또는 인증 키워드.
-      // 'err' 단독 substring 매칭은 정상 한국어에 잘못 걸리므로 명시적 패턴만 사용.
-      if (/<err>|ERR_:|UNAUTHORIZED|SERVICE_KEY|APPLICATION_KEY/i.test(text)) {
-        errors.push({ cityId: 'seoul', reason: `API error: ${text.slice(0, 200)}` });
-        return { source: 'kr_kosis', cities: [], fields: [], changes: [], errors };
-      }
-      errors.push({ cityId: 'seoul', reason: 'Unexpected response format (expected JSON)' });
+    // content-type 은 JSON 이어도 text/html 로 오므로 보지 않고 본문을 JSON 으로 해석한다.
+    const text = await response.text();
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      errors.push({ cityId: 'seoul', reason: `Unexpected response format (expected JSON): ${redactErrorMessage(text.slice(0, 200))}` });
       return { source: 'kr_kosis', cities: [], fields: [], changes: [], errors };
     }
-
-    const data = await response.json();
+    if (data && !Array.isArray(data) && typeof data === 'object' && 'err' in data) {
+      errors.push({ cityId: 'seoul', reason: redactErrorMessage(`API error ${String(data.err)}: ${String(data.errMsg ?? '')}`) });
+      return { source: 'kr_kosis', cities: [], fields: [], changes: [], errors };
+    }
     cpiItems = parseCpiData(data);
   } catch (err) {
     errors.push({ cityId: 'seoul', reason: `Fetch failed: ${redactErrorMessage(String(err?.message ?? "unknown"))}` });

@@ -566,6 +566,7 @@ v1.0 은 항목별 신고 없음(ADR-010). v1.1:
 | ----------------------------- | --------------------------- | ------------- | ------------------------------ |
 | 클라이언트 (`app.json` extra) | `EXPO_PUBLIC_DATA_BASE_URL` | 공개          | 도시 데이터 baseURL 오버라이드 |
 | GitHub Actions Secrets        | `KR_DATA_API_KEY`           | 비공개        | 한국 공공데이터포털            |
+| GitHub Actions Secrets        | `KOSIS_API_KEY`             | 비공개        | 한국 KOSIS (통계청)            |
 | GitHub Actions Secrets        | `US_BLS_API_KEY`            | 비공개        | 미국 BLS                       |
 | GitHub Actions Secrets        | `US_CENSUS_API_KEY`         | 비공개        | 미국 Census                    |
 | GitHub Actions Secrets        | `US_HUD_API_KEY`            | 비공개        | 미국 HUD                       |
