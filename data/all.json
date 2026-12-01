@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T00:36:06.557Z",
+  "generatedAt": "2026-12-01T04:41:19.617Z",
   "fxBaseDate": "2026-12-01",
   "cities": {
     "amsterdam": {
@@ -1293,8 +1293,8 @@
         "twoBed": 1076667
       },
       "food": {
-        "restaurantMeal": 10400,
-        "cafe": 5900,
+        "restaurantMeal": 11600,
+        "cafe": 6200,
         "groceries": {
           "milk1L": 3300,
           "eggs12": 2600,
@@ -1328,7 +1328,7 @@
           "category": "food",
           "name": "통계청 KOSIS 소비자물가지수",
           "url": "https://kosis.kr/",
-          "accessedAt": "2026-05-02"
+          "accessedAt": "2026-12-01"
         },
         {
           "category": "transport",
