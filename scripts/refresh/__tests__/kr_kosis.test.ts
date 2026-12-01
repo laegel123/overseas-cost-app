@@ -9,8 +9,11 @@ import * as os from 'node:os';
 import refreshKrKosis, {
   parseCpiData,
   cpiToPrice,
+  monthsBehind,
   ITEM_CODES,
   BASE_PRICES,
+  EXPECTED_UNIT,
+  MAX_LAG_MONTHS,
   SOURCE,
 } from '../kr_kosis.mjs';
 import type { RefreshChange, RefreshError } from './_test-types';
@@ -41,18 +44,39 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
+const NOW = new Date('2026-12-01T00:00:00Z');
+
+// 2026-12-01 실제 KOSIS 응답 행 (DT_1J22112, objL1=T11, objL2=F01+F01K01133, itmId=T) 의 필드 일부.
+// 품목 코드는 ITM_ID(항목 'T') 가 아니라 C2 에, 단위는 전각 '＝' 로 온다 (ADR-091).
+function cpiRow(c2: string, dt: string, prdDe: string, unit = '2020＝100') {
+  return {
+    ORG_ID: '101',
+    TBL_ID: 'DT_1J22112',
+    C1: 'T11',
+    C1_NM: '서울특별시',
+    C2: c2,
+    C2_NM: c2 === 'F01' ? '외식' : '커피(외식)',
+    ITM_ID: 'T',
+    ITM_NM: '소비자물가지수',
+    UNIT_NM: unit,
+    PRD_SE: 'M',
+    PRD_DE: prdDe,
+    DT: dt,
+  };
+}
+
 const VALID_CPI_RESPONSE = [
-  { ITM_ID: 'G1201', DT: '115.5', PRD_DE: '202604' },
-  { ITM_ID: 'G1201', DT: '114.0', PRD_DE: '202603' },
-  { ITM_ID: 'G1301', DT: '108.2', PRD_DE: '202604' },
-  { ITM_ID: 'G1301', DT: '107.5', PRD_DE: '202603' },
+  cpiRow('F01', '128.42', '202609'),
+  cpiRow('F01', '128.68', '202610'),
+  cpiRow('F01K01133', '111.87', '202609'),
+  cpiRow('F01K01133', '111.87', '202610'),
 ];
 
 describe('parseCpiData', () => {
-  it('정상 응답 파싱', () => {
+  it('실제 응답 행: 품목 코드는 C2, 단위의 전각 ＝ 는 = 로', () => {
     const items = parseCpiData(VALID_CPI_RESPONSE);
     expect(items).toHaveLength(4);
-    expect(items[0]).toEqual({ itemCode: 'G1201', cpi: 115.5, period: '202604' });
+    expect(items[1]).toEqual({ itemCode: 'F01', cpi: 128.68, period: '202610', unit: EXPECTED_UNIT });
   });
 
   it('빈 응답: 빈 배열', () => {
@@ -63,18 +87,30 @@ describe('parseCpiData', () => {
 
   it('유효하지 않은 CPI 무시', () => {
     const data = [
-      { ITM_ID: 'G1201', DT: 'abc', PRD_DE: '202604' },
-      { ITM_ID: 'G1301', DT: '0', PRD_DE: '202604' },
-      { ITM_ID: 'G1401', DT: '-10', PRD_DE: '202604' },
+      cpiRow('F01', 'abc', '202610'),
+      cpiRow('F01K01133', '0', '202610'),
+      cpiRow('F01', '-10', '202610'),
     ];
     const items = parseCpiData(data);
     expect(items).toHaveLength(0);
   });
 
-  it('기간 없는 데이터도 파싱', () => {
-    const data = [{ ITM_ID: 'G1201', DT: '110.0' }];
+  it('C2 없는 행 무시 (ITM_ID 는 품목 코드가 아니다)', () => {
+    expect(parseCpiData([{ ITM_ID: 'T', DT: '128.68', PRD_DE: '202610', UNIT_NM: '2020＝100' }])).toEqual([]);
+  });
+
+  it('기간·단위 없는 데이터도 파싱', () => {
+    const data = [{ C2: 'F01', DT: '110.0' }];
     const items = parseCpiData(data);
-    expect(items[0]).toEqual({ itemCode: 'G1201', cpi: 110.0, period: '' });
+    expect(items[0]).toEqual({ itemCode: 'F01', cpi: 110.0, period: '', unit: '' });
+  });
+});
+
+describe('monthsBehind', () => {
+  it('같은 달 0, 전달 1, 연 경계', () => {
+    expect(monthsBehind('202612', NOW)).toBe(0);
+    expect(monthsBehind('202610', NOW)).toBe(2);
+    expect(monthsBehind('202611', new Date('2027-01-15T00:00:00Z'))).toBe(2);
   });
 });
 
@@ -106,9 +142,9 @@ describe('cpiToPrice', () => {
 });
 
 describe('constants', () => {
-  it('ITEM_CODES: restaurantMeal, cafe 정의', () => {
-    expect(ITEM_CODES.restaurantMeal).toBe('G1201');
-    expect(ITEM_CODES.cafe).toBe('G1301');
+  it('ITEM_CODES: 외식 F01, 커피(외식) F01K01133 (DT_1J22112 품목별 분류)', () => {
+    expect(ITEM_CODES.restaurantMeal).toBe('F01');
+    expect(ITEM_CODES.cafe).toBe('F01K01133');
   });
 
   it('BASE_PRICES: 기준 가격 정의', () => {
@@ -136,7 +172,7 @@ describe('refresh (integration)', () => {
     await expect(refreshKrKosis()).rejects.toThrow('KOSIS_API_KEY');
   });
 
-  it('정상 응답: restaurantMeal, cafe 매핑', async () => {
+  it('요청: DT_1J22112 · objL1 서울 T11 · objL2 F01+F01K01133 · itmId T (2026-12-01 실제 응답으로 확인)', async () => {
     fetchSpy.mockResolvedValue({
       ok: true,
       status: 200,
@@ -144,10 +180,71 @@ describe('refresh (integration)', () => {
       text: async () => JSON.stringify(VALID_CPI_RESPONSE),
     });
 
-    const result = await refreshKrKosis({ dryRun: true });
+    await refreshKrKosis({ dryRun: true, now: NOW });
+
+    const url = new URL(String(fetchSpy.mock.calls[0]?.[0]));
+    expect(url.origin + url.pathname).toBe('https://kosis.kr/openapi/Param/statisticsParameterData.do');
+    expect(url.searchParams.get('orgId')).toBe('101');
+    expect(url.searchParams.get('tblId')).toBe('DT_1J22112');
+    expect(url.searchParams.get('objL1')).toBe('T11');
+    expect(url.searchParams.get('objL2')).toBe('F01+F01K01133');
+    expect(url.searchParams.get('itmId')).toBe('T');
+    expect(url.searchParams.get('prdSe')).toBe('M');
+    expect(url.searchParams.get('startPrdDe')).toBe('202501');
+    expect(url.searchParams.get('endPrdDe')).toBe('202612');
+    expect(url.searchParams.get('apiKey')).toBe('test-api-key');
+  });
+
+  it('정상 응답: 최신 월 지수 × 2020 기준 가격 — 외식 11,600 · 카페 6,200, warnings 없음', async () => {
+    fetchSpy.mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: new Map([['content-type', 'text/html;charset=UTF-8']]),
+      text: async () => JSON.stringify(VALID_CPI_RESPONSE),
+    });
+
+    const result = await refreshKrKosis({ dryRun: true, now: NOW });
 
     expect(result.source).toBe('kr_kosis');
-    expect(result.changes.length).toBeGreaterThan(0);
+    expect(result.errors).toEqual([]);
+    expect(result.warnings).toEqual([]);
+    expect(result.changes.map((c: RefreshChange) => [c.field, c.newValue])).toEqual([
+      ['food.restaurantMeal', 11600],
+      ['food.cafe', 6200],
+    ]);
+  });
+
+  it('단위가 2020=100 이 아니면 (기준년도 개편): errors, 갱신 없음', async () => {
+    fetchSpy.mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: new Map([['content-type', 'text/html;charset=UTF-8']]),
+      text: async () => JSON.stringify([cpiRow('F01', '101.2', '202612', '2025＝100'), cpiRow('F01K01133', '100.4', '202612', '2025＝100')]),
+    });
+
+    const result = await refreshKrKosis({ dryRun: true, now: NOW });
+
+    expect(result.cities).toEqual([]);
+    expect(result.changes).toEqual([]);
+    expect(result.errors).toHaveLength(1);
+    expect(result.errors[0]?.reason).toContain('Unexpected CPI unit ["2025=100"] (expected 2020=100)');
+  });
+
+  it(`최신 월이 ${MAX_LAG_MONTHS}개월보다 오래되면 (표 갱신 중단 의심): 값은 갱신하고 warnings`, async () => {
+    fetchSpy.mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: new Map([['content-type', 'text/html;charset=UTF-8']]),
+      text: async () => JSON.stringify(VALID_CPI_RESPONSE),
+    });
+
+    // 최신 202610 → 2027-02 기준 4개월 전.
+    const result = await refreshKrKosis({ dryRun: true, now: new Date('2027-02-15T00:00:00Z') });
+
+    expect(result.errors).toEqual([]);
+    expect(result.changes).toHaveLength(2);
+    expect(result.warnings).toHaveLength(2);
+    expect(result.warnings?.[0]?.reason).toContain('Latest CPI for restaurantMeal (F01) is 202610');
   });
 
   it('dryRun=true: 파일 미갱신', async () => {
@@ -172,10 +269,10 @@ describe('refresh (integration)', () => {
       text: async () => JSON.stringify(VALID_CPI_RESPONSE),
     });
 
-    const result = await refreshKrKosis({ dryRun: true });
+    const result = await refreshKrKosis({ dryRun: true, now: NOW });
 
     const mealChange = result.changes.find((c: RefreshChange) => c.field === 'food.restaurantMeal');
-    expect(mealChange?.newValue).toBe(cpiToPrice('restaurantMeal', 115.5));
+    expect(mealChange?.newValue).toBe(cpiToPrice('restaurantMeal', 128.68));
   });
 
   it('빈 응답: errors 추가', async () => {
@@ -193,7 +290,7 @@ describe('refresh (integration)', () => {
   });
 
   it('CPI 항목 누락: errors에 기록', async () => {
-    const partialResponse = [{ ITM_ID: 'G1201', DT: '115.5', PRD_DE: '202604' }];
+    const partialResponse = [cpiRow('F01', '128.68', '202610')];
     fetchSpy.mockResolvedValue({
       ok: true,
       status: 200,
