@@ -1,5 +1,7 @@
 // TEMP 진단 스크립트 — 병합 전 제거. 실제 KOSIS_API_KEY 로 KOSIS 통계표·항목 메타와 응답 형태를 확인한다.
 // 키는 출력·파일에 남기지 않는다 (redact).
+// run 1 (46547436758): DT_1J22011 은 err 21 (통계표 없음). DT_1J22112 = 품목별 소비자물가지수(품목성질별: 2020=100),
+//   objL1 = C 시도별 (T11 서울특별시), objL2 = I 품목별 (F01 외식, F01K01133 커피(외식)), itmId = T (2020=100).
 import { mkdir, writeFile } from 'node:fs/promises';
 
 const KEY = process.env.KOSIS_API_KEY ?? '';
@@ -13,7 +15,7 @@ function redact(s) {
 }
 
 let n = 0;
-async function call(label, base, params, previewLen = 500) {
+async function call(label, base, params, previewLen = 400) {
   const qs = new URLSearchParams({ apiKey: KEY, ...params }).toString();
   const url = `${base}?${qs}`;
   n += 1;
@@ -36,58 +38,42 @@ async function call(label, base, params, previewLen = 500) {
   }
 }
 
-const PARAM = 'https://kosis.kr/openapi/Param/statisticsParameterData.do';
-const META = 'https://kosis.kr/openapi/statisticsData.do';
-const SEARCH = 'https://kosis.kr/openapi/statisticsSearch.do';
-
-// 1) 현재 fetcher 요청 그대로 (objL1 없음)
-await call('current fetcher request (no objL1)', PARAM, {
-  method: 'getList', orgId: '101', tblId: 'DT_1J22011', itmId: 'G1201,G1301', prdSe: 'M',
-  startPrdDe: '202501', endPrdDe: '202612', format: 'json', jsonVD: 'Y',
-});
-
-// 2) DT_1J22011 메타
-await call('meta TBL DT_1J22011', META, { method: 'getMeta', type: 'TBL', orgId: '101', tblId: 'DT_1J22011', format: 'json', jsonVD: 'Y' });
-const itm11 = await call('meta ITM DT_1J22011', META, { method: 'getMeta', type: 'ITM', orgId: '101', tblId: 'DT_1J22011', format: 'json', jsonVD: 'Y' }, 300);
-
-function summarizeItm(rows, label) {
+function table(rows) {
   if (!Array.isArray(rows)) return;
-  const byObj = new Map();
+  console.log(`   rows=${rows.length} keys=${JSON.stringify(Object.keys(rows[0] ?? {}))}`);
   for (const r of rows) {
-    const k = `${r.OBJ_ID}|${r.OBJ_NM}`;
-    byObj.set(k, (byObj.get(k) ?? 0) + 1);
+    console.log(`   ${r.C1}(${r.C1_NM}) ${r.C2}(${r.C2_NM}) itm=${r.ITM_ID} unit=${r.UNIT_NM} prdSe=${r.PRD_SE} ${r.PRD_DE} DT=${r.DT} lst=${r.LST_CHN_DE}`);
   }
-  console.log(`   [${label}] rows=${rows.length} objs=${JSON.stringify([...byObj])}`);
-  const hits = rows.filter((r) => /서울|외식|커피|음식|전국|총지수/.test(`${r.ITM_NM ?? ''}`));
-  console.log(`   [${label}] hits(${hits.length}): ${JSON.stringify(hits.slice(0, 80).map((r) => [r.OBJ_ID, r.ITM_ID, r.ITM_NM, r.UP_ITM_ID]))}`);
 }
-summarizeItm(itm11, 'DT_1J22011');
 
-// 3) 통합검색
-const found = new Map();
-for (const term of ['소비자물가지수', '시도별 소비자물가지수', '품목별 소비자물가지수', '외식 물가', '지출목적별 소비자물가지수']) {
-  const rows = await call(`search "${term}"`, SEARCH, { method: 'getList', searchNm: term, orgId: '101', format: 'json', jsonVD: 'Y', sort: 'RANK', startCount: '1', resultCount: '100' }, 300);
+const PARAM = 'https://kosis.kr/openapi/Param/statisticsParameterData.do';
+const SEARCH = 'https://kosis.kr/openapi/statisticsSearch.do';
+const base = { method: 'getList', orgId: '101', tblId: 'DT_1J22112', itmId: 'T', format: 'json', jsonVD: 'Y' };
+
+// 1) 서울 외식·커피(외식) 연간 2019~2025 — 2020 = 100 확인
+table(await call('Seoul yearly F01+F01K01133', PARAM, { ...base, objL1: 'T11', objL2: 'F01+F01K01133', prdSe: 'Y', startPrdDe: '2019', endPrdDe: '2025' }));
+
+// 2) 서울 월별 최근 — fetcher 가 보낼 요청 형태 (startPrdDe = 전년 1월, endPrdDe = 이번 달)
+table(await call('Seoul monthly 2025-01..2026-12', PARAM, { ...base, objL1: 'T11', objL2: 'F01+F01K01133', prdSe: 'M', startPrdDe: '202501', endPrdDe: '202612' }));
+
+// 3) 최신 N개 (newEstPrdCnt) 형태
+table(await call('Seoul newEstPrdCnt=3', PARAM, { ...base, objL1: 'T11', objL2: 'F01+F01K01133', prdSe: 'M', newEstPrdCnt: '3' }));
+
+// 4) 구분자 비교 — 쉼표, objL1 누락, itmId 누락
+await call('objL2 comma separator', PARAM, { ...base, objL1: 'T11', objL2: 'F01,F01K01133', prdSe: 'M', newEstPrdCnt: '1' });
+await call('objL1 missing', PARAM, { ...base, objL2: 'F01', prdSe: 'M', newEstPrdCnt: '1' });
+await call('wrong item code', PARAM, { ...base, objL1: 'T11', objL2: 'G1201', prdSe: 'M', newEstPrdCnt: '1' });
+
+// 5) 전국 비교
+table(await call('National monthly latest 3', PARAM, { ...base, objL1: 'T10', objL2: 'F01+F01K01133', prdSe: 'M', newEstPrdCnt: '3' }));
+
+// 6) 서울 외식 세부 품목 2020 연평균·최신 (식사류 대표 품목)
+table(await call('Seoul meal items latest', PARAM, { ...base, objL1: 'T11', objL2: 'F01K01101+F01K01103+F01K01114+F01K01115+F01K01119+F01K01127', prdSe: 'M', newEstPrdCnt: '1' }));
+
+// 7) 실제 가격 표 탐색 (기준 가격 근거 확인용)
+for (const term of ['외식비', '외식 평균가격', '커피 가격', '품목별 평균가격']) {
+  const rows = await call(`search "${term}"`, SEARCH, { method: 'getList', searchNm: term, format: 'json', jsonVD: 'Y', sort: 'RANK', startCount: '1', resultCount: '40' }, 200);
   if (Array.isArray(rows)) {
-    for (const r of rows) {
-      if (!found.has(r.TBL_ID)) found.set(r.TBL_ID, r);
-    }
+    for (const r of rows) console.log(`   ${r.ORG_ID} ${r.ORG_NM} ${r.TBL_ID} | ${r.TBL_NM} | ${r.STRT_PRD_DE}-${r.END_PRD_DE} | ${r.MT_ATITLE ?? ''}`);
   }
-}
-console.log('\n### search results (CPI tables)');
-for (const [id, r] of found) {
-  if (/물가/.test(r.TBL_NM ?? '')) {
-    console.log(`   ${r.ORG_ID} ${id} | ${r.TBL_NM} | ${r.STRT_PRD_DE}-${r.END_PRD_DE} | ${r.STAT_NM ?? ''} | ${r.MT_ATITLE ?? ''}`);
-  }
-}
-
-// 4) 후보 통계표 메타 — 이름에 시도/지역/도시가 들어간 CPI 표, 그리고 잘 알려진 ID
-const candidates = new Set(['DT_1J22003', 'DT_1J22042', 'DT_1J22112', 'DT_1J17001', 'DT_1J20003']);
-for (const [id, r] of found) {
-  if (/물가/.test(r.TBL_NM ?? '') && /시도|지역|도시/.test(r.TBL_NM ?? '') && r.ORG_ID === '101') candidates.add(id);
-}
-for (const id of candidates) {
-  await call(`meta TBL ${id}`, META, { method: 'getMeta', type: 'TBL', orgId: '101', tblId: id, format: 'json', jsonVD: 'Y' }, 300);
-  const rows = await call(`meta ITM ${id}`, META, { method: 'getMeta', type: 'ITM', orgId: '101', tblId: id, format: 'json', jsonVD: 'Y' }, 200);
-  summarizeItm(rows, id);
-  await call(`meta PRD ${id}`, META, { method: 'getMeta', type: 'PRD', orgId: '101', tblId: id, format: 'json', jsonVD: 'Y' }, 300);
 }
