@@ -33,6 +33,10 @@ export const LARGE_MART_TYPE_CODE = 'LM';
 // 조사일 자료는 약 1주 뒤에 공개된다 (2026-11-20 조사분 입력 2026-11-27). 가장 최근 금요일부터 거슬러 찾는다.
 export const MAX_WEEKS_BACK = 4;
 
+// 잘린 응답의 최대 요청 횟수 (첫 요청 포함) 와 다시 요청하기 전 대기.
+export const MAX_ATTEMPTS = 3;
+const RETRY_DELAY_MS = 1000;
+
 /**
  * 필드별 대표 상품 — 상품정보 조회(getProductInfoSvc.do) 의 goodId 와 상품 1개의 용량(qty).
  * qty 와 targetQty 는 필드마다 같은 단위다 (ml·개·g·봉). 값 = (판매가 ÷ qty) 의 메디안 × targetQty.
@@ -195,16 +199,31 @@ export function computeGroceries(pricesByGood) {
 
 /**
  * XML 요청 1건. resultCode 가 `00` 이 아니면 throw (본문의 코드·메시지 포함).
+ *
+ * resultCode 는 본문 맨 끝에 온다 — 없으면 잘린 응답이라 다시 요청한다. HTTP 200 + 정상 종료로 잘려 오면
+ * (run 46577034648) 본문 읽기도 오류 없이 끝나므로 fetchWithRetry 의 재시도에 걸리지 않는다 (ADR-090).
  * @param {string} url
  * @returns {Promise<string>}
  */
 async function fetchXml(url) {
-  const response = await fetchWithRetry(url, { timeoutMs: 20000 });
-  const xml = await response.text();
-  const { code, msg } = parseResultCode(xml);
-  if (code === null) throw new Error(`Unexpected response (no resultCode): ${xml.slice(0, 200)}`);
-  if (code !== '00') throw new Error(`API error ${code}: ${msg}`);
-  return xml;
+  let failure;
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    if (attempt > 1) await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
+    const response = await fetchWithRetry(url, { timeoutMs: 20000 });
+    let xml;
+    try {
+      xml = await response.text();
+    } catch (err) {
+      failure = `Response body read failed: ${err?.message ?? 'unknown'}`;
+      continue;
+    }
+    const { code, msg } = parseResultCode(xml);
+    if (code === '00') return xml;
+    if (code !== null) throw new Error(`API error ${code}: ${msg}`);
+    const excerpt = xml.length > 400 ? `${xml.slice(0, 200)} … ${xml.slice(-200)}` : xml;
+    failure = `Unexpected response (no resultCode, ${xml.length} chars): ${excerpt}`;
+  }
+  throw new Error(`${failure} (${MAX_ATTEMPTS} attempts)`);
 }
 
 /**
