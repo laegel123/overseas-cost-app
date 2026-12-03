@@ -19,6 +19,7 @@ import refreshKrKca, {
   SEOUL_AREA_CODE,
   LARGE_MART_TYPE_CODE,
   MAX_WEEKS_BACK,
+  MAX_ATTEMPTS,
   SOURCE,
 } from '../kr_kca.mjs';
 import type { RefreshChange, RefreshError } from './_test-types';
@@ -119,6 +120,15 @@ function mockFetch(fetchSpy: jest.SpyInstance, route: Route): void {
       text: async () => body,
     };
   });
+}
+
+/** 다음 요청 1건만 주어진 본문으로 응답 (그 뒤는 mockFetch 의 경로). */
+function mockResponseOnce(fetchSpy: jest.SpyInstance, text: () => Promise<string>): void {
+  fetchSpy.mockImplementationOnce(async () => ({ ok: true, status: 200, headers: new Map(), text }));
+}
+
+function storeListCalls(fetchSpy: jest.SpyInstance): number {
+  return fetchSpy.mock.calls.filter(([u]) => new URL(u as string).pathname.endsWith('/getStoreInfoSvc.do')).length;
 }
 
 /** 기본 경로: 판매점 목록 + 20261120 조사분만 공개 (20261127 은 아직 빈 결과). */
@@ -273,9 +283,15 @@ describe('refresh (integration)', () => {
 
   let seoulPath: string;
 
+  // 재시도 대기(setTimeout)가 fake timers 에서 hang — real timers 사용 (ca_cmhc 동일 패턴).
   beforeEach(() => {
+    jest.useRealTimers();
     fetchSpy = jest.spyOn(global, 'fetch');
     seoulPath = writeExistingSeoul();
+  });
+
+  afterEach(() => {
+    jest.useFakeTimers();
   });
 
   it('API 키 부재: MissingApiKeyError throw', async () => {
@@ -403,15 +419,78 @@ describe('refresh (integration)', () => {
     expect(result.errors).toEqual([
       { cityId: 'seoul', reason: 'Price fetch failed (goodId 224): API error 01: 올바른 조사일자가 아닙니다.' },
     ]);
+    // 오류 코드를 받은 응답은 다시 요청하지 않는다 — 판매점 목록 1회 + 가격 1회.
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 
-  it('resultCode 없는 응답: errors 에 본문 앞부분', async () => {
+  it('잘린 응답 (resultCode 앞에서 끊김): 다시 요청해 정상 갱신', async () => {
+    mockFetch(fetchSpy, defaultRoute);
+    mockResponseOnce(fetchSpy, async () => STORES_XML.slice(0, STORES_XML.indexOf('<entpId>2</entpId>')));
+
+    const result = await refreshKrKca({ dryRun: true, now: NOW });
+
+    expect(result.errors).toEqual([]);
+    const byField = Object.fromEntries(
+      result.changes.map((c: RefreshChange) => [c.field.replace('food.groceries.', ''), c.newValue]),
+    );
+    expect(byField).toEqual(EXPECTED);
+    expect(storeListCalls(fetchSpy)).toBe(2);
+  });
+
+  it('본문을 읽는 중 연결 끊김 (undici terminated): 다시 요청해 정상 갱신', async () => {
+    mockFetch(fetchSpy, defaultRoute);
+    mockResponseOnce(fetchSpy, async () => {
+      throw new TypeError('terminated');
+    });
+
+    const result = await refreshKrKca({ dryRun: true, now: NOW });
+
+    expect(result.errors).toEqual([]);
+    expect(result.cities).toEqual(['seoul']);
+    expect(storeListCalls(fetchSpy)).toBe(2);
+  });
+
+  it(`${MAX_ATTEMPTS}번 모두 본문 읽기 실패: errors 에 원인`, async () => {
+    mockFetch(fetchSpy, defaultRoute);
+    for (let i = 0; i < MAX_ATTEMPTS; i++) {
+      mockResponseOnce(fetchSpy, async () => {
+        throw new TypeError('terminated');
+      });
+    }
+
+    const result = await refreshKrKca({ dryRun: true, now: NOW });
+
+    expect(result.errors).toEqual([
+      { cityId: 'seoul', reason: `Store list fetch failed: Response body read failed: terminated (${MAX_ATTEMPTS} attempts)` },
+    ]);
+    expect(fetchSpy).toHaveBeenCalledTimes(MAX_ATTEMPTS);
+  });
+
+  it(`${MAX_ATTEMPTS}번 모두 resultCode 없음 (긴 본문): errors 에 길이·앞부분·끝부분`, async () => {
+    const body = `<response>${'가'.repeat(1000)}<entpName>이마트`;
+    mockFetch(fetchSpy, () => body);
+
+    const result = await refreshKrKca({ dryRun: true, now: NOW });
+
+    expect(result.errors).toEqual([
+      {
+        cityId: 'seoul',
+        reason: `Store list fetch failed: Unexpected response (no resultCode, ${body.length} chars): ${body.slice(0, 200)} … ${body.slice(-200)} (${MAX_ATTEMPTS} attempts)`,
+      },
+    ]);
+    expect(fetchSpy).toHaveBeenCalledTimes(MAX_ATTEMPTS);
+  });
+
+  it('resultCode 없음 (짧은 본문): errors 에 본문 전체', async () => {
     mockFetch(fetchSpy, () => '<html>Service Unavailable</html>');
 
     const result = await refreshKrKca({ dryRun: true, now: NOW });
 
     expect(result.errors).toEqual([
-      { cityId: 'seoul', reason: 'Store list fetch failed: Unexpected response (no resultCode): <html>Service Unavailable</html>' },
+      {
+        cityId: 'seoul',
+        reason: `Store list fetch failed: Unexpected response (no resultCode, 32 chars): <html>Service Unavailable</html> (${MAX_ATTEMPTS} attempts)`,
+      },
     ]);
   });
 

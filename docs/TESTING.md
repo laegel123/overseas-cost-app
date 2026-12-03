@@ -3300,7 +3300,8 @@ afterEach(() => {
 - [x] 조사일: 가장 최근 금요일부터 1주씩 (금요일 당일·월·연 경계), 직전 금요일이 빈 결과면 그 전 금요일. 필드별 첫 상품을 차례로 시도 — 첫 상품(224) 단종에도 조사일을 찾고 우유는 남은 상품으로
 - [x] 5개 필드 (apple1kg — 신선 과일 상품 없음, eggs12·chicken1kg — 브랜드·특수 상품뿐이라 대표성 없음, 셋 다 제외) = 대표 상품 (판매가 ÷ 용량) 메디안 × 기준 용량, 상품 ID 중복 없음, 계란·닭고기 상품은 요청하지 않음
 - [x] 기존 파일: groceries 만 병합 저장, apple1kg·eggs12·chicken1kg·restaurantMeal·cafe 는 기존 값 유지
-- [x] 최근 4주 조사일 모두 빈 결과·서울 대형마트 없음·resultCode 오류·resultCode 없는 응답·HTTP 4xx: errors (본문 코드·메시지·앞부분, 키 미노출)
+- [x] 최근 4주 조사일 모두 빈 결과·서울 대형마트 없음·resultCode 오류(다시 요청하지 않음)·HTTP 4xx: errors (본문 코드·메시지, 키 미노출)
+- [x] 잘린 응답 (resultCode 앞에서 끊김)·본문 읽기 중 연결 끊김: 다시 요청해 정상 갱신. 3번 모두 실패: errors (본문 길이·앞부분·끝부분 — 짧은 본문은 전체, 또는 끊김 원인)
 - [x] 필수 필드(milk1L·rice1kg·bread) 판매가 없음: errors + 나머지 필드 갱신 / 비필수 필드: warnings + 기존 값 유지 / 상품 1개 요청 실패: 그 상품만 빠지고 warnings
 - [x] seoul.json 없음: write 차단 + errors (eggs12·chicken1kg·apple1kg 를 채울 수 없어 0 placeholder 가 남으므로)
 
