@@ -11,6 +11,7 @@ import refreshUsCensus, {
   CITY_CONFIGS,
   SOURCE,
 } from '../us_census.mjs';
+import { isTotalFailure } from '../_common.mjs';
 
 let originalDataDir: string | undefined;
 let originalApiKey: string | undefined;
@@ -151,7 +152,9 @@ describe('refresh (integration)', () => {
     await refreshUsCensus({ dryRun: true, cities: ['nyc'] });
 
     expect(fetchSpy).toHaveBeenCalled();
-    const calledUrl = String(fetchSpy.mock.calls[0]?.[0] ?? '');
+    // 다음 연도 공개 여부 확인 호출(variables/...json)이 아니라 실제 데이터 조회 URL 을 본다.
+    const calledUrl =
+      fetchSpy.mock.calls.map((c) => String(c[0])).find((u) => u.includes('?get=')) ?? '';
     const match = calledUrl.match(/api\.census\.gov\/data\/(\d{4})\/acs\/acs5/);
     expect(match).not.toBeNull();
 
@@ -219,4 +222,71 @@ describe('refresh (integration)', () => {
     expect(Array.isArray(result.changes)).toBe(true);
     expect(Array.isArray(result.errors)).toBe(true);
   }, 30000);
+
+  // ACS_YEAR stale 점검 — 날짜가 아니라 다음 연도(ACS_YEAR + 1) dataset 이 Census API 에 실제로
+  // 공개됐는지로 판정한다. 2026-12-02 Refresh Rent 가 미공개(404) 상태에서 실패한 회귀 차단.
+  describe('ACS_YEAR stale 점검', () => {
+    const PROBE_URL = /api\.census\.gov\/data\/(\d{4})\/acs\/acs5\/variables\/B25064_001E\.json$/;
+
+    function mockCensus(probeResponse: () => unknown): void {
+      fetchSpy.mockImplementation(async (input: unknown) => {
+        if (PROBE_URL.test(String(input))) return probeResponse();
+        return { ok: true, status: 200, json: async () => VALID_CENSUS_RESPONSE };
+      });
+    }
+
+    // 값 변동이 없어 갱신 도시가 0 인 평상시 상태 — 이때 errors 가 있으면 _run.mjs 가 exit 1.
+    // 같은 응답으로 한 번 실제 기록해 두어 다음 실행의 censusMedian 이 그대로가 되게 한다.
+    async function seedUnchangedNyc(): Promise<void> {
+      mockCensus(() => ({ ok: false, status: 404 }));
+      await refreshUsCensus({ cities: ['nyc'] });
+      fetchSpy.mockReset();
+    }
+
+    it('다음 연도 공개됨(200): stale 오류 기록 → 갱신 0 이면 전부 실패', async () => {
+      await seedUnchangedNyc();
+      mockCensus(() => ({ ok: true, status: 200 }));
+      jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+      const result = await refreshUsCensus({ dryRun: true, cities: ['nyc'] });
+
+      expect(result.errors).toEqual([
+        { cityId: 'all', reason: expect.stringContaining('ACS_YEAR(') },
+      ]);
+      expect(result.cities).toEqual([]);
+      expect(isTotalFailure(result)).toBe(true);
+    }, 30000);
+
+    it('다음 연도 미공개(404): 오류·경고 없이 ACS_YEAR 그대로 조회', async () => {
+      await seedUnchangedNyc();
+      mockCensus(() => ({ ok: false, status: 404 }));
+
+      const result = await refreshUsCensus({ dryRun: true, cities: ['nyc'] });
+
+      expect(result.errors).toEqual([]);
+      expect(result.warnings ?? []).toEqual([]);
+      expect(isTotalFailure(result)).toBe(false);
+
+      // 확인 대상은 데이터 조회 연도의 다음 연도.
+      const urls = fetchSpy.mock.calls.map((c) => String(c[0]));
+      const probeYear = Number(urls.find((u) => PROBE_URL.test(u))?.match(PROBE_URL)?.[1]);
+      const dataYear = Number(
+        urls.find((u) => u.includes('?get='))?.match(/\/data\/(\d{4})\/acs\/acs5\?/)?.[1],
+      );
+      expect(probeYear).toBe(dataYear + 1);
+    }, 30000);
+
+    it('공개 여부 확인 불가(5xx): 실패시키지 않고 warnings 에만 기록', async () => {
+      await seedUnchangedNyc();
+      mockCensus(() => ({ ok: false, status: 503 }));
+
+      const result = await refreshUsCensus({ dryRun: true, cities: ['nyc'] });
+
+      expect(result.errors).toEqual([]);
+      expect(result.warnings).toEqual([
+        { cityId: 'all', reason: expect.stringContaining('HTTP 503') },
+      ]);
+      expect(isTotalFailure(result)).toBe(false);
+    }, 30000);
+  });
 });

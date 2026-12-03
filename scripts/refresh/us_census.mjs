@@ -22,9 +22,10 @@
 import { fetchWithRetry, readCity, writeCity, createCitySeed, redactErrorMessage, createMissingApiKeyError } from './_common.mjs';
 import { computePctChange } from './_outlier.mjs';
 
-// ACS 5-Year Estimates 는 매년 12월에 직전 연도 dataset 이 공개된다 (예: 2024 dataset → 2025-12 공개).
+// ACS 5-Year Estimates 는 매년 12월~이듬해 1월에 새 dataset 이 공개된다 (예: 2024 dataset → 2026-01-29 공개).
 // 본 상수는 운영자가 매년 1회 수동 갱신해야 한다 — Census API 가 미래 연도에 대해 redirect 가 아니라
-// 4xx 를 반환하므로 자동 fallback 은 위험. CHANGELOG/AUTOMATION.md 의 "연 1회 ACS_YEAR 갱신" 항목 참조.
+// 4xx 를 반환하므로 자동 fallback 은 위험. 다음 dataset 이 공개되면 refresh 의 stale 점검이 오류로 알린다.
+// CHANGELOG/AUTOMATION.md 의 "연 1회 ACS_YEAR 갱신" 항목 참조.
 const ACS_YEAR = 2024;
 const CENSUS_API_BASE = `https://api.census.gov/data/${ACS_YEAR}/acs/acs5`;
 
@@ -96,6 +97,30 @@ export function parseCensusResponse(data) {
 }
 
 /**
+ * 해당 연도 ACS 5-Year dataset 이 Census API 에 공개됐는지 — 이 fetcher 가 조회하는 변수(B25064_001E)
+ * 의 메타데이터를 키 없이 요청한다. 200 이면 true, 404 면 false (미공개 연도는 404).
+ * 그 외 실패(네트워크·5xx·다른 4xx) 는 판정할 수 없으므로 fetchWithRetry 의 에러를 그대로 던진다.
+ * @param {number} year
+ * @returns {Promise<boolean>}
+ */
+async function isAcsDatasetPublished(year) {
+  try {
+    const response = await fetchWithRetry(
+      `https://api.census.gov/data/${year}/acs/acs5/variables/B25064_001E.json`,
+    );
+    // 공개 여부만 필요 — body 미사용. undici keep-alive 연결 점유 방지.
+    await response.body?.cancel().catch(() => {});
+    return true;
+  } catch (err) {
+    // fetchWithRetry 는 404 를 재시도 없이 `HTTP 404 (client error, no retry) <url>` 로 던진다.
+    if (err?.code === 'FETCH_RETRY_EXHAUSTED' && String(err.message).startsWith('HTTP 404 ')) {
+      return false;
+    }
+    throw err;
+  }
+}
+
+/**
  * @typedef {import('./_common.mjs').RefreshResult} RefreshResult
  */
 
@@ -106,31 +131,33 @@ export function parseCensusResponse(data) {
  */
 export default async function refresh(opts = {}) {
   const errors = [];
+  const warnings = [];
   const changes = [];
   const fields = [];
   const updatedCities = [];
 
-  // ACS 5-Year Estimates 는 매년 12월에 직전 연도 dataset 이 공개됨 (예: 2024 dataset → 2025-12 공개).
-  // 갱신 필요 시점에 즉시 경고하기 위해 월(month) 까지 고려:
-  //   - 12월 공개 후 (current month >= 11): 기대 ACS_YEAR = currentYear - 1
-  //   - 그 외:                              기대 ACS_YEAR = currentYear - 2 (직전 연도 12월 공개분)
-  // ACS_YEAR < 기대값 이면 운영자가 갱신 누락. 단순 `currentYear - ACS_YEAR > 2` 는 12월 공개 직후
-  // ~1년 동안 침묵 → 갱신 알림이 늦음.
-  // 표면화 채널: console.warn (워크플로우 로그) + errors[] (RefreshResult 에 포함되어 PR body 에
-  // 노출). 두 채널 모두 적용해 운영자가 stale 상태를 놓치지 않게 한다.
-  const now = new Date();
-  const currentYear = now.getUTCFullYear();
-  const currentMonth = now.getUTCMonth();
-  const expectedAcsYear = currentMonth >= 11 ? currentYear - 1 : currentYear - 2;
-  if (ACS_YEAR < expectedAcsYear) {
-    const reason = `ACS_YEAR(${ACS_YEAR}) is stale — Census ACS 5-Year ${currentYear - 1} dataset 이 공개돼 있을 가능성. us_census.mjs 의 ACS_YEAR 상수 갱신 필요 (AUTOMATION.md §10).`;
-    console.warn(`::warning::${reason}`);
-    errors.push({ cityId: 'all', reason });
-  }
-
   const apiKey = process.env.US_CENSUS_API_KEY;
   if (!apiKey) {
     throw createMissingApiKeyError('US_CENSUS_API_KEY environment variable is required');
+  }
+
+  // ACS_YEAR stale 점검 — 다음 dataset(ACS_YEAR + 1) 이 Census API 에 실제로 공개됐을 때만 오류.
+  // 공개일은 해마다 다르다 (2019–2023: 2024-12-12, 2020–2024: 2026-01-29). 날짜로 추정하던 이전 점검은
+  // 공개 전(2026-12-02)에 실패해 운영자가 할 수 있는 일이 없는 알림이 됐다.
+  //   - 공개됨: console.warn (워크플로우 로그) + errors[] — 갱신 도시가 0 이면 exit 1. ACS_YEAR 를 올릴 시점.
+  //   - 미공개: 아무것도 남기지 않고 ACS_YEAR 그대로 갱신.
+  //   - 확인 불가 (네트워크·5xx·404 외 4xx): 보조 호출 실패라 warnings[] 만 — 종료 코드 영향 없음 (ADR-079).
+  try {
+    if (await isAcsDatasetPublished(ACS_YEAR + 1)) {
+      const reason = `ACS_YEAR(${ACS_YEAR}) is stale — Census ACS 5-Year ${ACS_YEAR + 1} dataset 이 공개됨. us_census.mjs 의 ACS_YEAR 상수 갱신 필요 (AUTOMATION.md §10).`;
+      console.warn(`::warning::${reason}`);
+      errors.push({ cityId: 'all', reason });
+    }
+  } catch (err) {
+    warnings.push({
+      cityId: 'all',
+      reason: `ACS ${ACS_YEAR + 1} dataset 공개 여부 확인 실패: ${redactErrorMessage(String(err?.message ?? 'unknown'))}`,
+    });
   }
 
   const targetCities = opts.cities ?? Object.keys(CITY_CONFIGS);
@@ -215,5 +242,6 @@ export default async function refresh(opts = {}) {
     fields: [...new Set(fields)],
     changes,
     errors,
+    warnings,
   };
 }

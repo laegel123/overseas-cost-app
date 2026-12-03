@@ -3392,6 +3392,9 @@ afterEach(() => {
 - [x] `US_CENSUS_API_KEY` 환경변수 필수 (MissingApiKeyError)
 - [x] censusMedian 필드로 교차 검증용 저장
 - [x] ACS_YEAR 상수 — fetch URL 의 연도가 미래 연도가 아님 (운영 정책 회귀, PR #20 review round 8)
+- [x] ACS_YEAR stale 점검 — 다음 연도(`ACS_YEAR + 1`) 변수 메타데이터 200(공개됨): errors 기록, 갱신 0 이면 전부 실패
+- [x] ACS_YEAR stale 점검 — 404(미공개): errors·warnings 없음, 확인 대상 연도 = 데이터 조회 연도 + 1
+- [x] ACS_YEAR stale 점검 — 5xx 등 확인 불가: warnings 만, 전부 실패 아님 (ADR-079)
 
 #### `us_bls.mjs`
 
