@@ -548,8 +548,11 @@ PR #20 round 11 review 에서 확인된 후속 phase 항목. 각 항목은 별�
 | 신규 도시 추가 (확장)      | ad-hoc    | ~3시간/도시       |
 | **연간 총 운영 시간**      | —         | **~30~40시간/년** |
 
-> `scripts/refresh/us_census.mjs` 의 `ACS_YEAR` 상수는 매년 12월에 새 dataset 이 공개되면 직전
-> 연도로 갱신해야 한다 (Census API 가 미래 연도에 4xx 반환 → 자동 fallback 위험). PR 리뷰 round 8
+> `scripts/refresh/us_census.mjs` 의 `ACS_YEAR` 상수는 매년 12월~이듬해 1월에 새 dataset 이 공개되면
+> 직전 연도로 갱신해야 한다 (Census API 가 미래 연도에 4xx 반환 → 자동 fallback 위험). us_census 는
+> 매 실행 `ACS_YEAR + 1` dataset 이 Census API 에 공개됐는지 확인해, 공개됐을 때만 오류로 실패해 갱신
+> 시점을 알린다 (미공개면 그대로 갱신, 확인 실패는 경고만 — 경고가 이어지면
+> `https://api.census.gov/data/<ACS_YEAR+1>/acs/acs5/variables/B25064_001E.json` 을 직접 확인). PR 리뷰 round 8
 > 에서 추출 — 갱신 시 us_census 출력값이 1년치 변동을 반영하므로 outlier PR 발생 가능.
 
 수동 큐레이션 70시간/년 → 자동화 후 30~40시간/년. **운영 부담 ~50% 감소**.
