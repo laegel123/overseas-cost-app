@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T05:42:37.937Z",
+  "generatedAt": "2026-12-07T13:42:46.720Z",
   "fxBaseDate": "2026-12-07",
   "cities": {
     "amsterdam": {
@@ -561,12 +561,12 @@
       "country": "GB",
       "currency": "GBP",
       "region": "eu",
-      "lastUpdated": "2026-09-16",
+      "lastUpdated": "2026-12-07",
       "rent": {
         "share": 1105,
         "studio": 1700,
-        "oneBed": 2100,
-        "twoBed": 2800
+        "oneBed": 1774,
+        "twoBed": 2251
       },
       "food": {
         "restaurantMeal": 15,
@@ -611,18 +611,6 @@
       },
       "sources": [
         {
-          "category": "rent",
-          "name": "ONS Private Rental Market Statistics",
-          "url": "https://www.ons.gov.uk/peoplepopulationandcommunity/housing/datasets/privaterentalmarketsummarystatisticsinengland",
-          "accessedAt": "2026-05-03"
-        },
-        {
-          "category": "food",
-          "name": "ONS Consumer Price Inflation + static estimates",
-          "url": "https://www.ons.gov.uk/economy/inflationandpriceindices",
-          "accessedAt": "2026-05-03"
-        },
-        {
           "category": "tuition",
           "name": "Imperial College · UCL · King's College 공식 국제학생 학비 페이지 (정적 추정치)",
           "url": "https://www.imperial.ac.uk/study/fees-and-funding/tuition-fees/",
@@ -639,6 +627,18 @@
           "name": "TfL 운임 안내 페이지 (정적 추정치)",
           "url": "https://tfl.gov.uk/fares/",
           "accessedAt": "2026-09-16"
+        },
+        {
+          "category": "rent",
+          "name": "ONS Price Index of Private Rents (1·2베드 평균 월세 · studio·share 는 정적 추정치)",
+          "url": "https://www.ons.gov.uk/economy/inflationandpriceindices/datasets/priceindexofprivaterentsukmonthlypricestatistics",
+          "accessedAt": "2026-12-07"
+        },
+        {
+          "category": "food",
+          "name": "런던 식재료·외식 물가 (정적 추정치)",
+          "url": "https://www.london.gov.uk/",
+          "accessedAt": "2026-12-07"
         }
       ]
     },
@@ -1285,11 +1285,11 @@
       "country": "KR",
       "currency": "KRW",
       "region": "asia",
-      "lastUpdated": "2026-12-04",
+      "lastUpdated": "2026-12-07",
       "rent": {
         "share": 350000,
-        "studio": 777284,
-        "oneBed": 848333,
+        "studio": 778333,
+        "oneBed": 846667,
         "twoBed": 1041667
       },
       "food": {
@@ -1316,7 +1316,7 @@
           "category": "rent",
           "name": "국토교통부 실거래가 공개시스템",
           "url": "https://rt.molit.go.kr/",
-          "accessedAt": "2026-12-04"
+          "accessedAt": "2026-12-07"
         },
         {
           "category": "food",
