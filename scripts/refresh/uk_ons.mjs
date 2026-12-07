@@ -126,7 +126,7 @@ function decodeXml(text) {
 /**
  * zip(xlsx) 중앙 디렉터리 목록. 로컬 헤더의 크기 필드는 0 일 수 있어 중앙 디렉터리 값을 쓴다.
  * @param {Buffer} buf
- * @returns {{name: string, method: number, size: number, offset: number}[]}
+ * @returns {{name: string, method: number, compressedSize: number, offset: number}[]}
  */
 function listZipEntries(buf) {
   let eocd = -1;
@@ -146,7 +146,7 @@ function listZipEntries(buf) {
     entries.push({
       name: buf.toString('utf8', p + 46, p + 46 + nameLength),
       method: buf.readUInt16LE(p + 10),
-      size: buf.readUInt32LE(p + 20),
+      compressedSize: buf.readUInt32LE(p + 20),
       offset: buf.readUInt32LE(p + 42),
     });
     p += 46 + nameLength + buf.readUInt16LE(p + 30) + buf.readUInt16LE(p + 32);
@@ -156,14 +156,14 @@ function listZipEntries(buf) {
 
 /**
  * @param {Buffer} buf
- * @param {{name: string, method: number, size: number, offset: number}} entry
+ * @param {{name: string, method: number, compressedSize: number, offset: number}} entry
  * @returns {string}
  */
 function readZipText(buf, entry) {
   const p = entry.offset;
   if (buf.readUInt32LE(p) !== 0x04034b50) throw new Error(`PIPR xlsx has a corrupt zip entry: ${entry.name}`);
   const start = p + 30 + buf.readUInt16LE(p + 26) + buf.readUInt16LE(p + 28);
-  const data = buf.subarray(start, start + entry.size);
+  const data = buf.subarray(start, start + entry.compressedSize);
   if (entry.method === 0) return data.toString('utf8');
   if (entry.method === 8) return inflateRawSync(data).toString('utf8');
   throw new Error(`PIPR xlsx uses unsupported zip compression ${entry.method}: ${entry.name}`);
