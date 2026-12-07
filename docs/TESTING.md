@@ -3427,18 +3427,19 @@ afterEach(() => {
 #### `uk_ons.mjs`
 
 - [x] 조회 실패·useStatic 시 기존 월세를 null 로 덮어쓰지 않음 + 조회 실패는 warnings
-- [x] PIPR (ADR-092): `v1/data` 데이터셋 → 최신 판 → xlsx 세 요청, 런던 1베드·2베드 갱신 + studio·share 기존 값 유지 + 월세 경고 0건 (run 47236268683 404 재현)
+- [x] PIPR (ADR-092): `v1/data` 데이터셋 → 최신 판 → xlsx 세 요청, 런던 1베드·2베드 갱신 + studio·share 기존 값 유지 + 경고 0건 (run 47236268683 404 재현)
 - [x] PIPR: 구 출처명 `ONS Private Rental Market Statistics` 는 `legacyNames` 로 제거
 - [x] parsePiprLondonRent: 런던 지역(E12000007) 최신 월만 — 자치구(E09…)·영국 전체 행 무시 (fixture = 2026-11-18 판 XML 형태·값)
 - [x] parsePiprLondonRent: 최신 월 `[x]` → 그 항목 null (refresh 는 기존 값 유지 + warnings)
 - [x] parsePiprLondonRent: 런던 행 없음 / 머리글 시트 없음 / zip 아님 → throw (refresh 는 warnings)
 - [x] PIPR 최신 월이 `PIPR_MAX_LAG_MONTHS`(3)개월 넘게 뒤처지면 월세 미갱신 + warnings (3개월은 갱신, 4개월은 미갱신)
-- [x] CPI by item (COICOP 코드 매핑) — CDID 미해결, 조회 404 → 정적 fallback (ADR-092 결정 7)
-- [x] parseOnsValue: 마지막 observation 추출
+- [x] 식품 (ADR-093): 요청은 PIPR 세 건뿐 — 퇴역한 `api.ons.gov.uk` 호출·식재료 경고 없음, 식재료·외식 값 무변경, 식품 출처는 새 이름 하나
+- [x] 식품: `SOURCE_FOOD` 이름·URL 정확 일치 (`(정적 추정치)` 마커, ONS 미포함) + 구 이름 `legacyNames`
+- [x] 식품: 월세만 바뀌면 식품 출처 `accessedAt` 유지
+- [x] 식품: 값 변동 0 + 구 출처명 잔존 → 식품 출처명만 이전 (PIPR 실패 시 월세 출처 유지), 재실행은 no-op
 - [x] mapToRent: share = studio × 0.65
-- [x] mapToGroceries: CPI 데이터 + static fallback
 - [x] useStatic 옵션으로 fetch 없이 정적 데이터 사용
-- [x] refresh: ONS fetch 실패 → static fallback, errors 는 비어 있음 (실패 push 는 warnings, ADR-079)
+- [x] refresh: ONS fetch 실패 → 월세 warnings 1건, errors 는 비어 있음 (ADR-079)
 
 #### `uk_tfl.mjs`
 

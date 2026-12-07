@@ -416,12 +416,10 @@ CPI 또는 공공 가격조사 데이터에서 매핑. 항목별 매핑은 도�
 
 ### 식재료·외식
 
-- **출처**: 미해결 (ADR-092 결정 7) — 값은 `uk_ons.mjs` 의 정적 fallback
-- **현황**: `ONS_CPI_SERIES` 의 `D7BT`·`D7BU`·`D7BV`·`D7BW` 는 품목 가격이 아니라 CPI 분류(전 품목·식품·주류담배·의류)
-  지수이고, 폐기된 v0 API 로 불러 매번 404 경고가 난다. ONS 품목 평균가(RPI average prices)는 2025-01(달걀 2022-01)에
-  멈췄고, 식품 개별 가격 견적은 2026-03 부터 공개되지 않는다.
-- **후보**: 품목 CPI 지수(`L793` 전지유·`L79A` 달걀·`L78J` 빵·`L78U` 가금류, 2015=100, 영국 전체) × 기준 가격 —
-  기준 가격·시점 결정 필요
+- **출처**: 런던 식재료·외식 물가 (정적 추정치), https://www.london.gov.uk/ — 도시 공식 사이트, 값이 실린 페이지는 아님 (ADR-093)
+- **방법**: `uk_ons.mjs` 의 `STATIC_GROCERIES`·`STATIC_FOOD` 상수. 외부 조회 없음
+- **한계**: 물가 변동을 따라가지 않는다.
+- **후보**: ONS 「Shopping prices comparison tool」 품목 평균가 (월간, 영국 전체) — 품목 선택·용량 환산 결정 필요 (ADR-093)
 
 ### 교통 — TfL
 
@@ -827,7 +825,7 @@ CPI 또는 공공 가격조사 데이터에서 매핑. 항목별 매핑은 도�
 | SF Bay     | us_hud·us_census | us_bls          | us_transit     | universities | static | visas |
 | 시애틀     | us_hud·us_census | us_bls          | us_transit     | universities | static | visas |
 | 보스턴     | us_hud·us_census | us_bls          | us_transit     | universities | static | visas |
-| 런던       | uk_ons           | uk_ons          | uk_tfl         | universities | static | visas |
+| 런던       | uk_ons           | static          | uk_tfl         | universities | static | visas |
 | 베를린     | de_destatis      | de_destatis     | de_transit     | universities | static | visas |
 | 뮌헨       | de_destatis      | de_destatis     | de_transit     | universities | static | visas |
 | 파리       | fr_insee         | fr_insee        | fr_ratp        | universities | static | visas |
@@ -846,6 +844,7 @@ CPI 또는 공공 가격조사 데이터에서 매핑. 항목별 매핑은 도�
 | ----------------------- | ------------ | ------------------------------------------------------ |
 | 호치민 임차료           | ⚠️ 부분      | GSO 도시별 데이터 부재 → "estimated" 마커              |
 | 호치민 외식             | ⚠️ 부분      | 동일                                                   |
+| 런던 식재료·외식        | ✅ 정적      | `uk_ons` 정적 추정치, 외부 조회 없음 (ADR-093)         |
 | 두바이 학비             | ⚠️ 부분      | DSC 데이터 부재 → AUD/Wollongong 공식만                |
 | 모든 도시 외식 1끼      | ⚠️ 보정      | CPI 평균값 + 정적 보정계수. 실제 식당 가격 추정.       |
 | 모든 도시 세금          | ✅ 정적      | 연 1회 brackets 갱신 (`data/static/tax_brackets.json`) |

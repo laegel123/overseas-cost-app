@@ -8,15 +8,12 @@ import * as os from 'node:os';
 import * as zlib from 'node:zlib';
 
 import refreshUkOns, {
-  parseOnsValue,
   parsePiprLondonRent,
   mapToRent,
-  mapToGroceries,
   CITY_CONFIGS,
   PIPR_DATASET_URI,
   PIPR_LONDON_AREA_CODE,
   PIPR_MAX_LAG_MONTHS,
-  ONS_CPI_SERIES,
   STATIC_GROCERIES,
   STATIC_FOOD,
   SOURCE_RENT,
@@ -45,14 +42,6 @@ afterEach(() => {
   process.env.DATA_DIR = originalDataDir;
   jest.restoreAllMocks();
 });
-
-const VALID_ONS_RESPONSE = {
-  observations: [
-    { observation: '1500' },
-    { observation: '1600' },
-    { observation: '1700' },
-  ],
-};
 
 // ─── ONS PIPR fixture ─────────────────────────────────────────────────────────
 // 실제 응답을 줄여 옮겼다 (2026-12-07 조회). JSON 은 api.beta.ons.gov.uk/v1/data 응답의 필드 그대로,
@@ -230,7 +219,7 @@ function buildPiprXlsx(rows: string[] = PIPR_ROWS): Buffer {
   });
 }
 
-/** PIPR 세 단계 요청(목록 → 판 → 파일)을 URL 로 구분해 응답. 그 밖(CPI 시계열)은 실제처럼 404. */
+/** PIPR 세 단계 요청(목록 → 판 → 파일)을 URL 로 구분해 응답. 그 밖은 404. */
 function mockOnsFetch(xlsx: Buffer = buildPiprXlsx()) {
   return async (input: string | URL | Request): Promise<Response> => {
     const url = String(input instanceof Request ? input.url : input);
@@ -240,6 +229,30 @@ function mockOnsFetch(xlsx: Buffer = buildPiprXlsx()) {
     return new Response('not found', { status: 404 });
   };
 }
+
+// 2026-12-07 main 의 런던 데이터 — 식재료·외식 값은 어떤 실행에서도 바뀌지 않아야 한다.
+const LONDON_FOOD = {
+  restaurantMeal: 15,
+  cafe: 4,
+  groceries: { milk1L: 1.5, eggs12: 3.5, rice1kg: 2.2, chicken1kg: 6, bread: 1.4, onion1kg: 1.5, apple1kg: 2.8, ramen: 1.2 },
+};
+const LEGACY_RENT_NAME = 'ONS Private Rental Market Statistics';
+const LEGACY_FOOD_NAME = 'ONS Consumer Price Inflation + static estimates';
+const LONDON_DATA = {
+  id: 'london',
+  name: { ko: '런던', en: 'London' },
+  country: 'GB',
+  currency: 'GBP',
+  region: 'eu',
+  lastUpdated: '2026-09-16',
+  rent: { share: 1105, studio: 1700, oneBed: 2100, twoBed: 2800 },
+  food: LONDON_FOOD,
+  transport: { monthlyPass: 165, singleRide: 2.8, taxiBase: 3.8 },
+  sources: [
+    { category: 'rent', name: LEGACY_RENT_NAME, url: 'https://www.ons.gov.uk/x', accessedAt: '2026-05-03' },
+    { category: 'food', name: LEGACY_FOOD_NAME, url: 'https://www.ons.gov.uk/economy/inflationandpriceindices', accessedAt: '2026-05-03' },
+  ],
+};
 
 describe('parsePiprLondonRent', () => {
   it('런던 지역(E12000007) 최신 월의 1베드·2베드 월세 (자치구·영국 전체 행 무시)', () => {
@@ -268,35 +281,6 @@ describe('parsePiprLondonRent', () => {
 
   it('zip 이 아니면 throw', () => {
     expect(() => parsePiprLondonRent(Buffer.from('<html>not a spreadsheet</html>'))).toThrow(/zip/i);
-  });
-});
-
-describe('parseOnsValue', () => {
-  it('정상 응답 파싱: 마지막 observation 값', () => {
-    const result = parseOnsValue(VALID_ONS_RESPONSE);
-    expect(result).toBe(1700);
-  });
-
-  it('빈 observations: null 반환', () => {
-    const result = parseOnsValue({ observations: [] });
-    expect(result).toBeNull();
-  });
-
-  it('null/undefined: null 반환', () => {
-    expect(parseOnsValue(null)).toBeNull();
-    expect(parseOnsValue(undefined)).toBeNull();
-  });
-
-  it('유효하지 않은 값: null 반환', () => {
-    const data = { observations: [{ observation: 'abc' }] };
-    const result = parseOnsValue(data);
-    expect(result).toBeNull();
-  });
-
-  it('음수 값: null 반환', () => {
-    const data = { observations: [{ observation: '-100' }] };
-    const result = parseOnsValue(data);
-    expect(result).toBeNull();
   });
 });
 
@@ -339,32 +323,6 @@ describe('mapToRent', () => {
   });
 });
 
-describe('mapToGroceries', () => {
-  it('CPI 데이터 + static fallback', () => {
-    const cpiData = new Map<string, number | null>([
-      ['milk1L', 1.60],
-      ['eggs12', 3.80],
-    ]);
-
-    const result = mapToGroceries(cpiData);
-
-    expect(result.milk1L).toBe(1.60);
-    expect(result.eggs12).toBe(3.80);
-    expect(result.rice1kg).toBe(STATIC_GROCERIES.rice1kg);
-    expect(result.onion1kg).toBe(STATIC_GROCERIES.onion1kg);
-  });
-
-  it('CPI 데이터 부재: 기본값 사용', () => {
-    const cpiData = new Map<string, number | null>();
-
-    const result = mapToGroceries(cpiData);
-
-    expect(result.milk1L).toBe(1.50);
-    expect(result.eggs12).toBe(3.50);
-    expect(result.rice1kg).toBe(STATIC_GROCERIES.rice1kg);
-  });
-});
-
 describe('constants', () => {
   it('CITY_CONFIGS: 런던만 포함', () => {
     expect(Object.keys(CITY_CONFIGS)).toHaveLength(1);
@@ -386,11 +344,8 @@ describe('constants', () => {
     expect(PIPR_LONDON_AREA_CODE).toBe('E12000007');
   });
 
-  it('ONS_CPI_SERIES 정의', () => {
-    expect(ONS_CPI_SERIES.milk1L).toBeDefined();
-    expect(ONS_CPI_SERIES.eggs12).toBeDefined();
-    expect(ONS_CPI_SERIES.bread).toBeDefined();
-    expect(ONS_CPI_SERIES.chicken1kg).toBeDefined();
+  it('식재료·외식 정적 추정치 값', () => {
+    expect({ ...STATIC_FOOD, groceries: STATIC_GROCERIES }).toEqual(LONDON_FOOD);
   });
 
   it('SOURCE_RENT 정의', () => {
@@ -405,10 +360,13 @@ describe('constants', () => {
     expect(SOURCE_RENT.legacyNames).toEqual(['ONS Private Rental Market Statistics']);
   });
 
-  it('SOURCE_FOOD 정의', () => {
-    expect(SOURCE_FOOD.category).toBe('food');
-    expect(SOURCE_FOOD.name).toContain('ONS');
-    expect(SOURCE_FOOD.url).toContain('ons.gov.uk');
+  it('SOURCE_FOOD: 정적 추정치 표기, ONS 를 출처로 적지 않음, 구 출처명은 legacyNames', () => {
+    expect(SOURCE_FOOD).toEqual({
+      category: 'food',
+      name: '런던 식재료·외식 물가 (정적 추정치)',
+      url: 'https://www.london.gov.uk/',
+      legacyNames: [LEGACY_FOOD_NAME],
+    });
   });
 });
 
@@ -482,37 +440,63 @@ describe('refresh (integration)', () => {
   }, 30000);
 
   // 재현: 2026-12-04 run 47236268683 — 폐기된 api.ons.gov.uk/timeseries/{id}/data 가 404 → 월세 갱신 0건.
-  it('PIPR: 런던 1베드·2베드 갱신, studio·share 는 기존 값 유지, 월세 경고 없음', async () => {
+  it('PIPR: 런던 1베드·2베드 갱신, studio·share 는 기존 값 유지, 경고 없음', async () => {
     const cityPath = path.join(testDir, 'cities', 'london.json');
-    fs.writeFileSync(
-      cityPath,
-      JSON.stringify({
-        id: 'london',
-        name: { ko: '런던', en: 'London' },
-        country: 'GB',
-        currency: 'GBP',
-        region: 'eu',
-        lastUpdated: '2026-09-16',
-        rent: { share: 1105, studio: 1700, oneBed: 2100, twoBed: 2800 },
-        food: { restaurantMeal: 15, cafe: 4, groceries: { milk1L: 1.5, eggs12: 3.5, rice1kg: 2.2, chicken1kg: 6, bread: 1.4, onion1kg: 1.5, apple1kg: 2.8, ramen: 1.2 } },
-        transport: { monthlyPass: 165, singleRide: 2.8, taxiBase: 3.8 },
-        sources: [
-          { category: 'rent', name: 'ONS Private Rental Market Statistics', url: 'https://www.ons.gov.uk/x', accessedAt: '2026-05-03' },
-        ],
-      }),
-    );
+    fs.writeFileSync(cityPath, JSON.stringify(LONDON_DATA));
     fetchSpy.mockImplementation(mockOnsFetch());
 
     const result = await refreshUkOns({ cities: ['london'], now: NOW });
 
     expect(result.errors).toEqual([]);
-    expect((result.warnings ?? []).filter((w: { reason: string }) => /rent|PIPR/i.test(w.reason))).toEqual([]);
+    expect(result.warnings).toEqual([]);
+    // PIPR 세 요청뿐 — 퇴역한 api.ons.gov.uk 는 부르지 않는다.
     const requested = fetchSpy.mock.calls.map(([input]) => String(input));
-    expect(requested).toEqual(expect.arrayContaining([PIPR_LANDING_URL, PIPR_EDITION_URL, PIPR_FILE_URL]));
+    expect(requested).toEqual([PIPR_LANDING_URL, PIPR_EDITION_URL, PIPR_FILE_URL]);
     const saved = JSON.parse(fs.readFileSync(cityPath, 'utf8'));
     expect(saved.rent).toEqual({ share: 1105, studio: 1700, oneBed: 1774, twoBed: 2251 });
     const rentSources = saved.sources.filter((s: { category: string }) => s.category === 'rent');
     expect(rentSources.map((s: { name: string }) => s.name)).toEqual([SOURCE_RENT.name]);
+    expect(saved.food).toEqual(LONDON_FOOD);
+    const foodSources = saved.sources.filter((s: { category: string }) => s.category === 'food');
+    expect(foodSources.map((s: { name: string }) => s.name)).toEqual([SOURCE_FOOD.name]);
+  }, 30000);
+
+  it('월세만 바뀌면 식품 출처의 accessedAt 은 그대로 (정적 추정치는 다시 조회한 값이 아니다)', async () => {
+    const cityPath = path.join(testDir, 'cities', 'london.json');
+    const foodSource = { category: 'food', name: SOURCE_FOOD.name, url: SOURCE_FOOD.url, accessedAt: '2026-05-03' };
+    fs.writeFileSync(cityPath, JSON.stringify({ ...LONDON_DATA, sources: [LONDON_DATA.sources[0], foodSource] }));
+    fetchSpy.mockImplementation(mockOnsFetch());
+
+    await refreshUkOns({ cities: ['london'], now: NOW });
+
+    const saved = JSON.parse(fs.readFileSync(cityPath, 'utf8'));
+    expect(saved.rent.oneBed).toBe(1774);
+    expect(saved.sources.filter((s: { category: string }) => s.category === 'food')).toEqual([foodSource]);
+  }, 30000);
+
+  // ADR-070 — 값이 고정이라 값 변동만 보면 이름 이전이 일어나지 않는다. 월세 조회가 실패해도 이름은 이전하되,
+  // PIPR 값을 받지 못했으므로 월세 출처는 건드리지 않는다.
+  it('값 변동 0 + 구 식품 출처명 잔존: 식품 출처명만 이전하고 재실행은 no-op', async () => {
+    const cityPath = path.join(testDir, 'cities', 'london.json');
+    fs.writeFileSync(cityPath, JSON.stringify(LONDON_DATA));
+    fetchSpy.mockImplementation(async () => new Response('not found', { status: 404 }));
+
+    const first = await refreshUkOns({ cities: ['london'], now: NOW });
+
+    expect(first.cities).toEqual(['london']);
+    expect(first.changes).toEqual([]);
+    const saved = JSON.parse(fs.readFileSync(cityPath, 'utf8'));
+    expect(saved.rent).toEqual(LONDON_DATA.rent);
+    expect(saved.food).toEqual(LONDON_FOOD);
+    expect(saved.sources).toEqual([
+      LONDON_DATA.sources[0],
+      { category: 'food', name: SOURCE_FOOD.name, url: SOURCE_FOOD.url, accessedAt: expect.any(String) },
+    ]);
+
+    const second = await refreshUkOns({ cities: ['london'], now: NOW });
+
+    expect(second.cities).toEqual([]);
+    expect(JSON.parse(fs.readFileSync(cityPath, 'utf8'))).toEqual(saved);
   }, 30000);
 
   it('PIPR 최신 월 값이 [x]: 그 항목은 기존 값 유지 + warnings', async () => {
@@ -548,15 +532,15 @@ describe('refresh (integration)', () => {
     expect(result.errors.some((e: RefreshError) => e.cityId === 'unknown-city')).toBe(true);
   }, 30000);
 
-  // ADR-079 — rent/CPI fetch 실패가 exit 1 을 내지 않는다. 실패는 warnings 로 드러나고 errors 는 빈다.
-  // 404 (client error, no retry) 로 모킹 — 네트워크 에러는 시리즈마다 실 타이머 backoff 가 누적돼 30s 초과.
-  it('ONS fetch 실패: static fallback + errors 비어 있음', async () => {
+  // ADR-079 — rent fetch 실패가 exit 1 을 내지 않는다. 실패는 warnings 로 드러나고 errors 는 빈다.
+  // 404 (client error, no retry) 로 모킹 — 네트워크 에러는 실 타이머 backoff 를 기다린다.
+  it('ONS fetch 실패: 월세 warnings 1건 + errors 비어 있음', async () => {
     fetchSpy.mockImplementation(async () => new Response('not found', { status: 404 }));
 
     const result = await refreshUkOns({ dryRun: true, cities: ['london'] });
 
     expect(result.errors).toEqual([]);
-    expect((result.warnings ?? []).some((w: { reason: string }) => w.reason.includes('ONS rent fetch failed'))).toBe(true);
+    expect(result.warnings).toEqual([{ cityId: 'london', reason: expect.stringContaining('ONS rent fetch failed') }]);
   }, 30000);
 
   it.each([
