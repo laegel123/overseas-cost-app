@@ -13,9 +13,12 @@ ADR-093 은 런던 식재료·외식을 정적 추정치로 표기하고, ONS �
 
 - 페이지: https://www.ons.gov.uk/economy/inflationandpriceindices/articles/shoppingpricescomparisontool/2023-05-03 (OGL v3.0)
 - 파일: `https://github.com/onsdigital/cpi-items-actions/raw/main/datadownload.xlsx` (약 4.3MB). ONS 공식 GitHub 조직이
-  매월 중순 같은 주소에 덮어쓴다 (2026-08-19, 09-16, 10-21, 11-18). 최신 월은 2026-10.
+  매월 중순 같은 주소에 덮어쓴다 (2026-08-19, 09-16, 10-21, 11-18). 최신 월은 2026-10. 도메인은 `github.com` 이지만
+  위 페이지에 실린 도구(`www.ons.gov.uk/visualisations/dvc2523/…`)의 내려받기 링크가 바로 이 주소라 ADR-032 의 공식 정부
+  출처로 본다.
 - `Average price` 시트: 한 행이 한 달·한 품목. `INDEX_DATE`(`2026-10-01`)·`ID_DESC`·`WEIGHT_SIZE`(`2272 ml`·`12 pack`)·
   `CONSUMPTION_SEGMENT_CODE`·`Category1`·`Category2`·`AVERAGE_PRICE`(£, 없으면 `-`). 지역 열이 없다.
+  2026-11-18 파일의 52,500행에 같은 달·같은 품목이 겹치는 행은 없다.
 - 계산 방식(ONS 설명): 1월 평균가에 그 뒤의 물가지수 상승률을 곱한다. 식품은 매장 조사 가격과 슈퍼마켓 판매 자료를 함께
   쓴다. ONS 는 이 값을 「official statistics in development」 로 표시하고, 표본이 가격 수준보다 변화를 재도록
   설계됐다고 밝힌다. 품목은 매년 3월에 바뀔 수 있다.
@@ -74,6 +77,8 @@ ADR-093 은 런던 식재료·외식을 정적 추정치로 표기하고, ONS �
 - 우유는 2.272L 묶음 가격을 1L 로 나눈 값이라 1L 한 병 값보다 쌀 수 있다. 식빵도 800g 을 나눈 값이라 같다.
 - ONS 는 PB 상품과 할인 가격이 평균에 들어가는지 밝히지 않는다. §11.3 의 「일반 브랜드·정상가」 충족 여부는 확인되지 않았다.
 - 첫 실행에서 일부 품목만 받으면 나머지 품목은 정적 추정치인 채 ONS 출처명 아래 놓인다. 경고로 드러난다.
+- 파일 주소가 바뀌면 값은 멈추고 실행마다 경고가 남는다. 경고는 Actions 의 노란 annotation 으로만 보이고 실행은
+  초록이다 (ADR-079).
 - 매년 3월 품목 개편 뒤에는 품목 이름·용량 경고를 확인하고 `ONS_GROCERY_ITEMS` 를 고쳐야 할 수 있다.
 
 **관련:** ADR-032, ADR-059, ADR-070, ADR-079, ADR-092, ADR-093.
