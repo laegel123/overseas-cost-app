@@ -7,12 +7,12 @@
   "country": "GB",
   "currency": "GBP",
   "region": "eu",
-  "lastUpdated": "2026-09-16",
+  "lastUpdated": "2026-12-07",
   "rent": {
     "share": 1105,
     "studio": 1700,
-    "oneBed": 2100,
-    "twoBed": 2800
+    "oneBed": 1774,
+    "twoBed": 2251
   },
   "food": {
     "restaurantMeal": 15,
@@ -20,9 +20,9 @@
     "groceries": {
       "milk1L": 1.5,
       "eggs12": 3.5,
-      "rice1kg": 2.2,
-      "chicken1kg": 6,
       "bread": 1.4,
+      "chicken1kg": 6,
+      "rice1kg": 2.2,
       "onion1kg": 1.5,
       "apple1kg": 2.8,
       "ramen": 1.2
@@ -57,16 +57,10 @@
   },
   "sources": [
     {
-      "category": "rent",
-      "name": "ONS Private Rental Market Statistics",
-      "url": "https://www.ons.gov.uk/peoplepopulationandcommunity/housing/datasets/privaterentalmarketsummarystatisticsinengland",
-      "accessedAt": "2026-05-03"
-    },
-    {
       "category": "food",
       "name": "ONS Consumer Price Inflation + static estimates",
       "url": "https://www.ons.gov.uk/economy/inflationandpriceindices",
-      "accessedAt": "2026-05-03"
+      "accessedAt": "2026-12-07"
     },
     {
       "category": "tuition",
@@ -85,6 +79,12 @@
       "name": "TfL 운임 안내 페이지 (정적 추정치)",
       "url": "https://tfl.gov.uk/fares/",
       "accessedAt": "2026-09-16"
+    },
+    {
+      "category": "rent",
+      "name": "ONS Price Index of Private Rents (1·2베드 평균 월세 · studio·share 는 정적 추정치)",
+      "url": "https://www.ons.gov.uk/economy/inflationandpriceindices/datasets/priceindexofprivaterentsukmonthlypricestatistics",
+      "accessedAt": "2026-12-07"
     }
   ]
 }
