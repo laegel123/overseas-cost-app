@@ -107,3 +107,4 @@
 | [089](adr/089-compare-tab-city-pair.md) | 비교 탭 = 두 도시 선택 화면, 기준 도시는 `?base=` (Supersedes ADR-041 비교 탭) | Active | 서울은 항상 기준(왼쪽), 선택 화면 광고 없음, 포함 토글 키 `"<base>\|<cityId>"` |
 | [090](adr/090-kr-prices-kca-kosis-endpoints.md) | 서울 물가 — 참가격은 생필품 가격 정보 API(B551919), KOSIS 는 전용 키 `KOSIS_API_KEY` | Active | `kr_kca` 대표 상품 × 서울 대형마트 판매가 메디안 (apple1kg·eggs12·chicken1kg 제외), `kr_kosis` 키 없으면 skip, KOSIS 통계표 코드·`objL1` 은 ADR-091 에서 확정 |
 | [091](adr/091-kr-kosis-seoul-dining-cpi-table.md) | 서울 외식·카페 — KOSIS 품목별 소비자물가지수 `DT_1J22112` 의 서울 외식·커피(외식) 지수 | Active | `objL1=T11`·`objL2=F01+F01K01133`·`itmId=T`, 품목 코드는 `C2`, 단위 2020=100 아니면 errors, 최신 월 3개월 초과면 warnings, 기준 가격 근거 미확인 |
+| [092](adr/092-uk-ons-pipr-london-rent.md) | 런던 월세 — ONS PIPR 월간 xlsx 의 런던 지역 1·2베드 평균 월세 | Active | v0 API(`api.ons.gov.uk`) 2024-11 퇴역·기존 CDID 는 지수·담배·위스키, `v1/data` → 최신 판 xlsx, `E12000007`, studio·share 기존 값 유지, 최신 월 3개월 초과 지연이면 미갱신, 식재료 CDID 는 미해결 |

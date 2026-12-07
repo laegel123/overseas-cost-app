@@ -404,17 +404,24 @@ CPI 또는 공공 가격조사 데이터에서 매핑. 항목별 매핑은 도�
 
 ### 임차료
 
-- **출처**: **ONS Private Rental Market Statistics** (UK Office for National Statistics)
-- **API**: `https://api.ons.gov.uk/dataset/rentinurkmonth/editions/time-series/versions/X` (JSON, 키 불필요)
+- **출처**: **ONS Price Index of Private Rents (PIPR)** — 월간, 2026-05-20 부터 공식 통계 (ADR-092)
+  - https://www.ons.gov.uk/economy/inflationandpriceindices/datasets/priceindexofprivaterentsukmonthlypricestatistics
+- **API**: `https://api.beta.ons.gov.uk/v1/data?uri=<데이터셋 경로>` → 최신 판(`datasets[0]`)의 `downloads[].file`
+  → `https://www.ons.gov.uk/file?uri=<판 경로>/<파일>.xlsx` (약 18MB, 키 불필요). 구 v0 API(`api.ons.gov.uk`)는
+  2024-11-25 퇴역 — 모든 경로 404.
 - **자동화**: `scripts/refresh/uk_ons.mjs` — 월 1회
-- **방법**: London median rent by # bedrooms
+- **방법**: `Table 1` 시트에서 `Area code` = `E12000007`(런던 지역) 의 최신 `Time period` 행 →
+  `Rental price one bed` → `oneBed`, `Rental price two bed` → `twoBed` (£/월, £1 단위 반올림, 신규·기존 임대차 전체 평균)
+- **한계**: 스튜디오 열이 없어 `studio`·`share`(= studio × 0.65)는 기존 값(초기 시드)을 유지한다. 최근 2개월은 잠정치.
 
 ### 식재료·외식
 
-- **출처**: ONS **Consumer Price Inflation by item**
-- **API**: 동일 ONS API
-- **자동화**: `uk_ons.mjs`
-- **방법**: COICOP 코드별 평균가 (밀크 = 01.1.4.1, 계란 = 01.1.4.7 등)
+- **출처**: 미해결 (ADR-092 결정 7) — 값은 `uk_ons.mjs` 의 정적 fallback
+- **현황**: `ONS_CPI_SERIES` 의 `D7BT`·`D7BU`·`D7BV`·`D7BW` 는 품목 가격이 아니라 CPI 분류(전 품목·식품·주류담배·의류)
+  지수이고, 폐기된 v0 API 로 불러 매번 404 경고가 난다. ONS 품목 평균가(RPI average prices)는 2025-01(달걀 2022-01)에
+  멈췄고, 식품 개별 가격 견적은 2026-03 부터 공개되지 않는다.
+- **후보**: 품목 CPI 지수(`L793` 전지유·`L79A` 달걀·`L78J` 빵·`L78U` 가금류, 2015=100, 영국 전체) × 기준 가격 —
+  기준 가격·시점 결정 필요
 
 ### 교통 — TfL
 
