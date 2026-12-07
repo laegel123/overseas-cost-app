@@ -65,7 +65,7 @@ scripts/refresh/
   ├── us_bls.mjs          # 미국 BLS (식재료·외식 CPI by region)
   ├── us_transit.mjs      # MTA/LA Metro/SFMTA/King County/MBTA fare
   │
-  ├── uk_ons.mjs          # 영국 ONS (임차료) + 런던 식재료·외식 정적 추정치
+  ├── uk_ons.mjs          # 영국 ONS (임차료·식재료 평균가) + 런던 외식 정적 추정치
   ├── uk_tfl.mjs          # TfL fare API
   │
   ├── de_destatis.mjs     # 독일 통계청 (임차료·CPI)
@@ -502,7 +502,8 @@ PR 자동 생성: `peter-evans/create-pull-request@v6` 액션 사용. 라벨 자
 | 영역                   | 한계                                                   | 대응                                                                                     |
 | ---------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
 | **호치민 (베트남)**    | GSO 데이터 입자도 거침 (도시별 분리 약함, 영문 미지원) | 기본값 + 분기 1회 운영자 수동 검증 PR                                                    |
-| **런던 식재료·외식**   | 외부 조회 없음 — 물가 변동을 따라가지 않음             | `uk_ons.mjs` 정적 추정치 (ADR-093), 대체 후보는 §8.1                                     |
+| **런던 식재료**        | ONS 평균가는 영국 전체 값, 품목은 매년 3월 개편        | 품목·용량이 바뀌면 기존 값 유지 + warnings → `ONS_GROCERY_ITEMS` 수정 (ADR-094)          |
+| **런던 쌀·라면·외식**  | 외부 조회 없음 — 물가 변동을 따라가지 않음             | `uk_ons.mjs` 정적 추정치 (ADR-093, ADR-094)                                              |
 | **두바이 학비**        | DSC·FCSC 학비 데이터 부재                              | universities.mjs 가 AUD/Wollongong Dubai 공식 페이지 fetch                               |
 | **세금 계산**          | Calculator API 없는 국가 (대부분)                      | 정적 brackets + 각 국가별 calculation 함수. 연 1회 변경 모니터링                         |
 | **외식 가격**          | CPI 는 평균값만 — 실제 식당 1끼 매핑 불완전            | CPI 의 "Food away from home" 카테고리 + 도시별 보정 계수 (보정값 자체는 정적, 분기 검토) |
@@ -517,7 +518,6 @@ PR #20 round 11 review 에서 확인된 후속 phase 항목. 각 항목은 별�
 | 영역 | 현재 상태 | v1.x 계획 |
 | --- | --- | --- |
 | `eu_eurostat.mjs` fallback wire up | 라이브러리 모듈 골조만 — `de_destatis` / `fr_insee` / `nl_cbs` 어디서도 import 안 됨 | 각 국가 fetcher 가 본 모듈 import 후 응답 실패 시 EU HICP 보정으로 fallback |
-| `uk_ons.mjs` 런던 식재료·외식 | 정적 추정치 (ADR-093) | ONS 「Shopping prices comparison tool」 품목 평균가(월간, 영국 전체)를 쓸지 결정 — 품목 선택·용량 환산 필요, 값이 바뀜 |
 | `jp_estat.mjs` 응답 단위 wire up | API 호출 후 sample 로깅만, STATIC 보정에 미반영 | 응답 단위 (천엔 vs 엔, 도/현 vs 전국) 검증 + STATIC 대체 |
 | `visas.mjs` / `universities.mjs` HTML 파싱 | reachability check 만, 항상 static | 국가별 / 학교별 selector + 단위 정규화 |
 | `workflow_dispatch` 브랜치 제한 | 모든 브랜치에서 dispatch 가능 (위험도 낮음) | main 브랜치 보호 규칙 도입 시 dispatch 제한 검토 |

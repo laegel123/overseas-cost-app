@@ -1,13 +1,16 @@
 /**
  * scripts/refresh/uk_ons.mjs
  *
- * UK ONS (Office for National Statistics) → 런던 rent 갱신 + 정적 추정치 food.
+ * UK ONS (Office for National Statistics) → 런던 rent·식재료 갱신 + 정적 추정치 외식.
  *
  * - rent (ADR-092): ONS Price Index of Private Rents (PIPR) 월간 xlsx 의 런던 지역(E12000007) 최신 월
  *   "Rental price one bed"·"Rental price two bed" (£/월, 신규·기존 임대차 전체의 평균 월세).
  *   PIPR 은 studio(원룸)를 내지 않으므로 studio·share 는 기존 값을 유지한다.
  *   경로: api.beta.ons.gov.uk/v1/data (데이터셋 목록 → 최신 판) → www.ons.gov.uk/file (xlsx).
- * - food (ADR-093): 조회하지 않는다. 값은 전부 정적 추정치다.
+ * - food.groceries (ADR-094): ONS Shopping Prices Comparison Tool 의 품목 평균가 xlsx 최신 월 →
+ *   ONS_GROCERY_ITEMS 6개 품목을 앱 단위로 환산. 런던이 아니라 영국 전체 평균이다. 쌀·라면은 정적 추정치.
+ * - food.restaurantMeal·cafe (ADR-093): 조회하지 않는 정적 추정치.
+ * 월세와 식재료는 따로 조회한다 — 한쪽이 실패해도 다른 쪽은 갱신한다.
  */
 
 import { inflateRawSync } from 'node:zlib';
@@ -35,6 +38,34 @@ const PIPR_FILE_TIMEOUT_MS = 120000;
 // 옛 판을 읽었거나 갱신이 멈춘 것이다 — 옛 값으로 되돌리지 않도록 기존 월세를 유지하고 warnings (ADR-092).
 export const PIPR_MAX_LAG_MONTHS = 3;
 
+/** ONS Shopping Prices Comparison Tool 의 내려받기 파일 — ONS 공식 GitHub 조직이 매월 중순 같은 주소에 덮어쓴다. */
+const AVERAGE_PRICE_FILE_URL = 'https://github.com/onsdigital/cpi-items-actions/raw/main/datadownload.xlsx';
+const AVERAGE_PRICE_COLUMNS = {
+  date: 'INDEX_DATE',
+  item: 'ID_DESC',
+  weightSize: 'WEIGHT_SIZE',
+  price: 'AVERAGE_PRICE',
+};
+// PIPR 과 같은 날 전월 자료가 나온다 (2026-11-18 갱신 = 2026-10). 더 뒤처지면 갱신이 멈춘 것이다.
+export const AVERAGE_PRICE_MAX_LAG_MONTHS = 3;
+
+/**
+ * 앱 필드 → ONS 품목(ID_DESC). 품목은 DATA.md §11.3 기준으로 골랐다 (ADR-094).
+ * 값 = 평균가 ÷ weightSize 의 수량 × targetQty (같은 단위: ml·g·개). 파일의 WEIGHT_SIZE 가 weightSize 와 다르면 쓰지 않는다.
+ * 쌀(바스마티·자스민뿐)과 라면(파스타와 섞인 즉석면뿐)은 기준에 맞는 품목이 없어 정적 추정치로 둔다.
+ *
+ * @type {Record<string, {item: string, weightSize: string, targetQty: number}>}
+ */
+export const ONS_GROCERY_ITEMS = {
+  milk1L: { item: "Milk - cow's (whole, fresh)", weightSize: '2272 ml', targetQty: 1000 },
+  eggs12: { item: 'Eggs - free-range', weightSize: '12 pack', targetQty: 12 },
+  chicken1kg: { item: 'Chicken - fillet or steak', weightSize: '1000 g', targetQty: 1000 },
+  // 기준은 400~600g 1봉 — 가운데인 500g 으로 환산한다.
+  bread: { item: 'Bread - sliced white', weightSize: '800 g', targetQty: 500 },
+  onion1kg: { item: 'Onions', weightSize: '1000 g', targetQty: 1000 },
+  apple1kg: { item: 'Apples - not cooking', weightSize: '1000 g', targetQty: 1000 },
+};
+
 export const CITY_CONFIGS = {
   london: {
     id: 'london',
@@ -45,6 +76,7 @@ export const CITY_CONFIGS = {
   },
 };
 
+// 쌀·라면은 항상 이 값. 나머지는 도시 파일이 없는데 ONS 값도 없을 때만 쓴다.
 export const STATIC_GROCERIES = {
   milk1L: 1.50,
   eggs12: 3.50,
@@ -68,12 +100,19 @@ export const SOURCE_RENT = {
   legacyNames: ['ONS Private Rental Market Statistics'],
 };
 
-// 값이 ONS 에서 온 적이 없으므로 이름·URL 에 ONS 를 쓰지 않는다 (ADR-093). 마커는 한국어 '(정적 추정치)' (ADR-070).
-export const SOURCE_FOOD = {
+// ONS 평균가를 아직 한 번도 받지 못한 데이터의 출처 — 이름·URL 에 ONS 를 쓰지 않는다 (ADR-093).
+export const SOURCE_FOOD_STATIC = {
   category: 'food',
   name: '런던 식재료·외식 물가 (정적 추정치)',
   url: 'https://www.london.gov.uk/',
   legacyNames: ['ONS Consumer Price Inflation + static estimates'],
+};
+
+export const SOURCE_FOOD = {
+  category: 'food',
+  name: 'ONS Shopping Prices Comparison Tool (영국 전체 평균 · 쌀·라면·외식·카페는 정적 추정치)',
+  url: 'https://www.ons.gov.uk/economy/inflationandpriceindices/articles/shoppingpricescomparisontool/2023-05-03',
+  legacyNames: [...SOURCE_FOOD_STATIC.legacyNames, SOURCE_FOOD_STATIC.name],
 };
 
 const XML_ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
@@ -99,12 +138,12 @@ function listZipEntries(buf) {
       break;
     }
   }
-  if (eocd < 0) throw new Error('PIPR download is not a zip (xlsx) file');
+  if (eocd < 0) throw new Error('download is not a zip (xlsx) file');
 
   const entries = [];
   let p = buf.readUInt32LE(eocd + 16);
   for (let n = buf.readUInt16LE(eocd + 10); n > 0; n--) {
-    if (buf.readUInt32LE(p) !== 0x02014b50) throw new Error('PIPR xlsx has a corrupt zip central directory');
+    if (buf.readUInt32LE(p) !== 0x02014b50) throw new Error('xlsx has a corrupt zip central directory');
     const nameLength = buf.readUInt16LE(p + 28);
     entries.push({
       name: buf.toString('utf8', p + 46, p + 46 + nameLength),
@@ -124,12 +163,12 @@ function listZipEntries(buf) {
  */
 function readZipText(buf, entry) {
   const p = entry.offset;
-  if (buf.readUInt32LE(p) !== 0x04034b50) throw new Error(`PIPR xlsx has a corrupt zip entry: ${entry.name}`);
+  if (buf.readUInt32LE(p) !== 0x04034b50) throw new Error(`xlsx has a corrupt zip entry: ${entry.name}`);
   const start = p + 30 + buf.readUInt16LE(p + 26) + buf.readUInt16LE(p + 28);
   const data = buf.subarray(start, start + entry.compressedSize);
   if (entry.method === 0) return data.toString('utf8');
   if (entry.method === 8) return inflateRawSync(data).toString('utf8');
-  throw new Error(`PIPR xlsx uses unsupported zip compression ${entry.method}: ${entry.name}`);
+  throw new Error(`xlsx uses unsupported zip compression ${entry.method}: ${entry.name}`);
 }
 
 /**
@@ -155,42 +194,41 @@ function parseRowCells(rowXml, strings) {
   return cells;
 }
 
-function toMonthlyPrice(value) {
-  const n = Number(value);
-  return Number.isFinite(n) && n > 0 ? n : null;
+/**
+ * 머리글(columns 의 값)을 모두 가진 첫 시트의 데이터 행. 머리글이 없는 시트(표지·주석)는 건너뛴다.
+ * @param {Buffer} xlsx
+ * @param {Record<string, string>} columns 결과 키 → 머리글 이름
+ * @returns {Generator<Record<string, string | undefined>>}
+ */
+function* readXlsxTable(xlsx, columns) {
+  const entries = listZipEntries(xlsx);
+  const sharedStrings = entries.find((e) => e.name === 'xl/sharedStrings.xml');
+  const strings = sharedStrings
+    ? [...readZipText(xlsx, sharedStrings).matchAll(/<si>([\s\S]*?)<\/si>/g)].map(([, si]) =>
+        decodeXml([...si.matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)].map((m) => m[1]).join('')),
+      )
+    : [];
+  for (const sheet of entries.filter((e) => /^xl\/worksheets\/sheet\d+\.xml$/.test(e.name))) {
+    let columnByKey = null;
+    for (const [, rowXml] of readZipText(xlsx, sheet).matchAll(/<row\b[^>]*>([\s\S]*?)<\/row>/g)) {
+      const cells = parseRowCells(rowXml, strings);
+      if (columnByKey) {
+        yield Object.fromEntries(columnByKey.map(([key, column]) => [key, cells[column]]));
+        continue;
+      }
+      const columnByHeader = new Map(Object.entries(cells).map(([column, text]) => [text, column]));
+      if (Object.values(columns).every((header) => columnByHeader.has(header))) {
+        columnByKey = Object.entries(columns).map(([key, header]) => [key, columnByHeader.get(header)]);
+      }
+    }
+    if (columnByKey) return;
+  }
+  throw new Error(`xlsx has no table with headers: ${Object.values(columns).join(', ')}`);
 }
 
-/**
- * PIPR 표 시트에서 런던 지역 최신 월의 1·2베드 월세. 머리글이 없는 시트(표지·주석)는 null.
- * @param {string} xml
- * @param {string[]} strings
- * @returns {{period: string, oneBed: number | null, twoBed: number | null} | null}
- */
-function findPiprLondonLatest(xml, strings) {
-  let columns = null;
-  let latest = null;
-  for (const [, rowXml] of xml.matchAll(/<row\b[^>]*>([\s\S]*?)<\/row>/g)) {
-    const cells = parseRowCells(rowXml, strings);
-    if (!columns) {
-      const columnByHeader = new Map(Object.entries(cells).map(([column, text]) => [text, column]));
-      if (Object.values(PIPR_COLUMNS).every((header) => columnByHeader.has(header))) {
-        columns = Object.fromEntries(
-          Object.entries(PIPR_COLUMNS).map(([key, header]) => [key, columnByHeader.get(header)]),
-        );
-      }
-      continue;
-    }
-    if (cells[columns.areaCode] !== PIPR_LONDON_AREA_CODE) continue;
-    const serial = Number(cells[columns.period]);
-    if (Number.isFinite(serial) && (latest === null || serial > latest.serial)) {
-      latest = { serial, oneBed: cells[columns.oneBed], twoBed: cells[columns.twoBed] };
-    }
-  }
-  if (!columns) return null;
-  if (!latest) throw new Error(`PIPR table has no London (${PIPR_LONDON_AREA_CODE}) row`);
-  // Time period 는 엑셀 날짜 일련번호 (1899-12-30 기준 일수), 매월 1일.
-  const period = new Date(Date.UTC(1899, 11, 30) + latest.serial * 86400000).toISOString().slice(0, 7);
-  return { period, oneBed: toMonthlyPrice(latest.oneBed), twoBed: toMonthlyPrice(latest.twoBed) };
+function toPrice(value) {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? n : null;
 }
 
 /**
@@ -200,18 +238,54 @@ function findPiprLondonLatest(xml, strings) {
  * @returns {{period: string, oneBed: number | null, twoBed: number | null}}
  */
 export function parsePiprLondonRent(xlsx) {
-  const entries = listZipEntries(xlsx);
-  const sharedStrings = entries.find((e) => e.name === 'xl/sharedStrings.xml');
-  const strings = sharedStrings
-    ? [...readZipText(xlsx, sharedStrings).matchAll(/<si>([\s\S]*?)<\/si>/g)].map(([, si]) =>
-        decodeXml([...si.matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)].map((m) => m[1]).join('')),
-      )
-    : [];
-  for (const sheet of entries.filter((e) => /^xl\/worksheets\/sheet\d+\.xml$/.test(e.name))) {
-    const result = findPiprLondonLatest(readZipText(xlsx, sheet), strings);
-    if (result) return result;
+  let latest = null;
+  for (const row of readXlsxTable(xlsx, PIPR_COLUMNS)) {
+    if (row.areaCode !== PIPR_LONDON_AREA_CODE) continue;
+    const serial = Number(row.period);
+    if (Number.isFinite(serial) && (latest === null || serial > latest.serial)) {
+      latest = { serial, oneBed: row.oneBed, twoBed: row.twoBed };
+    }
   }
-  throw new Error(`PIPR xlsx has no table with headers: ${Object.values(PIPR_COLUMNS).join(', ')}`);
+  if (!latest) throw new Error(`PIPR table has no London (${PIPR_LONDON_AREA_CODE}) row`);
+  // Time period 는 엑셀 날짜 일련번호 (1899-12-30 기준 일수), 매월 1일.
+  const period = new Date(Date.UTC(1899, 11, 30) + latest.serial * 86400000).toISOString().slice(0, 7);
+  return { period, oneBed: toPrice(latest.oneBed), twoBed: toPrice(latest.twoBed) };
+}
+
+/**
+ * 품목 평균가 xlsx → 최신 월의 ONS_GROCERY_ITEMS 값 (£, 앱 단위로 환산, 소수 둘째 자리).
+ * 최신 월에 품목이나 평균가(`-`)가 없거나 용량이 예상과 다르면 그 필드는 prices 에서 빠지고 이유가 problems 에 남는다.
+ * @param {Buffer} xlsx
+ * @returns {{period: string, prices: Record<string, number>, problems: string[]}}
+ */
+export function parseOnsGroceries(xlsx) {
+  let latestDate = '';
+  let latestRows = new Map();
+  for (const row of readXlsxTable(xlsx, AVERAGE_PRICE_COLUMNS)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(row.date ?? '') || row.date < latestDate) continue;
+    if (row.date > latestDate) {
+      latestDate = row.date;
+      latestRows = new Map();
+    }
+    latestRows.set(row.item, row);
+  }
+  if (!latestDate) throw new Error(`average price table has no row with a ${AVERAGE_PRICE_COLUMNS.date} date`);
+
+  const period = latestDate.slice(0, 7);
+  const prices = {};
+  const problems = [];
+  for (const [field, { item, weightSize, targetQty }] of Object.entries(ONS_GROCERY_ITEMS)) {
+    const row = latestRows.get(item);
+    const price = toPrice(row?.price);
+    if (price === null) {
+      problems.push(`${field}: no average price for "${item}" in ${period}`);
+    } else if (row.weightSize !== weightSize) {
+      problems.push(`${field}: "${item}" is priced per "${row.weightSize}" in ${period}, expected "${weightSize}"`);
+    } else {
+      prices[field] = Math.round((price / parseFloat(row.weightSize)) * targetQty * 100) / 100;
+    }
+  }
+  return { period, prices, problems };
 }
 
 /**
@@ -244,6 +318,15 @@ async function fetchPiprLondonRent() {
 }
 
 /**
+ * 품목 평균가 파일을 받아 식재료 값을 읽는다.
+ * @returns {Promise<{period: string, prices: Record<string, number>, problems: string[]}>}
+ */
+async function fetchOnsGroceries() {
+  const response = await fetchWithRetry(AVERAGE_PRICE_FILE_URL);
+  return parseOnsGroceries(Buffer.from(await response.arrayBuffer()));
+}
+
+/**
  * ONS rent 데이터 → rent 객체 매핑.
  * @param {Map<string, number | null>} onsData
  * @returns {{share: number | null, studio: number | null, oneBed: number | null, twoBed: number | null}}
@@ -263,7 +346,7 @@ export function mapToRent(onsData) {
  */
 
 /**
- * ONS → 런던 rent 갱신 + 정적 추정치 food.
+ * ONS → 런던 rent·식재료 갱신 + 정적 추정치 외식.
  * @param {{dryRun?: boolean, cities?: string[], useStatic?: boolean, now?: Date}} [opts]
  * @returns {Promise<RefreshResult>}
  */
@@ -277,6 +360,7 @@ export default async function refresh(opts = {}) {
   const targetCities = opts.cities ?? Object.keys(CITY_CONFIGS);
 
   const rentData = new Map();
+  let onsGroceries = {};
 
   if (!opts.useStatic) {
     try {
@@ -302,6 +386,27 @@ export default async function refresh(opts = {}) {
         reason: `ONS rent fetch failed: ${redactErrorMessage(String(err?.message ?? 'unknown'))}`,
       });
     }
+
+    try {
+      const { period, prices, problems } = await fetchOnsGroceries();
+      const lag = monthsBehind(period, opts.now ?? new Date());
+      if (lag > AVERAGE_PRICE_MAX_LAG_MONTHS) {
+        warnings.push({
+          cityId: 'london',
+          reason: `ONS average prices latest month ${period} is ${lag} months old (max ${AVERAGE_PRICE_MAX_LAG_MONTHS}) — groceries not updated`,
+        });
+      } else {
+        onsGroceries = prices;
+        for (const problem of problems) {
+          warnings.push({ cityId: 'london', reason: `ONS average price not used — ${problem}` });
+        }
+      }
+    } catch (err) {
+      warnings.push({
+        cityId: 'london',
+        reason: `ONS grocery price fetch failed: ${redactErrorMessage(String(err?.message ?? 'unknown'))}`,
+      });
+    }
   }
 
   for (const cityId of targetCities) {
@@ -312,11 +417,6 @@ export default async function refresh(opts = {}) {
     }
 
     const mappedRent = mapToRent(rentData);
-    const newFood = {
-      restaurantMeal: STATIC_FOOD.restaurantMeal,
-      cafe: STATIC_FOOD.cafe,
-      groceries: STATIC_GROCERIES,
-    };
 
     let oldData;
     try {
@@ -340,6 +440,18 @@ export default async function refresh(opts = {}) {
     };
     const oldFood = oldData?.food ?? {};
     const oldGroceries = oldFood.groceries ?? {};
+    // ONS 품목은 이번에 받지 못하면 기존 값을 유지한다 — 앞서 받은 ONS 값을 정적 추정치로 되돌리지 않는다 (ADR-094).
+    const newGroceries = Object.fromEntries(
+      Object.entries(STATIC_GROCERIES).map(([field, staticVal]) => [
+        field,
+        field in ONS_GROCERY_ITEMS ? (onsGroceries[field] ?? oldGroceries[field] ?? staticVal) : staticVal,
+      ]),
+    );
+    const newFood = {
+      restaurantMeal: STATIC_FOOD.restaurantMeal,
+      cafe: STATIC_FOOD.cafe,
+      groceries: newGroceries,
+    };
     let rentChanged = false;
     let foodChanged = false;
 
@@ -367,7 +479,7 @@ export default async function refresh(opts = {}) {
       }
     }
 
-    for (const [field, newVal] of Object.entries(STATIC_GROCERIES)) {
+    for (const [field, newVal] of Object.entries(newGroceries)) {
       const oldVal = oldGroceries[field] ?? null;
 
       if (oldVal !== newVal) {
@@ -378,11 +490,16 @@ export default async function refresh(opts = {}) {
       }
     }
 
-    // 바뀐 쪽 출처만 쓴다 — 월세 갱신이 정적 추정치의 accessedAt 을 오늘로 바꾸거나, PIPR 조회가 실패한 실행이
-    // 월세 출처를 PIPR 로 바꾸면 안 된다 (ADR-093). 식품은 값이 고정이라 구 출처명이 남아 있어도 한 번 쓴다 (ADR-070).
+    // ONS 이름은 ONS 값을 받은 뒤에만 쓴다 — 이번에 받았거나, 앞선 실행이 받아 이미 그 이름이 있을 때 (ADR-094).
+    const hasOnsGroceries =
+      Object.keys(onsGroceries).length > 0 || (oldData?.sources ?? []).some((s) => s.name === SOURCE_FOOD.name);
+    const foodSource = hasOnsGroceries ? SOURCE_FOOD : SOURCE_FOOD_STATIC;
+
+    // 바뀐 쪽 출처만 쓴다 — 월세 갱신이 식품 출처의 accessedAt 을 오늘로 바꾸거나, PIPR 조회가 실패한 실행이
+    // 월세 출처를 PIPR 로 바꾸면 안 된다 (ADR-093). 식품은 값이 그대로여도 구 출처명이 남아 있으면 한 번 쓴다 (ADR-070).
     const sources = [];
     if (rentChanged) sources.push(SOURCE_RENT);
-    if (foodChanged || hasLegacySourceName(oldData?.sources, SOURCE_FOOD)) sources.push(SOURCE_FOOD);
+    if (foodChanged || hasLegacySourceName(oldData?.sources, foodSource)) sources.push(foodSource);
 
     if (!opts.dryRun && sources.length > 0) {
       const base = oldData ?? createCitySeed(config);

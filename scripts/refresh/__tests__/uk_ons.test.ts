@@ -9,15 +9,18 @@ import * as zlib from 'node:zlib';
 
 import refreshUkOns, {
   parsePiprLondonRent,
+  parseOnsGroceries,
   mapToRent,
   CITY_CONFIGS,
   PIPR_DATASET_URI,
   PIPR_LONDON_AREA_CODE,
   PIPR_MAX_LAG_MONTHS,
+  AVERAGE_PRICE_MAX_LAG_MONTHS,
   STATIC_GROCERIES,
   STATIC_FOOD,
   SOURCE_RENT,
   SOURCE_FOOD,
+  SOURCE_FOOD_STATIC,
 } from '../uk_ons.mjs';
 import type { RefreshChange, RefreshError } from './_test-types';
 
@@ -219,23 +222,107 @@ function buildPiprXlsx(rows: string[] = PIPR_ROWS): Buffer {
   });
 }
 
-/** PIPR 세 단계 요청(목록 → 판 → 파일)을 URL 로 구분해 응답. 그 밖은 404. */
-function mockOnsFetch(xlsx: Buffer = buildPiprXlsx()) {
+// ─── ONS 품목 평균가 fixture ──────────────────────────────────────────────────
+// 실제 `datadownload.xlsx` (2026-11-18 갱신, 2026-12-07 조회) 를 줄여 옮겼다 — 시트 순서(Metadata=sheet2,
+// Average price=sheet3, Chained index=sheet4), 머리글 이름·열 위치, 모든 문자열이 공유 문자열(`&apos;` 이스케이프,
+// xml:space="preserve")인 점, 값 없음은 문자열 `-`, 품목마다 최신 월이 먼저 오는 행 순서, 값을 원본대로 쓴다.
+
+const AVERAGE_PRICE_URL = 'https://github.com/onsdigital/cpi-items-actions/raw/main/datadownload.xlsx';
+
+/** [INDEX_DATE, ID_DESC, WEIGHT_SIZE, CONSUMPTION_SEGMENT_CODE, Category2, AVERAGE_PRICE] */
+type AveragePriceRow = [string, string, string, string, string, number | '-'];
+
+const AVERAGE_PRICE_ROWS: AveragePriceRow[] = [
+  ['2026-10-01', 'Bread - sliced white', '800 g', 'CP0111301', 'Bakery', 1.35],
+  ['2026-09-01', 'Bread - sliced white', '800 g', 'CP0111301', 'Bakery', 1.33],
+  ['2026-10-01', "Milk - cow's (semi-skimmed, fresh)", '1136 ml', 'CP0114201', 'Dairy', 1.14],
+  ['2026-10-01', "Milk - cow's (whole, fresh)", '2272 ml', 'CP0114101', 'Dairy', 1.85],
+  ['2026-09-01', "Milk - cow's (whole, fresh)", '2272 ml', 'CP0114101', 'Dairy', 1.86],
+  ['2026-10-01', 'Skimmed or semi-skimmed milk of cows, delivered', '', 'CP0114298', 'Dairy', '-'],
+  ['2026-10-01', 'Eggs - free-range', '12 pack', 'CP0114801', 'Dairy', 3.96],
+  ['2026-09-01', 'Eggs - free-range', '12 pack', 'CP0114801', 'Dairy', 3.95],
+  ['2026-10-01', 'Apples - not cooking', '1000 g', 'CP0116301', 'Fresh fruit', 2.26],
+  ['2026-10-01', 'Onions', '1000 g', 'CP0117402', 'Fresh vegetables', 1.15],
+  ['2026-09-01', 'Onions', '1000 g', 'CP0117402', 'Fresh vegetables', 1.14],
+  ['2026-10-01', 'Chicken - whole', '1000 g', 'CP0112204', 'Meat', 4.55],
+  ['2026-10-01', 'Chicken - fillet or steak', '1000 g', 'CP0112204', 'Meat', 9.13],
+  ['2026-09-01', 'Chicken - fillet or steak', '1000 g', 'CP0112204', 'Meat', 9.04],
+  ['2026-10-01', 'Rice - basmati or jasmine', '750 g', 'CP0111101', 'Store cupboard', 1.89],
+  ['2026-10-01', 'Pasta and noodles - instant pots or packets', '100 g', 'CP0111502', 'Store cupboard', 1.18],
+];
+
+const AVERAGE_PRICE_HEADERS = ['INDEX_DATE', 'ID_DESC', 'WEIGHT_SIZE', 'CONSUMPTION_SEGMENT_CODE', 'Category1', 'Category2', 'AVERAGE_PRICE'];
+
+/** `columnOrder` 로 Average price 시트의 열 위치를 바꿀 수 있다. */
+function buildAveragePriceXlsx(
+  rows: AveragePriceRow[] = AVERAGE_PRICE_ROWS,
+  headers: string[] = AVERAGE_PRICE_HEADERS,
+  columnOrder: number[] = [0, 1, 2, 3, 4, 5, 6],
+): Buffer {
+  const strings: string[] = [];
+  const cell = (ref: string, value: string | number): string => {
+    if (typeof value === 'number') return `<c r="${ref}" s="13" t="n"><v>${value}</v></c>`;
+    if (!strings.includes(value)) strings.push(value);
+    return `<c r="${ref}" t="s"><v>${strings.indexOf(value)}</v></c>`;
+  };
+  const sheet = (table: (string | number)[][]): string =>
+    sheetXml(
+      table
+        .map((cells, i) => `<row r="${i + 1}">${cells.map((v, c) => cell(`${'ABCDEFG'[c]}${i + 1}`, v)).join('')}</row>`)
+        .join(''),
+    );
+  const sheets = {
+    'xl/worksheets/sheet2.xml': sheet([
+      ['ID_START', 'ID_DESC', 'WEIGHT_SIZE', 'CONSUMPTION_SEGMENT_CODE'],
+      [202502, 'Eggs - free-range', '12 pack', 'CP0114801'],
+    ]),
+    'xl/worksheets/sheet3.xml': sheet(
+      [headers, ...rows.map(([date, item, size, code, category2, price]) => [date, item, size, code, 'Groceries', category2, price])].map(
+        (cells) => columnOrder.map((c) => cells[c]!),
+      ),
+    ),
+    'xl/worksheets/sheet4.xml': sheet([
+      [...AVERAGE_PRICE_HEADERS.slice(0, 6), 'INDEX_VALUE'],
+      ['2026-10-01', 'Eggs - free-range', '12 pack', 'CP0114801', 'Groceries', 'Dairy', 141.928],
+    ]),
+  };
+  const sst = sharedStringsXml(strings.map((s) => s.replace(/'/g, '&apos;'))).replace(/<t>/g, '<t xml:space="preserve">');
+  return buildZip({ 'xl/sharedStrings.xml': sst, ...sheets });
+}
+
+/** 한 품목의 2026-10 행만 바꾼다. null 이면 그 품목의 2026-10 행을 뺀다. */
+function withLatestRow(item: string, change: { size?: string; price?: number | '-' } | null): AveragePriceRow[] {
+  return AVERAGE_PRICE_ROWS.flatMap((row): AveragePriceRow[] => {
+    if (row[0] !== '2026-10-01' || row[1] !== item) return [row];
+    if (change === null) return [];
+    return [[row[0], row[1], change.size ?? row[2], row[3], row[4], change.price ?? row[5]]];
+  });
+}
+
+/** PIPR 세 단계 요청(목록 → 판 → 파일)과 품목 평균가 파일을 URL 로 구분해 응답. null 이거나 그 밖의 URL 은 404. */
+function mockOnsFetch(
+  xlsx: Buffer | null = buildPiprXlsx(),
+  averagePriceXlsx: Buffer | null = buildAveragePriceXlsx(),
+) {
   return async (input: string | URL | Request): Promise<Response> => {
     const url = String(input instanceof Request ? input.url : input);
     if (url === PIPR_LANDING_URL) return new Response(JSON.stringify(PIPR_LANDING), { status: 200 });
     if (url === PIPR_EDITION_URL) return new Response(JSON.stringify(PIPR_EDITION), { status: 200 });
-    if (url === PIPR_FILE_URL) return new Response(new Uint8Array(xlsx), { status: 200 });
+    if (url === PIPR_FILE_URL && xlsx) return new Response(new Uint8Array(xlsx), { status: 200 });
+    if (url === AVERAGE_PRICE_URL && averagePriceXlsx) return new Response(new Uint8Array(averagePriceXlsx), { status: 200 });
     return new Response('not found', { status: 404 });
   };
 }
 
-// 2026-12-07 main 의 런던 데이터 — 식재료·외식 값은 어떤 실행에서도 바뀌지 않아야 한다.
+// 2026-12-07 main 의 런던 데이터. 외식·카페와 쌀·라면은 어떤 실행에서도 바뀌지 않아야 한다.
 const LONDON_FOOD = {
   restaurantMeal: 15,
   cafe: 4,
   groceries: { milk1L: 1.5, eggs12: 3.5, rice1kg: 2.2, chicken1kg: 6, bread: 1.4, onion1kg: 1.5, apple1kg: 2.8, ramen: 1.2 },
 };
+// 2026-10 ONS 평균가를 앱 단위로 환산한 값 — 우유 1.85 ÷ 2272ml × 1L, 식빵 1.35 ÷ 800g × 500g, 나머지는 그대로.
+const ONS_GROCERIES = { milk1L: 0.81, eggs12: 3.96, chicken1kg: 9.13, bread: 0.84, onion1kg: 1.15, apple1kg: 2.26 };
+const LONDON_FOOD_ONS = { ...LONDON_FOOD, groceries: { ...LONDON_FOOD.groceries, ...ONS_GROCERIES } };
 const LEGACY_RENT_NAME = 'ONS Private Rental Market Statistics';
 const LEGACY_FOOD_NAME = 'ONS Consumer Price Inflation + static estimates';
 const LONDON_DATA = {
@@ -281,6 +368,46 @@ describe('parsePiprLondonRent', () => {
 
   it('zip 이 아니면 throw', () => {
     expect(() => parsePiprLondonRent(Buffer.from('<html>not a spreadsheet</html>'))).toThrow(/zip/i);
+  });
+});
+
+describe('parseOnsGroceries', () => {
+  it('최신 월 평균가를 앱 단위로 환산 (전지유 2272ml → 1L, 식빵 800g → 500g, 나머지는 같은 단위)', () => {
+    expect(parseOnsGroceries(buildAveragePriceXlsx())).toEqual({ period: '2026-10', prices: ONS_GROCERIES, problems: [] });
+  });
+
+  it('행 순서와 무관하게 가장 늦은 월을 쓴다', () => {
+    expect(parseOnsGroceries(buildAveragePriceXlsx([...AVERAGE_PRICE_ROWS].reverse())).prices).toEqual(ONS_GROCERIES);
+  });
+
+  it.each([
+    ['최신 월에 품목 없음', 'Eggs - free-range', null, 'eggs12', /Eggs - free-range/],
+    ['평균가 없음(-)', 'Onions', { price: '-' as const }, 'onion1kg', /Onions/],
+    ['용량 변경', "Milk - cow's (whole, fresh)", { size: '1136 ml' }, 'milk1L', /1136 ml.*2272 ml/],
+    ['단위 변경', 'Chicken - fillet or steak', { size: '1 kg' }, 'chicken1kg', /1 kg.*1000 g/],
+  ])('%s: 그 품목만 빠지고 problems 에 남는다', (_label, item, change, field, reason) => {
+    const { [field as keyof typeof ONS_GROCERIES]: _omitted, ...others } = ONS_GROCERIES;
+
+    const result = parseOnsGroceries(buildAveragePriceXlsx(withLatestRow(item, change)));
+
+    expect(result.prices).toEqual(others);
+    expect(result.problems).toEqual([expect.stringMatching(reason)]);
+    expect(result.problems[0]).toContain(field);
+  });
+
+  it('열은 위치가 아니라 머리글 이름으로 찾는다', () => {
+    const xlsx = buildAveragePriceXlsx(AVERAGE_PRICE_ROWS, AVERAGE_PRICE_HEADERS, [6, 3, 2, 0, 5, 1, 4]);
+    expect(parseOnsGroceries(xlsx).prices).toEqual(ONS_GROCERIES);
+  });
+
+  it('AVERAGE_PRICE 머리글을 가진 표가 없으면 throw', () => {
+    const renamed = AVERAGE_PRICE_HEADERS.map((h) => (h === 'AVERAGE_PRICE' ? 'PRICE' : h));
+    expect(() => parseOnsGroceries(buildAveragePriceXlsx(AVERAGE_PRICE_ROWS, renamed))).toThrow(/AVERAGE_PRICE/);
+  });
+
+  it('날짜를 읽을 수 있는 행이 없거나 zip 이 아니면 throw', () => {
+    expect(() => parseOnsGroceries(buildAveragePriceXlsx([]))).toThrow(/INDEX_DATE/);
+    expect(() => parseOnsGroceries(Buffer.from('<html>not a spreadsheet</html>'))).toThrow(/zip/i);
   });
 });
 
@@ -360,8 +487,17 @@ describe('constants', () => {
     expect(SOURCE_RENT.legacyNames).toEqual(['ONS Private Rental Market Statistics']);
   });
 
-  it('SOURCE_FOOD: 정적 추정치 표기, ONS 를 출처로 적지 않음, 구 출처명은 legacyNames', () => {
+  it('SOURCE_FOOD: ONS 영국 전체 평균 + 정적 추정치로 남는 항목 표기, 구 출처명 둘 다 legacyNames', () => {
     expect(SOURCE_FOOD).toEqual({
+      category: 'food',
+      name: 'ONS Shopping Prices Comparison Tool (영국 전체 평균 · 쌀·라면·외식·카페는 정적 추정치)',
+      url: 'https://www.ons.gov.uk/economy/inflationandpriceindices/articles/shoppingpricescomparisontool/2023-05-03',
+      legacyNames: [LEGACY_FOOD_NAME, SOURCE_FOOD_STATIC.name],
+    });
+  });
+
+  it('SOURCE_FOOD_STATIC: ONS 값을 받은 적이 없을 때의 이름 — ONS 를 출처로 적지 않음', () => {
+    expect(SOURCE_FOOD_STATIC).toEqual({
       category: 'food',
       name: '런던 식재료·외식 물가 (정적 추정치)',
       url: 'https://www.london.gov.uk/',
@@ -449,22 +585,94 @@ describe('refresh (integration)', () => {
 
     expect(result.errors).toEqual([]);
     expect(result.warnings).toEqual([]);
-    // PIPR 세 요청뿐 — 퇴역한 api.ons.gov.uk 는 부르지 않는다.
+    // PIPR 세 요청 + 품목 평균가 한 요청뿐 — 퇴역한 api.ons.gov.uk 는 부르지 않는다.
     const requested = fetchSpy.mock.calls.map(([input]) => String(input));
-    expect(requested).toEqual([PIPR_LANDING_URL, PIPR_EDITION_URL, PIPR_FILE_URL]);
+    expect(requested).toEqual([PIPR_LANDING_URL, PIPR_EDITION_URL, PIPR_FILE_URL, AVERAGE_PRICE_URL]);
     const saved = JSON.parse(fs.readFileSync(cityPath, 'utf8'));
     expect(saved.rent).toEqual({ share: 1105, studio: 1700, oneBed: 1774, twoBed: 2251 });
     const rentSources = saved.sources.filter((s: { category: string }) => s.category === 'rent');
     expect(rentSources.map((s: { name: string }) => s.name)).toEqual([SOURCE_RENT.name]);
-    expect(saved.food).toEqual(LONDON_FOOD);
-    const foodSources = saved.sources.filter((s: { category: string }) => s.category === 'food');
-    expect(foodSources.map((s: { name: string }) => s.name)).toEqual([SOURCE_FOOD.name]);
   }, 30000);
 
-  it('월세만 바뀌면 식품 출처의 accessedAt 은 그대로 (정적 추정치는 다시 조회한 값이 아니다)', async () => {
+  it.each([
+    ['PR #100 이전 이름', [LEGACY_FOOD_NAME]],
+    ['정적 추정치 이름', [SOURCE_FOOD_STATIC.name]],
+    ['두 이름이 모두 있음', [LEGACY_FOOD_NAME, SOURCE_FOOD_STATIC.name]],
+  ])('ONS 평균가: 6개 품목 갱신, 쌀·라면·외식·카페 유지, 식품 출처는 새 이름 하나 (기존: %s)', async (_label, names) => {
+    const cityPath = path.join(testDir, 'cities', 'london.json');
+    const foodSources = names.map((name) => ({ category: 'food', name, url: 'https://example.gov.uk/', accessedAt: '2026-05-03' }));
+    fs.writeFileSync(cityPath, JSON.stringify({ ...LONDON_DATA, sources: [LONDON_DATA.sources[0], ...foodSources] }));
+    fetchSpy.mockImplementation(mockOnsFetch());
+
+    const result = await refreshUkOns({ cities: ['london'], now: NOW });
+
+    expect(result.errors).toEqual([]);
+    expect(result.warnings).toEqual([]);
+    const changed = result.changes.filter((c: RefreshChange) => c.field.startsWith('food.')).map((c: RefreshChange) => c.field);
+    expect(changed.sort()).toEqual(Object.keys(ONS_GROCERIES).map((f) => `food.groceries.${f}`).sort());
+    const saved = JSON.parse(fs.readFileSync(cityPath, 'utf8'));
+    expect(saved.food).toEqual(LONDON_FOOD_ONS);
+    expect(saved.sources.filter((s: { category: string }) => s.category === 'food')).toEqual([
+      { category: 'food', name: SOURCE_FOOD.name, url: SOURCE_FOOD.url, accessedAt: expect.any(String) },
+    ]);
+  }, 30000);
+
+  it('월세 조회가 실패해도 식재료는 갱신하고 월세 값·출처는 그대로', async () => {
+    const cityPath = path.join(testDir, 'cities', 'london.json');
+    fs.writeFileSync(cityPath, JSON.stringify(LONDON_DATA));
+    fetchSpy.mockImplementation(mockOnsFetch(null));
+
+    const result = await refreshUkOns({ cities: ['london'], now: NOW });
+
+    expect(result.errors).toEqual([]);
+    expect(result.warnings).toEqual([{ cityId: 'london', reason: expect.stringContaining('ONS rent fetch failed') }]);
+    const saved = JSON.parse(fs.readFileSync(cityPath, 'utf8'));
+    expect(saved.rent).toEqual(LONDON_DATA.rent);
+    expect(saved.food).toEqual(LONDON_FOOD_ONS);
+    expect(saved.sources.map((s: { name: string }) => s.name)).toEqual([LEGACY_RENT_NAME, SOURCE_FOOD.name]);
+  }, 30000);
+
+  // 한 번 받은 ONS 값은 정적 추정치로 되돌리지 않고, 출처도 ONS 이름·접속일을 유지한다.
+  it('식재료 조회가 실패해도 월세는 갱신하고, 앞서 받은 ONS 식재료 값·출처는 그대로', async () => {
+    const cityPath = path.join(testDir, 'cities', 'london.json');
+    const foodSource = { category: 'food', name: SOURCE_FOOD.name, url: SOURCE_FOOD.url, accessedAt: '2026-12-01' };
+    fs.writeFileSync(
+      cityPath,
+      JSON.stringify({ ...LONDON_DATA, food: LONDON_FOOD_ONS, sources: [LONDON_DATA.sources[0], foodSource] }),
+    );
+    fetchSpy.mockImplementation(mockOnsFetch(buildPiprXlsx(), null));
+
+    const result = await refreshUkOns({ cities: ['london'], now: NOW });
+
+    expect(result.errors).toEqual([]);
+    expect(result.warnings).toEqual([{ cityId: 'london', reason: expect.stringContaining('ONS grocery price fetch failed') }]);
+    const saved = JSON.parse(fs.readFileSync(cityPath, 'utf8'));
+    expect(saved.rent.oneBed).toBe(1774);
+    expect(saved.food).toEqual(LONDON_FOOD_ONS);
+    expect(saved.sources.filter((s: { category: string }) => s.category === 'food')).toEqual([foodSource]);
+  }, 30000);
+
+  it('품목 하나의 용량이 바뀌면 그 품목만 기존 값 유지 + warnings, 나머지는 갱신', async () => {
+    const cityPath = path.join(testDir, 'cities', 'london.json');
+    fs.writeFileSync(cityPath, JSON.stringify(LONDON_DATA));
+    const xlsx = buildAveragePriceXlsx(withLatestRow('Bread - sliced white', { size: '400 g' }));
+    fetchSpy.mockImplementation(mockOnsFetch(buildPiprXlsx(), xlsx));
+
+    const result = await refreshUkOns({ cities: ['london'], now: NOW });
+
+    expect(result.errors).toEqual([]);
+    expect(result.warnings).toEqual([{ cityId: 'london', reason: expect.stringMatching(/bread.*400 g.*800 g/) }]);
+    const saved = JSON.parse(fs.readFileSync(cityPath, 'utf8'));
+    expect(saved.food.groceries).toEqual({ ...LONDON_FOOD_ONS.groceries, bread: 1.4 });
+  }, 30000);
+
+  it('월세만 바뀌면 식품 출처의 accessedAt 은 그대로 (식품 값이 바뀌지 않았다)', async () => {
     const cityPath = path.join(testDir, 'cities', 'london.json');
     const foodSource = { category: 'food', name: SOURCE_FOOD.name, url: SOURCE_FOOD.url, accessedAt: '2026-05-03' };
-    fs.writeFileSync(cityPath, JSON.stringify({ ...LONDON_DATA, sources: [LONDON_DATA.sources[0], foodSource] }));
+    fs.writeFileSync(
+      cityPath,
+      JSON.stringify({ ...LONDON_DATA, food: LONDON_FOOD_ONS, sources: [LONDON_DATA.sources[0], foodSource] }),
+    );
     fetchSpy.mockImplementation(mockOnsFetch());
 
     await refreshUkOns({ cities: ['london'], now: NOW });
@@ -474,9 +682,9 @@ describe('refresh (integration)', () => {
     expect(saved.sources.filter((s: { category: string }) => s.category === 'food')).toEqual([foodSource]);
   }, 30000);
 
-  // ADR-070 — 값이 고정이라 값 변동만 보면 이름 이전이 일어나지 않는다. 월세 조회가 실패해도 이름은 이전하되,
-  // PIPR 값을 받지 못했으므로 월세 출처는 건드리지 않는다.
-  it('값 변동 0 + 구 식품 출처명 잔존: 식품 출처명만 이전하고 재실행은 no-op', async () => {
+  // ADR-070 — 값 변동만 보면 이름 이전이 일어나지 않는다. ONS 값을 한 번도 받지 못했으면 정적 추정치 이름으로
+  // 이전하고 (ADR-093), PIPR 값을 받지 못했으므로 월세 출처는 건드리지 않는다.
+  it('조회 전부 실패 + 구 식품 출처명 잔존: 정적 추정치 이름으로 이전하고 재실행은 no-op', async () => {
     const cityPath = path.join(testDir, 'cities', 'london.json');
     fs.writeFileSync(cityPath, JSON.stringify(LONDON_DATA));
     fetchSpy.mockImplementation(async () => new Response('not found', { status: 404 }));
@@ -490,7 +698,7 @@ describe('refresh (integration)', () => {
     expect(saved.food).toEqual(LONDON_FOOD);
     expect(saved.sources).toEqual([
       LONDON_DATA.sources[0],
-      { category: 'food', name: SOURCE_FOOD.name, url: SOURCE_FOOD.url, accessedAt: expect.any(String) },
+      { category: 'food', name: SOURCE_FOOD_STATIC.name, url: SOURCE_FOOD_STATIC.url, accessedAt: expect.any(String) },
     ]);
 
     const second = await refreshUkOns({ cities: ['london'], now: NOW });
@@ -526,27 +734,47 @@ describe('refresh (integration)', () => {
     expect(staleWarning).toBe(!updated);
   }, 30000);
 
+  it.each([
+    ['2027-01 (3개월, 한도 안)', '2027-01-15T00:00:00Z', true],
+    ['2027-02 (4개월, 한도 초과)', '2027-02-01T00:00:00Z', false],
+  ])(`최신 월 2026-10 · 조회 %s: ${AVERAGE_PRICE_MAX_LAG_MONTHS}개월 넘게 뒤처지면 식재료 미갱신 + warnings`, async (_label, now, updated) => {
+    fs.writeFileSync(path.join(testDir, 'cities', 'london.json'), JSON.stringify(LONDON_DATA));
+    fetchSpy.mockImplementation(mockOnsFetch());
+
+    const result = await refreshUkOns({ dryRun: true, cities: ['london'], now: new Date(now) });
+
+    expect(result.errors).toEqual([]);
+    expect(result.changes.filter((c: RefreshChange) => c.field.startsWith('food.'))).toHaveLength(updated ? 6 : 0);
+    const staleWarning = (result.warnings ?? []).some((w: { reason: string }) =>
+      /average prices latest month 2026-10 is 4 months old/.test(w.reason),
+    );
+    expect(staleWarning).toBe(!updated);
+  }, 30000);
+
   it('알 수 없는 도시: errors에 추가', async () => {
     const result = await refreshUkOns({ dryRun: true, useStatic: true, cities: ['unknown-city'] });
 
     expect(result.errors.some((e: RefreshError) => e.cityId === 'unknown-city')).toBe(true);
   }, 30000);
 
-  // ADR-079 — rent fetch 실패가 exit 1 을 내지 않는다. 실패는 warnings 로 드러나고 errors 는 빈다.
+  // ADR-079 — 조회 실패가 exit 1 을 내지 않는다. 실패는 warnings 로 드러나고 errors 는 빈다.
   // 404 (client error, no retry) 로 모킹 — 네트워크 에러는 실 타이머 backoff 를 기다린다.
-  it('ONS fetch 실패: 월세 warnings 1건 + errors 비어 있음', async () => {
+  it('ONS fetch 실패: 월세·식재료 warnings 1건씩 + errors 비어 있음', async () => {
     fetchSpy.mockImplementation(async () => new Response('not found', { status: 404 }));
 
     const result = await refreshUkOns({ dryRun: true, cities: ['london'] });
 
     expect(result.errors).toEqual([]);
-    expect(result.warnings).toEqual([{ cityId: 'london', reason: expect.stringContaining('ONS rent fetch failed') }]);
+    expect(result.warnings).toEqual([
+      { cityId: 'london', reason: expect.stringContaining('ONS rent fetch failed') },
+      { cityId: 'london', reason: expect.stringContaining('ONS grocery price fetch failed') },
+    ]);
   }, 30000);
 
   it.each([
     ['조회 실패', { useStatic: false }],
     ['useStatic', { useStatic: true }],
-  ])('%s: 기존 월세를 null 로 덮어쓰지 않는다', async (_label, opts) => {
+  ])('%s: 기존 월세를 null 로, 기존 식재료를 정적 추정치로 덮어쓰지 않는다', async (_label, opts) => {
     fetchSpy.mockImplementation(async () => new Response('not found', { status: 404 }));
     const rent = { share: 1105, studio: 1700, oneBed: 2100, twoBed: 2800 };
     const cityPath = path.join(testDir, 'cities', 'london.json');
@@ -569,8 +797,10 @@ describe('refresh (integration)', () => {
     const result = await refreshUkOns({ ...opts, cities: ['london'] });
 
     expect(result.errors).toEqual([]);
-    expect(result.cities).toContain('london'); // groceries 변동으로 실제 쓰기 경로를 탄다
+    expect(result.cities).toContain('london'); // 외식 정적 추정치 변동으로 실제 쓰기 경로를 탄다
     expect(result.changes.some((c: RefreshChange) => c.field.startsWith('rent.'))).toBe(false);
-    expect(JSON.parse(fs.readFileSync(cityPath, 'utf8')).rent).toEqual(rent);
+    const saved = JSON.parse(fs.readFileSync(cityPath, 'utf8'));
+    expect(saved.rent).toEqual(rent);
+    expect(saved.food.groceries).toMatchObject({ milk1L: 9, eggs12: 3.2, chicken1kg: 5.5, bread: 1.3 });
   }, 30000);
 });

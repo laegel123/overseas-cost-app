@@ -416,10 +416,24 @@ CPI 또는 공공 가격조사 데이터에서 매핑. 항목별 매핑은 도�
 
 ### 식재료·외식
 
-- **출처**: 런던 식재료·외식 물가 (정적 추정치), https://www.london.gov.uk/ — 도시 공식 사이트, 값이 실린 페이지는 아님 (ADR-093)
-- **방법**: `uk_ons.mjs` 의 `STATIC_GROCERIES`·`STATIC_FOOD` 상수. 외부 조회 없음
-- **한계**: 물가 변동을 따라가지 않는다.
-- **후보**: ONS 「Shopping prices comparison tool」 품목 평균가 (월간, 영국 전체) — 품목 선택·용량 환산 결정 필요 (ADR-093)
+- **출처**: **ONS Shopping Prices Comparison Tool** — 품목 평균가, 월간, **런던이 아니라 영국 전체 평균** (ADR-094)
+  - https://www.ons.gov.uk/economy/inflationandpriceindices/articles/shoppingpricescomparisontool/2023-05-03
+- **파일**: `https://github.com/onsdigital/cpi-items-actions/raw/main/datadownload.xlsx` (약 4.3MB, 키 불필요, 매월 중순 전월 자료로 갱신)
+- **자동화**: `scripts/refresh/uk_ons.mjs` — 월 1회 (월세와 따로 조회)
+- **방법**: `Average price` 시트의 최신 `INDEX_DATE` 에서 `ID_DESC` 로 품목을 찾아 `AVERAGE_PRICE` ÷ `WEIGHT_SIZE` × 앱 기준 수량
+
+  | 필드         | ONS 품목 (`ID_DESC`)        | 용량    | 환산  |
+  | ------------ | --------------------------- | ------- | ----- |
+  | `milk1L`     | Milk - cow's (whole, fresh) | 2272 ml | 1L    |
+  | `eggs12`     | Eggs - free-range           | 12 pack | 12개  |
+  | `chicken1kg` | Chicken - fillet or steak   | 1000 g  | 1kg   |
+  | `bread`      | Bread - sliced white        | 800 g   | 500g  |
+  | `onion1kg`   | Onions                      | 1000 g  | 1kg   |
+  | `apple1kg`   | Apples - not cooking        | 1000 g  | 1kg   |
+
+- **정적 추정치**: `rice1kg`·`ramen` (기준에 맞는 ONS 품목 없음), `restaurantMeal`·`cafe` — `STATIC_GROCERIES`·`STATIC_FOOD` 상수
+- **한계**: 달걀은 free-range 뿐이라 `DATA.md` §11.3 (자유방목 제외)의 예외. ONS 는 이 값을 「official statistics in development」
+  로 표시한다. 품목·용량이 바뀌면 그 품목은 기존 값을 유지하고 warnings.
 
 ### 교통 — TfL
 
@@ -825,7 +839,7 @@ CPI 또는 공공 가격조사 데이터에서 매핑. 항목별 매핑은 도�
 | SF Bay     | us_hud·us_census | us_bls          | us_transit     | universities | static | visas |
 | 시애틀     | us_hud·us_census | us_bls          | us_transit     | universities | static | visas |
 | 보스턴     | us_hud·us_census | us_bls          | us_transit     | universities | static | visas |
-| 런던       | uk_ons           | static          | uk_tfl         | universities | static | visas |
+| 런던       | uk_ons           | uk_ons·static   | uk_tfl         | universities | static | visas |
 | 베를린     | de_destatis      | de_destatis     | de_transit     | universities | static | visas |
 | 뮌헨       | de_destatis      | de_destatis     | de_transit     | universities | static | visas |
 | 파리       | fr_insee         | fr_insee        | fr_ratp        | universities | static | visas |
@@ -844,7 +858,8 @@ CPI 또는 공공 가격조사 데이터에서 매핑. 항목별 매핑은 도�
 | ----------------------- | ------------ | ------------------------------------------------------ |
 | 호치민 임차료           | ⚠️ 부분      | GSO 도시별 데이터 부재 → "estimated" 마커              |
 | 호치민 외식             | ⚠️ 부분      | 동일                                                   |
-| 런던 식재료·외식        | ✅ 정적      | `uk_ons` 정적 추정치, 외부 조회 없음 (ADR-093)         |
+| 런던 식재료             | ⚠️ 부분      | ONS 영국 전체 평균 6개, 쌀·라면은 정적 (ADR-094)       |
+| 런던 외식               | ✅ 정적      | `uk_ons` 정적 추정치, 외부 조회 없음 (ADR-093)         |
 | 두바이 학비             | ⚠️ 부분      | DSC 데이터 부재 → AUD/Wollongong 공식만                |
 | 모든 도시 외식 1끼      | ⚠️ 보정      | CPI 평균값 + 정적 보정계수. 실제 식당 가격 추정.       |
 | 모든 도시 세금          | ✅ 정적      | 연 1회 brackets 갱신 (`data/static/tax_brackets.json`) |

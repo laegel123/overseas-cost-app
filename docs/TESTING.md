@@ -3426,20 +3426,27 @@ afterEach(() => {
 
 #### `uk_ons.mjs`
 
-- [x] 조회 실패·useStatic 시 기존 월세를 null 로 덮어쓰지 않음 + 조회 실패는 warnings
+- [x] 조회 실패·useStatic 시 기존 월세를 null 로, 기존 식재료를 정적 추정치로 덮어쓰지 않음 + 조회 실패는 warnings
 - [x] PIPR (ADR-092): `v1/data` 데이터셋 → 최신 판 → xlsx 세 요청, 런던 1베드·2베드 갱신 + studio·share 기존 값 유지 + 경고 0건 (run 47236268683 404 재현)
 - [x] PIPR: 구 출처명 `ONS Private Rental Market Statistics` 는 `legacyNames` 로 제거
 - [x] parsePiprLondonRent: 런던 지역(E12000007) 최신 월만 — 자치구(E09…)·영국 전체 행 무시 (fixture = 2026-11-18 판 XML 형태·값)
 - [x] parsePiprLondonRent: 최신 월 `[x]` → 그 항목 null (refresh 는 기존 값 유지 + warnings)
 - [x] parsePiprLondonRent: 런던 행 없음 / 머리글 시트 없음 / zip 아님 → throw (refresh 는 warnings)
 - [x] PIPR 최신 월이 `PIPR_MAX_LAG_MONTHS`(3)개월 넘게 뒤처지면 월세 미갱신 + warnings (3개월은 갱신, 4개월은 미갱신)
-- [x] 식품 (ADR-093): 요청은 PIPR 세 건뿐 — 퇴역한 `api.ons.gov.uk` 호출·식재료 경고 없음, 식재료·외식 값 무변경, 식품 출처는 새 이름 하나
-- [x] 식품: `SOURCE_FOOD` 이름·URL 정확 일치 (`(정적 추정치)` 마커, ONS 미포함) + 구 이름 `legacyNames`
-- [x] 식품: 월세만 바뀌면 식품 출처 `accessedAt` 유지
-- [x] 식품: 값 변동 0 + 구 출처명 잔존 → 식품 출처명만 이전 (PIPR 실패 시 월세 출처 유지), 재실행은 no-op
+- [x] 요청은 PIPR 세 건 + 품목 평균가 한 건뿐 — 퇴역한 `api.ons.gov.uk` 호출 없음 (ADR-093)
+- [x] parseOnsGroceries (ADR-094): 최신 월 평균가 환산 — 전지유 2272ml → 1L, 식빵 800g → 500g, 나머지 4개는 그대로 (fixture = 2026-11-18 파일의 XML 형태·값). 행 순서·열 위치와 무관
+- [x] parseOnsGroceries: 최신 월에 품목 없음 / 평균가 `-` / 용량 변경 / 단위 변경 → 그 품목만 빠지고 이유 기록
+- [x] parseOnsGroceries: `AVERAGE_PRICE` 머리글 표 없음 / 날짜 행 없음 / zip 아님 → throw (refresh 는 warnings)
+- [x] 식재료: 6개 품목 갱신, 쌀·라면·외식·카페 값 유지, 구 출처명 (PR #100 이전·정적 추정치·둘 다)이 새 이름 하나로 정리
+- [x] 식재료: 용량이 바뀐 품목만 기존 값 유지 + warnings, 나머지는 갱신
+- [x] 식재료 최신 월이 `AVERAGE_PRICE_MAX_LAG_MONTHS`(3)개월 넘게 뒤처지면 미갱신 + warnings (3개월은 갱신, 4개월은 미갱신)
+- [x] 실패 분리: 월세 실패 → 식재료만 갱신 (월세 값·출처 유지) / 식재료 실패 → 월세만 갱신 (앞서 받은 ONS 값·출처·`accessedAt` 유지)
+- [x] 식품 출처: `SOURCE_FOOD`(ONS·영국 전체 평균·정적 항목 표기)·`SOURCE_FOOD_STATIC`(ONS 미포함) 이름·URL·`legacyNames` 정확 일치
+- [x] 식품 출처: 월세만 바뀌면 `accessedAt` 유지
+- [x] 식품 출처: 조회 전부 실패 + 구 출처명 잔존 → 정적 추정치 이름으로 이전 (월세 출처 유지), 재실행은 no-op
 - [x] mapToRent: share = studio × 0.65
 - [x] useStatic 옵션으로 fetch 없이 정적 데이터 사용
-- [x] refresh: ONS fetch 실패 → 월세 warnings 1건, errors 는 비어 있음 (ADR-079)
+- [x] refresh: ONS fetch 실패 → 월세·식재료 warnings 1건씩, errors 는 비어 있음 (ADR-079)
 
 #### `uk_tfl.mjs`
 
