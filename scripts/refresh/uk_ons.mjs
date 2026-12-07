@@ -1,22 +1,20 @@
 /**
  * scripts/refresh/uk_ons.mjs
  *
- * UK ONS (Office for National Statistics) → 런던 rent + food 갱신.
+ * UK ONS (Office for National Statistics) → 런던 rent 갱신 + 정적 추정치 food.
  *
  * - rent (ADR-092): ONS Price Index of Private Rents (PIPR) 월간 xlsx 의 런던 지역(E12000007) 최신 월
  *   "Rental price one bed"·"Rental price two bed" (£/월, 신규·기존 임대차 전체의 평균 월세).
  *   PIPR 은 studio(원룸)를 내지 않으므로 studio·share 는 기존 값을 유지한다.
  *   경로: api.beta.ons.gov.uk/v1/data (데이터셋 목록 → 최신 판) → www.ons.gov.uk/file (xlsx).
- * - food: `ONS_CPI_SERIES` 는 미해결 — 아래 상수 주석 참고. 조회는 실패하고 값은 정적 fallback 이다.
+ * - food (ADR-093): 조회하지 않는다. 값은 전부 정적 추정치다.
  */
 
 import { inflateRawSync } from 'node:zlib';
 
-import { fetchWithRetry, readCity, writeCity, createCitySeed, redactErrorMessage } from './_common.mjs';
+import { fetchWithRetry, readCity, writeCity, createCitySeed, redactErrorMessage, hasLegacySourceName } from './_common.mjs';
 import { computePctChange } from './_outlier.mjs';
 
-// 폐기된 v0 API — 2024-11-25 퇴역, 모든 경로가 404 (ADR-092). food 조회만 아직 이 주소를 쓴다.
-const ONS_API_BASE = 'https://api.ons.gov.uk';
 const ONS_V1_DATA_URL = 'https://api.beta.ons.gov.uk/v1/data?uri=';
 const ONS_FILE_URL = 'https://www.ons.gov.uk/file?uri=';
 
@@ -47,18 +45,12 @@ export const CITY_CONFIGS = {
   },
 };
 
-// 미해결 (ADR-092): 이 CDID 들은 품목 가격이 아니다 — D7BT 는 CPI 전 품목 지수, D7BU 는 식품·비주류 음료
-// 지수, D7BV 는 주류·담배 지수, D7BW 는 의류·신발 지수 (모두 2015=100). 주소만 고치면 지수가 파운드
-// 금액으로 들어가므로 고치지 않았다. ONS 는 품목 평균가(RPI average prices)를 2025-01 에 멈췄다.
-export const ONS_CPI_SERIES = {
-  milk1L: 'D7BT',
-  eggs12: 'D7BU',
-  bread: 'D7BV',
-  chicken1kg: 'D7BW',
-};
-
 export const STATIC_GROCERIES = {
+  milk1L: 1.50,
+  eggs12: 3.50,
   rice1kg: 2.20,
+  chicken1kg: 6.00,
+  bread: 1.40,
   onion1kg: 1.50,
   apple1kg: 2.80,
   ramen: 1.20,
@@ -76,42 +68,13 @@ export const SOURCE_RENT = {
   legacyNames: ['ONS Private Rental Market Statistics'],
 };
 
+// 값이 ONS 에서 온 적이 없으므로 이름·URL 에 ONS 를 쓰지 않는다 (ADR-093). 마커는 한국어 '(정적 추정치)' (ADR-070).
 export const SOURCE_FOOD = {
   category: 'food',
-  name: 'ONS Consumer Price Inflation + static estimates',
-  url: 'https://www.ons.gov.uk/economy/inflationandpriceindices',
+  name: '런던 식재료·외식 물가 (정적 추정치)',
+  url: 'https://www.london.gov.uk/',
+  legacyNames: ['ONS Consumer Price Inflation + static estimates'],
 };
-
-/**
- * ONS API 응답 파싱. 최신 observation value 추출.
- * @param {unknown} data
- * @returns {number | null}
- */
-export function parseOnsValue(data) {
-  if (!data || typeof data !== 'object') return null;
-
-  const observations = data.observations;
-  if (!Array.isArray(observations) || observations.length === 0) return null;
-
-  const latest = observations[observations.length - 1];
-  const value = parseFloat(latest?.observation);
-  if (Number.isFinite(value) && value > 0) {
-    return value;
-  }
-  return null;
-}
-
-/**
- * ONS 시리즈 데이터 fetch.
- * @param {string} seriesId
- * @returns {Promise<number | null>}
- */
-async function fetchOnsSeries(seriesId) {
-  const url = `${ONS_API_BASE}/timeseries/${seriesId}/data`;
-  const response = await fetchWithRetry(url);
-  const data = await response.json();
-  return parseOnsValue(data);
-}
 
 const XML_ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 
@@ -296,29 +259,11 @@ export function mapToRent(onsData) {
 }
 
 /**
- * ONS CPI 데이터 → groceries 매핑.
- * @param {Map<string, number | null>} cpiData
- * @returns {{milk1L: number, eggs12: number, rice1kg: number, chicken1kg: number, bread: number, onion1kg: number, apple1kg: number, ramen: number}}
- */
-export function mapToGroceries(cpiData) {
-  return {
-    milk1L: cpiData.get('milk1L') ?? 1.50,
-    eggs12: cpiData.get('eggs12') ?? 3.50,
-    bread: cpiData.get('bread') ?? 1.40,
-    chicken1kg: cpiData.get('chicken1kg') ?? 6.00,
-    rice1kg: STATIC_GROCERIES.rice1kg,
-    onion1kg: STATIC_GROCERIES.onion1kg,
-    apple1kg: STATIC_GROCERIES.apple1kg,
-    ramen: STATIC_GROCERIES.ramen,
-  };
-}
-
-/**
  * @typedef {import('./_common.mjs').RefreshResult} RefreshResult
  */
 
 /**
- * ONS → 런던 rent + food 갱신.
+ * ONS → 런던 rent 갱신 + 정적 추정치 food.
  * @param {{dryRun?: boolean, cities?: string[], useStatic?: boolean, now?: Date}} [opts]
  * @returns {Promise<RefreshResult>}
  */
@@ -332,7 +277,6 @@ export default async function refresh(opts = {}) {
   const targetCities = opts.cities ?? Object.keys(CITY_CONFIGS);
 
   const rentData = new Map();
-  const cpiData = new Map();
 
   if (!opts.useStatic) {
     try {
@@ -358,20 +302,6 @@ export default async function refresh(opts = {}) {
         reason: `ONS rent fetch failed: ${redactErrorMessage(String(err?.message ?? 'unknown'))}`,
       });
     }
-
-    for (const [field, seriesId] of Object.entries(ONS_CPI_SERIES)) {
-      try {
-        const value = await fetchOnsSeries(seriesId);
-        if (value !== null) {
-          cpiData.set(field, value);
-        }
-      } catch (err) {
-        warnings.push({
-          cityId: 'london',
-          reason: `ONS CPI fetch failed for ${field}: ${redactErrorMessage(String(err?.message ?? 'unknown'))}`,
-        });
-      }
-    }
   }
 
   for (const cityId of targetCities) {
@@ -382,11 +312,10 @@ export default async function refresh(opts = {}) {
     }
 
     const mappedRent = mapToRent(rentData);
-    const newGroceries = mapToGroceries(cpiData);
     const newFood = {
       restaurantMeal: STATIC_FOOD.restaurantMeal,
       cafe: STATIC_FOOD.cafe,
-      groceries: newGroceries,
+      groceries: STATIC_GROCERIES,
     };
 
     let oldData;
@@ -411,7 +340,8 @@ export default async function refresh(opts = {}) {
     };
     const oldFood = oldData?.food ?? {};
     const oldGroceries = oldFood.groceries ?? {};
-    let hasChanges = false;
+    let rentChanged = false;
+    let foodChanged = false;
 
     for (const field of ['share', 'studio', 'oneBed', 'twoBed']) {
       const oldVal = oldRent[field] ?? null;
@@ -421,7 +351,7 @@ export default async function refresh(opts = {}) {
         fields.push(field);
         const pctChange = computePctChange(oldVal, newVal);
         changes.push({ cityId, field: `rent.${field}`, oldValue: oldVal, newValue: newVal, pctChange });
-        hasChanges = true;
+        rentChanged = true;
       }
     }
 
@@ -433,22 +363,28 @@ export default async function refresh(opts = {}) {
         fields.push(field);
         const pctChange = computePctChange(oldVal, newVal);
         changes.push({ cityId, field: `food.${field}`, oldValue: oldVal, newValue: newVal, pctChange });
-        hasChanges = true;
+        foodChanged = true;
       }
     }
 
-    for (const [field, newVal] of Object.entries(newGroceries)) {
+    for (const [field, newVal] of Object.entries(STATIC_GROCERIES)) {
       const oldVal = oldGroceries[field] ?? null;
 
       if (oldVal !== newVal) {
         fields.push(field);
         const pctChange = computePctChange(oldVal, newVal);
         changes.push({ cityId, field: `food.groceries.${field}`, oldValue: oldVal, newValue: newVal, pctChange });
-        hasChanges = true;
+        foodChanged = true;
       }
     }
 
-    if (!opts.dryRun && hasChanges) {
+    // 바뀐 쪽 출처만 쓴다 — 월세 갱신이 정적 추정치의 accessedAt 을 오늘로 바꾸거나, PIPR 조회가 실패한 실행이
+    // 월세 출처를 PIPR 로 바꾸면 안 된다 (ADR-093). 식품은 값이 고정이라 구 출처명이 남아 있어도 한 번 쓴다 (ADR-070).
+    const sources = [];
+    if (rentChanged) sources.push(SOURCE_RENT);
+    if (foodChanged || hasLegacySourceName(oldData?.sources, SOURCE_FOOD)) sources.push(SOURCE_FOOD);
+
+    if (!opts.dryRun && sources.length > 0) {
       const base = oldData ?? createCitySeed(config);
       const updatedData = {
         ...base,
@@ -457,7 +393,7 @@ export default async function refresh(opts = {}) {
       };
 
       try {
-        await writeCity(cityId, updatedData, [SOURCE_RENT, SOURCE_FOOD]);
+        await writeCity(cityId, updatedData, sources);
         updatedCities.push(cityId);
       } catch (err) {
         errors.push({
@@ -465,7 +401,7 @@ export default async function refresh(opts = {}) {
           reason: `Write failed: ${redactErrorMessage(String(err?.message ?? 'unknown'))}`,
         });
       }
-    } else if (hasChanges) {
+    } else if (sources.length > 0) {
       updatedCities.push(cityId);
     }
   }

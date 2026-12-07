@@ -2,7 +2,7 @@
 
 # ADR-092: 런던 월세 — ONS Price Index of Private Rents(PIPR) 월간 xlsx 의 런던 지역 1·2베드 평균 월세
 
-**상태:** 채택 (2026-12-07)
+**상태:** 채택 (2026-12-07) — 결정 7(식재료)은 Superseded by ADR-093
 
 **맥락:**
 
