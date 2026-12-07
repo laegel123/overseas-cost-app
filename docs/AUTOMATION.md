@@ -516,7 +516,7 @@ PR #20 round 11 review 에서 확인된 후속 phase 항목. 각 항목은 별�
 | 영역 | 현재 상태 | v1.x 계획 |
 | --- | --- | --- |
 | `eu_eurostat.mjs` fallback wire up | 라이브러리 모듈 골조만 — `de_destatis` / `fr_insee` / `nl_cbs` 어디서도 import 안 됨 | 각 국가 fetcher 가 본 모듈 import 후 응답 실패 시 EU HICP 보정으로 fallback |
-| `uk_ons.mjs` ONS 시리즈 ID 검증 | `MM23-CZMP` 등 시리즈가 ONS API 에서 실제 조회 가능한지 미검증 (코드 내 TODO) | 실 호출 검증 + 응답 단위 / scale 보정 + integration test 회귀 |
+| `uk_ons.mjs` 식재료 CDID | 월세는 PIPR 로 해결 (ADR-092). 식재료 `D7BT` 등은 CPI 분류 지수 + 폐기된 v0 API 라 매번 404 → 정적 fallback | 품목 CPI 지수 × 기준 가격 환산 방식 결정, 또는 정적 추정치로 명시 |
 | `jp_estat.mjs` 응답 단위 wire up | API 호출 후 sample 로깅만, STATIC 보정에 미반영 | 응답 단위 (천엔 vs 엔, 도/현 vs 전국) 검증 + STATIC 대체 |
 | `visas.mjs` / `universities.mjs` HTML 파싱 | reachability check 만, 항상 static | 국가별 / 학교별 selector + 단위 정규화 |
 | `workflow_dispatch` 브랜치 제한 | 모든 브랜치에서 dispatch 가능 (위험도 낮음) | main 브랜치 보호 규칙 도입 시 dispatch 제한 검토 |

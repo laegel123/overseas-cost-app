@@ -3427,8 +3427,12 @@ afterEach(() => {
 #### `uk_ons.mjs`
 
 - [x] 조회 실패·useStatic 시 기존 월세를 null 로 덮어쓰지 않음 + 조회 실패는 warnings
-- [x] ONS Private Rental Market Statistics API (London)
-- [x] CPI by item (COICOP 코드 매핑)
+- [x] PIPR (ADR-092): `v1/data` 데이터셋 → 최신 판 → xlsx 세 요청, 런던 1베드·2베드 갱신 + studio·share 기존 값 유지 + 월세 경고 0건 (run 47236268683 404 재현)
+- [x] PIPR: 구 출처명 `ONS Private Rental Market Statistics` 는 `legacyNames` 로 제거
+- [x] parsePiprLondonRent: 런던 지역(E12000007) 최신 월만 — 자치구(E09…)·영국 전체 행 무시 (fixture = 2026-11-18 판 XML 형태·값)
+- [x] parsePiprLondonRent: 최신 월 `[x]` → 그 항목 null (refresh 는 기존 값 유지 + warnings)
+- [x] parsePiprLondonRent: 런던 행 없음 / 머리글 시트 없음 / zip 아님 → throw (refresh 는 warnings)
+- [x] CPI by item (COICOP 코드 매핑) — CDID 미해결, 조회 404 → 정적 fallback (ADR-092 결정 6)
 - [x] parseOnsValue: 마지막 observation 추출
 - [x] mapToRent: share = studio × 0.65
 - [x] mapToGroceries: CPI 데이터 + static fallback
