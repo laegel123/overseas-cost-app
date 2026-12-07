@@ -33,6 +33,9 @@ const PIPR_COLUMNS = {
 };
 // 약 18MB xlsx — 기본 30s 보다 여유를 둔다.
 const PIPR_FILE_TIMEOUT_MS = 120000;
+// PIPR 은 매월 중순 전월 자료를 낸다 (2026-11-18 판 = 2026-10). 최신 월이 이보다 더 뒤처지면 판 순서가 바뀌어
+// 옛 판을 읽었거나 갱신이 멈춘 것이다 — 옛 값으로 되돌리지 않도록 기존 월세를 유지하고 warnings (ADR-092).
+export const PIPR_MAX_LAG_MONTHS = 3;
 
 export const CITY_CONFIGS = {
   london: {
@@ -249,6 +252,17 @@ export function parsePiprLondonRent(xlsx) {
 }
 
 /**
+ * `YYYY-MM` 이 `now` 의 달보다 몇 개월 앞인지.
+ * @param {string} period
+ * @param {Date} now
+ * @returns {number}
+ */
+function monthsBehind(period, now) {
+  const [year, month] = period.split('-').map(Number);
+  return now.getUTCFullYear() * 12 + now.getUTCMonth() + 1 - (year * 12 + month);
+}
+
+/**
  * PIPR 최신 판의 xlsx 를 받아 런던 월세를 읽는다.
  * @returns {Promise<{period: string, oneBed: number | null, twoBed: number | null}>}
  */
@@ -305,7 +319,7 @@ export function mapToGroceries(cpiData) {
 
 /**
  * ONS → 런던 rent + food 갱신.
- * @param {{dryRun?: boolean, cities?: string[], useStatic?: boolean}} [opts]
+ * @param {{dryRun?: boolean, cities?: string[], useStatic?: boolean, now?: Date}} [opts]
  * @returns {Promise<RefreshResult>}
  */
 export default async function refresh(opts = {}) {
@@ -323,11 +337,19 @@ export default async function refresh(opts = {}) {
   if (!opts.useStatic) {
     try {
       const pipr = await fetchPiprLondonRent();
-      for (const field of ['oneBed', 'twoBed']) {
-        if (pipr[field] !== null) {
-          rentData.set(field, pipr[field]);
-        } else {
-          warnings.push({ cityId: 'london', reason: `ONS rent response has no usable value for ${field} (PIPR ${pipr.period})` });
+      const lag = monthsBehind(pipr.period, opts.now ?? new Date());
+      if (lag > PIPR_MAX_LAG_MONTHS) {
+        warnings.push({
+          cityId: 'london',
+          reason: `ONS PIPR latest month ${pipr.period} is ${lag} months old (max ${PIPR_MAX_LAG_MONTHS}) — rent not updated`,
+        });
+      } else {
+        for (const field of ['oneBed', 'twoBed']) {
+          if (pipr[field] !== null) {
+            rentData.set(field, pipr[field]);
+          } else {
+            warnings.push({ cityId: 'london', reason: `ONS rent response has no usable value for ${field} (PIPR ${pipr.period})` });
+          }
         }
       }
     } catch (err) {

@@ -15,6 +15,7 @@ import refreshUkOns, {
   CITY_CONFIGS,
   PIPR_DATASET_URI,
   PIPR_LONDON_AREA_CODE,
+  PIPR_MAX_LAG_MONTHS,
   ONS_CPI_SERIES,
   STATIC_GROCERIES,
   STATIC_FOOD,
@@ -63,6 +64,9 @@ const PIPR_PATH = '/economy/inflationandpriceindices/datasets/priceindexofprivat
 const PIPR_LANDING_URL = `https://api.beta.ons.gov.uk/v1/data?uri=${PIPR_PATH}`;
 const PIPR_EDITION_URL = `https://api.beta.ons.gov.uk/v1/data?uri=${PIPR_PATH}/18november2026`;
 const PIPR_FILE_URL = `https://www.ons.gov.uk/file?uri=${PIPR_PATH}/18november2026/priceindexofprivaterentsukmonthlypricestatistics10.xlsx`;
+
+// fixture 최신 월(2026-10) 기준 조회 시점 — 실제 판 공표(2026-11-18) 뒤.
+const NOW = new Date('2026-12-07T00:00:00Z');
 
 const PIPR_LANDING = {
   datasets: [{ uri: `${PIPR_PATH}/18november2026` }, { uri: `${PIPR_PATH}/21october2026` }],
@@ -469,7 +473,7 @@ describe('refresh (integration)', () => {
 
     fetchSpy.mockImplementation(mockOnsFetch());
 
-    const result = await refreshUkOns({ dryRun: true });
+    const result = await refreshUkOns({ dryRun: true, now: NOW });
 
     expect(result.changes.length).toBeGreaterThan(0);
     const rentChange = result.changes.find((c: RefreshChange) => c.field.startsWith('rent.'));
@@ -499,7 +503,7 @@ describe('refresh (integration)', () => {
     );
     fetchSpy.mockImplementation(mockOnsFetch());
 
-    const result = await refreshUkOns({ cities: ['london'] });
+    const result = await refreshUkOns({ cities: ['london'], now: NOW });
 
     expect(result.errors).toEqual([]);
     expect((result.warnings ?? []).filter((w: { reason: string }) => /rent|PIPR/i.test(w.reason))).toEqual([]);
@@ -515,12 +519,27 @@ describe('refresh (integration)', () => {
     const rows = [piprRow(1849, 46296, 'E12000007', 'London', '[z]', { all: 2350, oneBed: 1774, twoBed: '[x]' })];
     fetchSpy.mockImplementation(mockOnsFetch(buildPiprXlsx(rows)));
 
-    const result = await refreshUkOns({ dryRun: true, cities: ['london'] });
+    const result = await refreshUkOns({ dryRun: true, cities: ['london'], now: NOW });
 
     expect(result.errors).toEqual([]);
     expect(result.changes.find((c: RefreshChange) => c.field === 'rent.oneBed')?.newValue).toBe(1774);
     expect(result.changes.some((c: RefreshChange) => c.field === 'rent.twoBed')).toBe(false);
     expect((result.warnings ?? []).some((w: { reason: string }) => w.reason.includes('twoBed'))).toBe(true);
+  }, 30000);
+
+  // 판 목록 순서가 바뀌어 옛 판을 읽거나 PIPR 갱신이 멈추면 최신 월이 뒤처진다 — 옛 값으로 되돌리지 않는다.
+  it.each([
+    ['2027-01 (3개월, 한도 안)', '2027-01-15T00:00:00Z', true],
+    ['2027-02 (4개월, 한도 초과)', '2027-02-01T00:00:00Z', false],
+  ])(`최신 월 2026-10 · 조회 %s: ${PIPR_MAX_LAG_MONTHS}개월 넘게 뒤처지면 월세 미갱신 + warnings`, async (_label, now, updated) => {
+    fetchSpy.mockImplementation(mockOnsFetch());
+
+    const result = await refreshUkOns({ dryRun: true, cities: ['london'], now: new Date(now) });
+
+    expect(result.errors).toEqual([]);
+    expect(result.changes.some((c: RefreshChange) => c.field === 'rent.oneBed')).toBe(updated);
+    const staleWarning = (result.warnings ?? []).some((w: { reason: string }) => w.reason.includes('2026-10 is 4 months old'));
+    expect(staleWarning).toBe(!updated);
   }, 30000);
 
   it('알 수 없는 도시: errors에 추가', async () => {
