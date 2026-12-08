@@ -4,6 +4,7 @@
  *
  * Usage:
  *   node scripts/build_data.mjs
+ *   node scripts/build_data.mjs --keep-generated-at   # 자동 PR 용 (ADR-095)
  *
  * 1. data/cities/*.json 21개 수집 (없으면 시드 fallback)
  * 2. 각 파일 스키마 검증
@@ -20,6 +21,7 @@
  * (자기 참조 — 새로 실릴 내용이 없다).
  */
 
+import { execFileSync } from 'node:child_process';
 import { readFile, writeFile, readdir, mkdir, rename, access } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -34,6 +36,10 @@ const CITIES_DIR = join(ROOT, 'data', 'cities');
 const ALL_JSON_PATH = join(ROOT, 'data', 'all.json');
 // 앱 번들에 포함되는 시드. data/cities 가 비면 소스로도 읽는다 (ADR-074).
 const SEED_PATH = join(ROOT, 'data', 'seed', 'all.json');
+
+// 자동 PR 용 (ADR-095) — generatedAt·fxBaseDate 를 HEAD 값 그대로 둔다. PR 이 이 두 줄을 바꾸지
+// 않아야, PR 이 열려 있는 동안 main 에 들어온 다른 갱신 커밋(같은 두 줄을 새로 씀)과 충돌하지 않는다.
+const KEEP_GENERATED_AT = process.argv.includes('--keep-generated-at');
 
 async function main() {
   console.log('Building data files...');
@@ -104,12 +110,29 @@ async function main() {
   // 빌드 실행 시점 날짜 — 실제 환율 데이터 fetch 일자가 아님.
   // 클라이언트는 환율 fetch 시점은 currency.ts 의 lastSync 를 사용해야 함.
   // (필드명 호환성을 위해 유지 — v1.x 에서 builtAt 으로 rename 검토)
-  const fxBaseDate = now.slice(0, 10);
+  let generatedAt = now;
+  let fxBaseDate = now.slice(0, 10);
+
+  if (KEEP_GENERATED_AT) {
+    const head = JSON.parse(
+      execFileSync('git', ['show', 'HEAD:data/all.json'], {
+        cwd: ROOT,
+        encoding: 'utf-8',
+        maxBuffer: 64 * 1024 * 1024,
+      }),
+    );
+    if (typeof head.generatedAt !== 'string' || typeof head.fxBaseDate !== 'string') {
+      throw new Error('--keep-generated-at: HEAD:data/all.json 에 generatedAt / fxBaseDate 가 없음');
+    }
+    generatedAt = head.generatedAt;
+    fxBaseDate = head.fxBaseDate;
+    console.log(`Kept generatedAt from HEAD: ${generatedAt}`);
+  }
 
   /** @type {import('../src/types/city').AllCitiesData} */
   const allData = {
     schemaVersion: 1,
-    generatedAt: now,
+    generatedAt,
     fxBaseDate,
     cities,
   };

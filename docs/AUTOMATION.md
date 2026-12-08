@@ -460,6 +460,8 @@ PR 자동 생성: `peter-evans/create-pull-request@v6` 액션 사용. 라벨 자
 - `outlier`: ≥30% 변동 묶음
 - `auto-commit-failed`: workflow 실패 (별도 대응)
 
+**자동 PR 은 `generatedAt`·`fxBaseDate` 를 바꾸지 않는다 (ADR-095).** 모든 갱신이 `data/all.json`·`data/seed/all.json` 의 이 두 줄을 새로 쓰므로, PR 에 넣으면 PR 이 열려 있는 동안 main 에 들어온 다른 갱신 커밋(환율은 매일)과 충돌한다. 6개 워크플로 모두 `Detect outliers` 뒤 PR 을 여는 조건일 때만 `node scripts/build_data.mjs --keep-generated-at` 로 다시 빌드해 두 값을 HEAD 그대로 둔다. main 직접 커밋 경로는 종전대로 새 시각을 쓴다. 앱은 두 값을 표시하거나 신선도 판단에 쓰지 않는다 — 병합 뒤 값이 오래돼 보여도 영향이 없고, 다음 환율 갱신에서 새 시각이 된다. 같은 도시의 같은 값을 바꾸는 충돌은 그대로 드러나니 직접 풀어야 한다.
+
 ## 7. 에러 처리·재시도·알림
 
 ### 7.1 fetch 실패
@@ -578,5 +580,6 @@ PR #20 round 11 review 에서 확인된 후속 phase 항목. 각 항목은 별�
 | 2026-09-28 | 경고 채널 분리 — `RefreshResult.warnings` 선택 필드 추가, `errors` 는 "값 못 냄" 으로 한정, `warnings` 는 종료 코드 무영향 (§3·§7.1, ADR-079) |
 | 2026-09-29 | 워크플로우 게이트 — 6개 `refresh-*.yml` 의 fetcher step 에 `id` + `continue-on-error: true`, 마지막 step `Fail if any fetcher failed` (`if: always()`, outcome 집계) 추가. 한 fetcher 실패가 나머지 갱신을 막지 않고 실패는 빨간불로 노출 (§4.5d·§7.1, ADR-079) |
 | 2026-11-27 | refresh-rent — `us_hud` 가 `US_HUD_API_KEY` 를 `Authorization: Bearer` 로 전송, 키 없으면 skip + warning (§4.5c·§5). cron `0 9 1 * *` → `0 14 1 * *` (StatCan WDS 점검 시간대 회피), 수동 실행 시간 안내 (§4.2, ADR-085) |
+| 2026-12-08 | 자동 PR 충돌 방지 — 6개 `refresh-*.yml` 의 PR 분기에 `Keep generatedAt for PR` step (`build_data.mjs --keep-generated-at`) 추가. 자동 PR 이 `generatedAt`·`fxBaseDate` 줄을 바꾸지 않아 main 의 다른 갱신 커밋과 충돌하지 않음 (§6, ADR-095) |
 
 새 source 추가·schedule 변경·정책 변경 시 본 표 + ADR 갱신.
