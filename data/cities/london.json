@@ -7,7 +7,7 @@
   "country": "GB",
   "currency": "GBP",
   "region": "eu",
-  "lastUpdated": "2026-12-07",
+  "lastUpdated": "2026-12-08",
   "rent": {
     "share": 1105,
     "studio": 1700,
@@ -18,13 +18,13 @@
     "restaurantMeal": 15,
     "cafe": 4,
     "groceries": {
-      "milk1L": 1.5,
-      "eggs12": 3.5,
+      "milk1L": 0.81,
+      "eggs12": 3.96,
       "rice1kg": 2.2,
-      "chicken1kg": 6,
-      "bread": 1.4,
-      "onion1kg": 1.5,
-      "apple1kg": 2.8,
+      "chicken1kg": 9.13,
+      "bread": 0.84,
+      "onion1kg": 1.15,
+      "apple1kg": 2.26,
       "ramen": 1.2
     }
   },
@@ -82,9 +82,9 @@
     },
     {
       "category": "food",
-      "name": "런던 식재료·외식 물가 (정적 추정치)",
-      "url": "https://www.london.gov.uk/",
-      "accessedAt": "2026-12-07"
+      "name": "ONS Shopping Prices Comparison Tool (영국 전체 평균 · 쌀·라면·외식·카페는 정적 추정치)",
+      "url": "https://www.ons.gov.uk/economy/inflationandpriceindices/articles/shoppingpricescomparisontool/2023-05-03",
+      "accessedAt": "2026-12-08"
     }
   ]
 }

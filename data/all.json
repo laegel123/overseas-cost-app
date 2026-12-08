@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T22:38:35.722Z",
-  "fxBaseDate": "2026-12-07",
+  "generatedAt": "2026-12-08T00:53:41.956Z",
+  "fxBaseDate": "2026-12-08",
   "cities": {
     "amsterdam": {
       "id": "amsterdam",
@@ -561,7 +561,7 @@
       "country": "GB",
       "currency": "GBP",
       "region": "eu",
-      "lastUpdated": "2026-12-07",
+      "lastUpdated": "2026-12-08",
       "rent": {
         "share": 1105,
         "studio": 1700,
@@ -572,13 +572,13 @@
         "restaurantMeal": 15,
         "cafe": 4,
         "groceries": {
-          "milk1L": 1.5,
-          "eggs12": 3.5,
+          "milk1L": 0.81,
+          "eggs12": 3.96,
           "rice1kg": 2.2,
-          "chicken1kg": 6,
-          "bread": 1.4,
-          "onion1kg": 1.5,
-          "apple1kg": 2.8,
+          "chicken1kg": 9.13,
+          "bread": 0.84,
+          "onion1kg": 1.15,
+          "apple1kg": 2.26,
           "ramen": 1.2
         }
       },
@@ -636,9 +636,9 @@
         },
         {
           "category": "food",
-          "name": "런던 식재료·외식 물가 (정적 추정치)",
-          "url": "https://www.london.gov.uk/",
-          "accessedAt": "2026-12-07"
+          "name": "ONS Shopping Prices Comparison Tool (영국 전체 평균 · 쌀·라면·외식·카페는 정적 추정치)",
+          "url": "https://www.ons.gov.uk/economy/inflationandpriceindices/articles/shoppingpricescomparisontool/2023-05-03",
+          "accessedAt": "2026-12-08"
         }
       ]
     },
@@ -1285,11 +1285,11 @@
       "country": "KR",
       "currency": "KRW",
       "region": "asia",
-      "lastUpdated": "2026-12-07",
+      "lastUpdated": "2026-12-08",
       "rent": {
         "share": 350000,
-        "studio": 778333,
-        "oneBed": 846667,
+        "studio": 776667,
+        "oneBed": 848333,
         "twoBed": 1041667
       },
       "food": {
@@ -1316,7 +1316,7 @@
           "category": "rent",
           "name": "국토교통부 실거래가 공개시스템",
           "url": "https://rt.molit.go.kr/",
-          "accessedAt": "2026-12-07"
+          "accessedAt": "2026-12-08"
         },
         {
           "category": "food",
