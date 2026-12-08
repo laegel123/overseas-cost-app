@@ -53,3 +53,10 @@
 - `all.json` 과 시드는 같은 빌드에서 같은 내용으로 쓰이고 같은 변경을 병합하므로 병합 뒤에도 서로 같고 도시
   파일과 맞는다.
 - PR 분기에서 빌드가 한 번 더 돈다 (1초 미만).
+
+**재검토 조건:**
+
+- 앱이 `generatedAt`·`fxBaseDate` 를 화면에 표시하거나 새 데이터인지 판단하는 데 쓰게 되면, 병합 뒤 값이
+  오래될 수 있다는 전제가 깨지므로 이 결정을 다시 본다.
+- PR 을 여는 조건을 바꿀 때는 `create-pull-request` step 의 `if` 와 `Keep generatedAt for PR` step 의 `if` 를
+  6개 워크플로에서 함께 고친다 (`integration.test.ts` 가 조건 문자열을 검사한다).
