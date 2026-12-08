@@ -3755,6 +3755,9 @@ afterEach(() => {
 - [ ] 빈 cities 디렉터리: throws
 - [ ] all.json 크기 < 200KB raw (size budget)
 - [ ] 동일 입력 → 동일 출력 (deterministic, sources sort)
+- [x] 플래그 없음 — `generatedAt`·`fxBaseDate` 를 빌드 시각으로 새로 씀 — `scripts/__tests__/build_data.test.ts`
+- [x] `--keep-generated-at` — HEAD 의 `generatedAt`·`fxBaseDate` 유지, 도시 변경만 반영, `all.json` 과 시드 동일, diff 에 두 줄 없음 (ADR-095)
+- [x] `--keep-generated-at` — HEAD 에 `data/all.json` 없으면 exit 1
 
 #### `scripts/validate_cities.mjs`
 
@@ -3853,6 +3856,7 @@ actionlint 가 CI 워크플로우로 자동화되어 있지 않다 — 본 항�
 - [x] `_run.mjs` 를 run 하는 모든 step 은 `id: <module>` + `continue-on-error: true` 로 격리 — fetcher 1개 exit 1 이 뒤 fetcher·build·PR 을 skip 시키지 않음 (ADR-079, refresh-warnings step 3)
 - [x] 각 워크플로우의 마지막 step 은 `Fail if any fetcher failed` (`if: always()`) 게이트이고 그 워크플로우의 fetcher step id **전부**의 `steps.<id>.outcome` 을 참조 — 새 fetcher step 추가 시 게이트 누락 차단 (ADR-079)
 - [x] build_data / validate_cities / detect_outliers step 에는 `continue-on-error` 없음 — 스키마 위반 fail-fast 유지 (ADR-079)
+- [x] `Keep generatedAt for PR` step (`build_data.mjs --keep-generated-at`) 이 6개 워크플로 모두 `detect_outliers` 뒤·`create-pull-request` 앞에 있고, `if` 가 PR 을 여는 세 조건(`HAS_OUTLIERS`·`HAS_UPDATES`·`HAS_NEW`)의 OR — main 직접 커밋 경로는 타지 않음 (ADR-095)
 - [x] `refresh-rent.yml` 의 us_hud 는 `US_HUD_API_KEY` 가 있을 때만 실행하고, 없으면 skip 안내 step 이 `::warning::` 을 남긴다 — 키 등록 전에도 게이트 빨간불 없음 (AUTOMATION.md §4.5c, ADR-085)
 - [x] `refresh-prices.yml` 의 kr_kosis 는 `KOSIS_API_KEY` 가 있을 때만 실행하고, 없으면 skip 안내 step 이 `::warning::` 을 남긴다 — 공공데이터포털 키(`KR_DATA_API_KEY`)로는 실행하지 않음 (ADR-090)
 

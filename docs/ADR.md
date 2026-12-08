@@ -110,3 +110,4 @@
 | [092](adr/092-uk-ons-pipr-london-rent.md) | 런던 월세 — ONS PIPR 월간 xlsx 의 런던 지역 1·2베드 평균 월세 | Active | v0 API(`api.ons.gov.uk`) 2024-11 퇴역·기존 CDID 는 지수·담배·위스키, `v1/data` → 최신 판 xlsx, `E12000007`, studio·share 기존 값 유지, 최신 월 3개월 초과 지연이면 미갱신, 식재료(결정 7)는 ADR-093 이 대체 |
 | [093](adr/093-london-food-static-estimates.md) | 런던 식재료·외식 — ONS 조회를 없애고 정적 추정치로 표기 (Supersedes ADR-092 결정 7) | Active | 퇴역 API 호출 4건 제거, 값 무변경, 출처명 `런던 식재료·외식 물가 (정적 추정치)`, 바뀐 쪽 출처만 기록해 `accessedAt` 유지, 식재료 6개·출처명은 ADR-094 가 대체 |
 | [094](adr/094-london-groceries-ons-average-prices.md) | 런던 식재료 — ONS 품목 평균가에서 6개 품목을 매월 받는다 (Supersedes ADR-093 일부) | Active | DATA.md §11.3 기준 품목(전지유·가슴살·식빵 500g 환산, 달걀은 free-range 예외), 쌀·라면·외식·카페는 정적, 영국 전체 평균, 용량이 다르면 기존 값 유지 + warnings |
+| [095](adr/095-auto-pr-keeps-generated-at.md) | 자동 데이터 PR 은 `generatedAt`·`fxBaseDate` 를 바꾸지 않는다 | Active | PR 분기에서만 `build_data.mjs --keep-generated-at` 재빌드(HEAD 값 유지), main 직접 커밋은 종전대로 새 시각, 앱은 두 값을 표시·신선도 판단에 쓰지 않음 |

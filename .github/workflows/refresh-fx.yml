@@ -48,6 +48,13 @@ jobs:
         id: outliers
         run: node scripts/detect_outliers.mjs
 
+      # 자동 PR 에는 generatedAt·fxBaseDate 변경을 넣지 않는다 (ADR-095). 모든 갱신이 이 두 줄을 새로
+      # 쓰므로, PR 에 넣으면 PR 이 열려 있는 동안 main 에 들어온 다른 갱신 커밋과 같은 줄에서 충돌한다.
+      # main 직접 커밋 경로(아래 Auto commit and push)는 이 step 을 타지 않아 종전대로 새 시각을 쓴다.
+      - name: Keep generatedAt for PR
+        if: steps.outliers.outputs.HAS_OUTLIERS == 'true' || steps.outliers.outputs.HAS_UPDATES == 'true' || steps.outliers.outputs.HAS_NEW == 'true'
+        run: node scripts/build_data.mjs --keep-generated-at
+
       - name: Configure git
         run: |
           git config user.name "github-actions[bot]"

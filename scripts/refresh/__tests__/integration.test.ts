@@ -267,6 +267,24 @@ describe('Integration: Workflow YAML Validation', () => {
     }
   });
 
+  // ADR-095 — 자동 PR 이 generatedAt·fxBaseDate 줄을 바꾸면 main 의 다른 갱신 커밋과 충돌한다.
+  it('PR 분기에서만 --keep-generated-at 재빌드, create-pull-request 보다 앞 (ADR-095)', () => {
+    for (const workflow of REFRESH_WORKFLOWS) {
+      const content = fs.readFileSync(path.join(WORKFLOW_DIR, workflow), 'utf-8');
+      const steps = splitSteps(content);
+      const keepIdx = steps.findIndex((s) => s.includes('node scripts/build_data.mjs --keep-generated-at'));
+      const firstPrIdx = steps.findIndex((s) => s.includes('peter-evans/create-pull-request@'));
+      const detectIdx = steps.findIndex((s) => s.includes('node scripts/detect_outliers.mjs'));
+      expect(keepIdx).toBeGreaterThan(detectIdx);
+      expect(keepIdx).toBeLessThan(firstPrIdx);
+      // PR 을 여는 세 조건과 정확히 같아야 한다 — main 직접 커밋 경로는 새 generatedAt 을 유지.
+      expect(steps[keepIdx]).toContain(
+        "if: steps.outliers.outputs.HAS_OUTLIERS == 'true' || steps.outliers.outputs.HAS_UPDATES == 'true' || steps.outliers.outputs.HAS_NEW == 'true'",
+      );
+      expect(steps[keepIdx]).not.toContain('continue-on-error');
+    }
+  });
+
   it('각 워크플로우에 validate_cities.mjs 스텝 존재', () => {
     for (const workflow of REFRESH_WORKFLOWS) {
       const content = fs.readFileSync(path.join(WORKFLOW_DIR, workflow), 'utf-8');
@@ -345,7 +363,8 @@ describe('Integration: Workflow YAML Validation', () => {
       const guarded = splitSteps(content).filter((s) =>
         /node scripts\/(build_data|validate_cities|detect_outliers)\.mjs/.test(s),
       );
-      expect(guarded).toHaveLength(3);
+      // build_data 는 2번 — 기본 빌드 + 자동 PR 용 --keep-generated-at 재빌드 (ADR-095).
+      expect(guarded).toHaveLength(4);
       for (const step of guarded) {
         expect(step).not.toContain('continue-on-error');
       }
