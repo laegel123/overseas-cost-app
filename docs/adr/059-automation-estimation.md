@@ -39,6 +39,7 @@ PR #19 review (data-automation step 0–3) 에서 다음 4 가지 방법론적 �
    - 이유: 미국 슈퍼마켓 표준 식빵 한 덩어리가 약 1lb (454g) → "bread" 필드를 "한 덩어리 (loaf) 가격" 으로 해석. 서울 3500 KRW (약 500g 식빵 한 덩어리) 와 비교 가능.
    - 대안 검토: (B) lb→kg 변환 — 1kg 빵은 미국·한국 모두 비현실적 단위라 비교 무의미. 거부.
    - v1.x 에서 필드명 명시화 (`breadPerLoaf` 등) 검토 — 현재는 schemaVersion 1 호환을 위해 `bread` 유지.
+   - 정정 (2026-12-09, [ADR-096](096-us-bls-series-and-units.md)): 우유 품목 709112 는 ½ gallon 이 아니라 1 gallon 가격이다. 환산은 gal→L(÷ 3.7854)이다. 닭고기는 통닭이 아니라 닭가슴살(FF1101)을 쓰고, 지역 값이 없는 달걀·Northeast 우유는 미국 전체 평균 시리즈를 쓴다. 식빵 단위는 그대로다.
 
 5. **`ca_statcan` 식재료 8종 중 일부 항목 static fallback** (`onion1kg`, `apple1kg`, `ramen` 등):
    - StatCan CPI 는 식재료 8종 표준 중 5종만 제공 (milk / eggs / rice / chicken / bread).

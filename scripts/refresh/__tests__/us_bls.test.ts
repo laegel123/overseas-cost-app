@@ -50,11 +50,11 @@ const VALID_BLS_RESPONSE = {
   Results: {
     series: [
       {
-        seriesID: 'APU0100709112',
+        seriesID: 'APU0000709112',
         data: [{ value: '4.50' }],
       },
       {
-        seriesID: 'APU0100708111',
+        seriesID: 'APU0000708111',
         data: [{ value: '3.80' }],
       },
       {
@@ -62,7 +62,7 @@ const VALID_BLS_RESPONSE = {
         data: [{ value: '3.20' }],
       },
       {
-        seriesID: 'APU0100706111',
+        seriesID: 'APU0100FF1101',
         data: [{ value: '4.00' }],
       },
     ],
@@ -71,16 +71,16 @@ const VALID_BLS_RESPONSE = {
 
 describe('parseBlsResponse', () => {
   it('정상 응답 파싱: seriesID → 값 매핑', () => {
-    const seriesIds = ['APU0100709112', 'APU0100708111'];
+    const seriesIds = ['APU0000709112', 'APU0000708111'];
     const result = parseBlsResponse(VALID_BLS_RESPONSE, seriesIds);
 
-    expect(result.get('APU0100709112')).toBe(4.5);
-    expect(result.get('APU0100708111')).toBe(3.8);
+    expect(result.get('APU0000709112')).toBe(4.5);
+    expect(result.get('APU0000708111')).toBe(3.8);
   });
 
   it('REQUEST_FAILED: 빈 Map 반환', () => {
     const data = { status: 'REQUEST_FAILED' };
-    const result = parseBlsResponse(data, ['APU0100709112']);
+    const result = parseBlsResponse(data, ['APU0000709112']);
     expect(result.size).toBe(0);
   });
 
@@ -95,21 +95,21 @@ describe('parseBlsResponse', () => {
   });
 
   it('요청하지 않은 seriesID 무시', () => {
-    const seriesIds = ['APU0100709112'];
+    const seriesIds = ['APU0000709112'];
     const result = parseBlsResponse(VALID_BLS_RESPONSE, seriesIds);
 
-    expect(result.has('APU0100709112')).toBe(true);
-    expect(result.has('APU0100708111')).toBe(false);
+    expect(result.has('APU0000709112')).toBe(true);
+    expect(result.has('APU0000708111')).toBe(false);
   });
 });
 
 describe('validateBlsValues', () => {
   it('범위 안 값: valid Map 에 포함', () => {
     const blsData = new Map([
-      ['APU0100709112', 4.5], // milk in range [1.0, 6.0]
-      ['APU0100708111', 3.8], // eggs in range [1.0, 8.0]
+      ['APU0000709112', 4.5], // milk in range [2.5, 8.0]
+      ['APU0000708111', 3.8], // eggs in range [1.0, 8.0]
       ['APU0100702111', 3.2], // bread in range [1.0, 6.0]
-      ['APU0100706111', 1.8], // chicken in range [1.0, 5.0]
+      ['APU0100FF1101', 4.0], // chicken in range [2.0, 9.0]
     ]);
     const { valid, invalid } = validateBlsValues(blsData, BLS_SERIES.northeast);
 
@@ -117,10 +117,10 @@ describe('validateBlsValues', () => {
     expect(invalid).toHaveLength(0);
   });
 
-  it('chicken1kg 가 5.0 USD/lb 초과: invalid 분리 + STATIC fallback (PR #20 review 회귀 차단)', () => {
+  it('chicken1kg 가 9.0 USD/lb 초과: invalid 분리 + STATIC fallback (PR #20 review 회귀 차단)', () => {
     // 과거 BLS API 가 ~$10/lb 를 반환해 nyc.json 에 25.3 USD/kg 가 적재된 사례 회귀 차단.
     const blsData = new Map([
-      ['APU0100706111', 10.0], // chicken out of range
+      ['APU0100FF1101', 10.0], // chicken out of range
     ]);
     const { valid, invalid } = validateBlsValues(blsData, BLS_SERIES.northeast);
 
@@ -128,12 +128,27 @@ describe('validateBlsValues', () => {
     expect(invalid).toHaveLength(1);
     expect(invalid[0]?.field).toBe('chicken1kg');
     expect(invalid[0]?.value).toBe(10.0);
-    expect(invalid[0]?.range.max).toBe(5.0);
+    expect(invalid[0]?.range.max).toBe(9.0);
+  });
+
+  it('West 닭가슴살 실제 값 (2026-09 4.739, 2025 최고 5.324 USD/lb) 은 범위 안 (ADR-096)', () => {
+    for (const value of [4.739, 5.324]) {
+      const { valid, invalid } = validateBlsValues(new Map([['APU0400FF1101', value]]), BLS_SERIES.west);
+      expect(valid.get('APU0400FF1101')).toBe(value);
+      expect(invalid).toHaveLength(0);
+    }
+  });
+
+  it('우유가 ½ gallon 단위 값 (2 USD 안팎) 이면 invalid — gallon 시리즈가 아니다 (ADR-096)', () => {
+    const { valid, invalid } = validateBlsValues(new Map([['APU0400709112', 2.2]]), BLS_SERIES.west);
+
+    expect(valid.size).toBe(0);
+    expect(invalid[0]?.field).toBe('milk1L');
   });
 
   it('범위 미만 값도 invalid (음수·0 등 비정상 값)', () => {
     const blsData = new Map([
-      ['APU0100709112', 0.5], // milk below min
+      ['APU0000709112', 0.5], // milk below min
     ]);
     const { valid, invalid } = validateBlsValues(blsData, BLS_SERIES.northeast);
 
@@ -151,31 +166,65 @@ describe('validateBlsValues', () => {
   });
 
   it('BLS_VALUE_RANGES: 4개 필드 모두 min/max 정의', () => {
-    expect(BLS_VALUE_RANGES.milk1L).toEqual({ min: 1.0, max: 6.0 });
+    expect(BLS_VALUE_RANGES.milk1L).toEqual({ min: 2.5, max: 8.0 });
     expect(BLS_VALUE_RANGES.eggs12).toEqual({ min: 1.0, max: 8.0 });
     expect(BLS_VALUE_RANGES.bread).toEqual({ min: 1.0, max: 6.0 });
-    expect(BLS_VALUE_RANGES.chicken1kg).toEqual({ min: 1.0, max: 5.0 });
+    expect(BLS_VALUE_RANGES.chicken1kg).toEqual({ min: 2.0, max: 9.0 });
   });
 });
 
 describe('mapToGroceries', () => {
-  it('BLS 데이터 + 보정계수 적용 (milk 는 ½ gallon → 1L 환산)', () => {
+  it('BLS 데이터 + 보정계수 적용 (milk 는 1 gallon → 1L 환산)', () => {
     const blsData = new Map([
-      ['APU0100709112', 4.5],
-      ['APU0100708111', 3.8],
+      ['APU0000709112', 4.5],
+      ['APU0000708111', 3.8],
       ['APU0100702111', 3.2],
-      ['APU0100706111', 4.0],
+      ['APU0100FF1101', 4.0],
     ]);
     const seriesIds = BLS_SERIES.northeast;
     const adjustmentFactor = 1.15;
 
     const result = mapToGroceries(blsData, seriesIds, adjustmentFactor);
 
-    // BLS APU0100709112 는 ½ gallon (1.8927 L) 단위 — 1L 환산 후 보정.
-    expect(result.milk1L).toBeCloseTo((4.5 / 1.8927) * 1.15, 2);
+    // BLS 709112 는 1 gallon (3.7854 L) 단위 — 1L 환산 후 보정. ½ gallon 으로 나누면 2.73 이 된다.
+    expect(result.milk1L).toBe(1.37);
     expect(result.eggs12).toBeCloseTo(3.8 * 1.15, 1);
     expect(result.bread).toBeCloseTo(3.2 * 1.15, 1);
+    // 닭가슴살 per lb → kg: 4.0 × 2.2046 × 1.15
+    expect(result.chicken1kg).toBe(10.14);
     expect(result.rice1kg).toBeCloseTo(STATIC_GROCERIES.rice1kg * 1.15, 1);
+  });
+
+  it('2026-10 BLS 실제 값 → 5개 도시 값 (ADR-096 검증 표)', () => {
+    // 원시 값: 우유 gallon (미국 전체 4.101 / West 4.546), 달걀 미국 전체 2.320,
+    // 닭가슴살 lb (Northeast 3.977 / West 4.514), 식빵 lb (Northeast 1.921 / West 2.135).
+    const raw = {
+      northeast: new Map([
+        ['APU0000709112', 4.101],
+        ['APU0000708111', 2.32],
+        ['APU0100702111', 1.921],
+        ['APU0100FF1101', 3.977],
+      ]),
+      west: new Map([
+        ['APU0400709112', 4.546],
+        ['APU0000708111', 2.32],
+        ['APU0400702111', 2.135],
+        ['APU0400FF1101', 4.514],
+      ]),
+    };
+    const expected = {
+      nyc: { milk1L: 1.25, eggs12: 2.67, chicken1kg: 10.08, bread: 2.21 },
+      boston: { milk1L: 1.19, eggs12: 2.55, chicken1kg: 9.64, bread: 2.11 },
+      la: { milk1L: 1.26, eggs12: 2.44, chicken1kg: 10.45, bread: 2.24 },
+      sf: { milk1L: 1.5, eggs12: 2.9, chicken1kg: 12.44, bread: 2.67 },
+      seattle: { milk1L: 1.2, eggs12: 2.32, chicken1kg: 9.95, bread: 2.13 },
+    };
+
+    for (const [cityId, want] of Object.entries(expected)) {
+      const config = CITY_CONFIGS[cityId as keyof typeof CITY_CONFIGS];
+      const got = mapToGroceries(raw[config.blsRegion as 'northeast' | 'west'], BLS_SERIES[config.blsRegion as 'northeast' | 'west'], config.adjustmentFactor);
+      expect({ milk1L: got.milk1L, eggs12: got.eggs12, chicken1kg: got.chicken1kg, bread: got.bread }).toEqual(want);
+    }
   });
 
   it('BLS 데이터 부재: static fallback 사용 (milk 는 milk static 값)', () => {
@@ -196,7 +245,7 @@ describe('mapToGroceries', () => {
   });
 
   it('도시별 보정계수 차이', () => {
-    const blsData = new Map([['APU0100709112', 4.0]]);
+    const blsData = new Map([['APU0000709112', 4.0]]);
     const seriesIds = BLS_SERIES.northeast;
 
     const nyc = mapToGroceries(blsData, seriesIds, 1.15);
@@ -236,6 +285,23 @@ describe('constants', () => {
     expect(BLS_SERIES.west).toBeDefined();
     expect(BLS_SERIES.northeast.milk1L).toBeDefined();
     expect(BLS_SERIES.west.milk1L).toBeDefined();
+  });
+
+  it('BLS_SERIES: 닭가슴살 FF1101, 지역 값 없는 품목은 미국 전체 평균 (ADR-096)', () => {
+    expect(BLS_SERIES).toEqual({
+      northeast: {
+        milk1L: 'APU0000709112',
+        eggs12: 'APU0000708111',
+        bread: 'APU0100702111',
+        chicken1kg: 'APU0100FF1101',
+      },
+      west: {
+        milk1L: 'APU0400709112',
+        eggs12: 'APU0000708111',
+        bread: 'APU0400702111',
+        chicken1kg: 'APU0400FF1101',
+      },
+    });
   });
 
   it('SOURCE 정의', () => {
@@ -318,7 +384,7 @@ describe('refresh (integration)', () => {
       status: 'REQUEST_SUCCEEDED',
       Results: {
         series: [
-          { seriesID: 'APU0100706111', data: [{ value: '10.00' }] }, // out of [1.0, 5.0]
+          { seriesID: 'APU0100FF1101', data: [{ value: '10.00' }] }, // out of [2.0, 9.0]
         ],
       },
     };
