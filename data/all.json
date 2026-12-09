@@ -192,7 +192,7 @@
       "country": "US",
       "currency": "USD",
       "region": "na",
-      "lastUpdated": "2026-11-27",
+      "lastUpdated": "2026-12-09",
       "rent": {
         "share": 1586,
         "studio": 2440,
@@ -207,8 +207,8 @@
           "milk1L": 1.32,
           "eggs12": 4.95,
           "rice1kg": 3.85,
-          "chicken1kg": 11,
-          "bread": 3.85,
+          "chicken1kg": 5.29,
+          "bread": 2.11,
           "onion1kg": 3.08,
           "apple1kg": 4.62,
           "ramen": 1.65
@@ -252,7 +252,7 @@
           "category": "food",
           "name": "US BLS CPI + 정적 추정치",
           "url": "https://www.bls.gov/cpi/",
-          "accessedAt": "2026-05-04"
+          "accessedAt": "2026-12-09"
         },
         {
           "category": "transport",
@@ -464,7 +464,7 @@
       "country": "US",
       "currency": "USD",
       "region": "na",
-      "lastUpdated": "2026-11-27",
+      "lastUpdated": "2026-12-09",
       "rent": {
         "share": 1398,
         "studio": 2151,
@@ -476,11 +476,11 @@
         "restaurantMeal": 18.9,
         "cafe": 5.78,
         "groceries": {
-          "milk1L": 1.26,
+          "milk1L": 2.52,
           "eggs12": 4.73,
           "rice1kg": 3.68,
-          "chicken1kg": 10.5,
-          "bread": 3.68,
+          "chicken1kg": 5.06,
+          "bread": 2.24,
           "onion1kg": 2.94,
           "apple1kg": 4.41,
           "ramen": 1.58
@@ -524,7 +524,7 @@
           "category": "food",
           "name": "US BLS CPI + 정적 추정치",
           "url": "https://www.bls.gov/cpi/",
-          "accessedAt": "2026-05-04"
+          "accessedAt": "2026-12-09"
         },
         {
           "category": "transport",
@@ -916,7 +916,7 @@
       "country": "US",
       "currency": "USD",
       "region": "na",
-      "lastUpdated": "2026-11-27",
+      "lastUpdated": "2026-12-09",
       "rent": {
         "share": 1685,
         "studio": 2593,
@@ -931,8 +931,8 @@
           "milk1L": 1.38,
           "eggs12": 5.18,
           "rice1kg": 4.02,
-          "chicken1kg": 11.5,
-          "bread": 4.02,
+          "chicken1kg": 5.53,
+          "bread": 2.21,
           "onion1kg": 3.22,
           "apple1kg": 4.83,
           "ramen": 1.73
@@ -976,7 +976,7 @@
           "category": "food",
           "name": "US BLS CPI + 정적 추정치",
           "url": "https://www.bls.gov/cpi/",
-          "accessedAt": "2026-05-04"
+          "accessedAt": "2026-12-09"
         },
         {
           "category": "transport",
@@ -1193,7 +1193,7 @@
       "country": "US",
       "currency": "USD",
       "region": "na",
-      "lastUpdated": "2026-11-27",
+      "lastUpdated": "2026-12-09",
       "rent": {
         "share": 1359,
         "studio": 2091,
@@ -1205,11 +1205,11 @@
         "restaurantMeal": 18,
         "cafe": 5.5,
         "groceries": {
-          "milk1L": 1.2,
+          "milk1L": 2.4,
           "eggs12": 4.5,
           "rice1kg": 3.5,
-          "chicken1kg": 10,
-          "bread": 3.5,
+          "chicken1kg": 4.81,
+          "bread": 2.13,
           "onion1kg": 2.8,
           "apple1kg": 4.2,
           "ramen": 1.5
@@ -1248,7 +1248,7 @@
           "category": "food",
           "name": "US BLS CPI + 정적 추정치",
           "url": "https://www.bls.gov/cpi/",
-          "accessedAt": "2026-05-04"
+          "accessedAt": "2026-12-09"
         },
         {
           "category": "transport",
@@ -1347,7 +1347,7 @@
       "country": "US",
       "currency": "USD",
       "region": "na",
-      "lastUpdated": "2026-11-27",
+      "lastUpdated": "2026-12-09",
       "rent": {
         "share": 1673,
         "studio": 2574,
@@ -1359,11 +1359,11 @@
         "restaurantMeal": 22.5,
         "cafe": 6.88,
         "groceries": {
-          "milk1L": 1.5,
+          "milk1L": 3,
           "eggs12": 5.63,
           "rice1kg": 4.38,
-          "chicken1kg": 12.5,
-          "bread": 4.38,
+          "chicken1kg": 6.02,
+          "bread": 2.67,
           "onion1kg": 3.5,
           "apple1kg": 5.25,
           "ramen": 1.88
@@ -1407,7 +1407,7 @@
           "category": "food",
           "name": "US BLS CPI + 정적 추정치",
           "url": "https://www.bls.gov/cpi/",
-          "accessedAt": "2026-05-04"
+          "accessedAt": "2026-12-09"
         },
         {
           "category": "transport",
