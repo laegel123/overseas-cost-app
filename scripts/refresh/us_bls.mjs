@@ -7,8 +7,9 @@
  * API: https://api.bls.gov/publicAPI/v2/timeseries/data/
  * API 키: `US_BLS_API_KEY` 필요.
  *
- * 방법: BLS Series ID for food items (milk, eggs, rice, chicken, bread, onion, apple).
- * 지역별 CPI 데이터 사용 (Northeast, West) + 도시 보정계수 (ADR-059).
+ * 방법: BLS Average Price (APU) 시리즈 4개 품목 (milk, eggs, chicken, bread) + 도시 보정계수 (ADR-059).
+ * 지역 (Northeast, West) 시리즈를 쓰되, 지역 값이 없는 품목은 미국 전체 평균 (area 0000) 시리즈를
+ * 쓴다 (ADR-096). 나머지 품목 (rice, onion, apple, ramen) 과 외식·카페는 정적 추정치.
  */
 
 import { fetchWithRetry, readCity, writeCity, createCitySeed, redactErrorMessage, createMissingApiKeyError } from './_common.mjs';
@@ -64,31 +65,41 @@ export const CITY_CONFIGS = {
   },
 };
 
+// 시리즈 ID = `APU` + 지역 4자리 (0000 미국 전체 / 0100 Northeast / 0400 West) + 품목 코드 (ADR-096).
+//  - 709112 "Milk, fresh, whole, fortified, per gal. (3.8 lit)"
+//  - 708111 "Eggs, Grade A, Large, per doz."
+//  - 702111 "Bread, white, pan, per lb."
+//  - FF1101 "Chicken breast, boneless, per lb." — 통닭 (706111) 이 아니라 닭가슴살. 런던 (ONS
+//    "Chicken - fillet or steak", ADR-094) 과 기준을 맞춘다.
+//
+// 지역 값이 없는 품목은 미국 전체 평균 시리즈를 쓴다 (도시 보정계수는 똑같이 곱한다):
+//  - 달걀: `APU0100708111` 은 2026년 값이 없고 `APU0400708111` 은 존재하지 않는 시리즈 → 두 지역 모두 `APU0000708111`.
+//  - Northeast 우유: `APU0100709112` 는 2026년 값이 없음 → `APU0000709112`.
 export const BLS_SERIES = {
   northeast: {
-    milk1L: 'APU0100709112',
-    eggs12: 'APU0100708111',
+    milk1L: 'APU0000709112',
+    eggs12: 'APU0000708111',
     bread: 'APU0100702111',
-    chicken1kg: 'APU0100706111',
+    chicken1kg: 'APU0100FF1101',
   },
   west: {
     milk1L: 'APU0400709112',
-    eggs12: 'APU0400708111',
+    eggs12: 'APU0000708111',
     bread: 'APU0400702111',
-    chicken1kg: 'APU0400706111',
+    chicken1kg: 'APU0400FF1101',
   },
 };
 
 // STATIC fallback 가격 — BLS API 가 부재하거나 sanity range 밖 응답 시 사용.
 //
 // **`chicken1kg = 10.00 USD/kg` (≈ $4.54/lb) 의 의도**:
-//   BLS APU 시리즈 자체는 whole fryer/broiler (US 평균 $1.5~2.5/lb) 인데 본 static 은 의도적으로
-//   부위별 (boneless skinless breast, drumstick 등) 시장가 mix 의 평균에 가까운 값을 사용한다.
+//   통닭 (whole fryer/broiler, US 평균 $1.5~2.5/lb) 이 아니라 부위별 (boneless skinless breast,
+//   drumstick 등) 시장가 mix 의 평균에 가까운 값이다. BLS 시리즈도 닭가슴살 (FF1101) 이라 기준이 같다 (ADR-096).
 //   이유: 한국 사용자의 "치킨 1kg" 멘탈 모델이 통닭 한 마리가 아니라 부위별 구매 가격 평균에 더
 //   가깝고, 비교 baseline 인 서울 (`seoul.json` chicken1kg = 12000 KRW ≈ $9/kg) 과 단위 일관성 유지.
 //   ADR-059 의 "STATIC fallback 정책" 항목 (식재료 8종 중 일부 항목 static fallback) 에 부합.
 //
-// 다른 항목 (milk / eggs / bread) 은 BLS 시리즈 단위와 일관 (per ½ gallon / per dozen / per lb).
+// 정적 값은 모두 앱 필드 단위 (우유 1L / 달걀 12개 / 닭고기 1kg / 식빵 1lb 한 덩어리) 다.
 // rice / onion / apple / ramen 은 BLS 시리즈 부재 → static 전용.
 export const STATIC_GROCERIES = {
   milk1L: 1.20,
@@ -101,9 +112,10 @@ export const STATIC_GROCERIES = {
   ramen: 1.50,
 };
 
-// BLS Series APU0100709112 / APU0400709112 = "Milk, fresh, whole, fortified, per ½ gallon (1.89 L)".
-// 1L 가격으로 환산하려면 ½ gallon liter 값으로 나눠야 함 — 미환산 시 가격이 약 1.89× 부풀려짐.
-const HALF_GALLON_LITERS = 1.8927;
+// BLS 품목 709112 = "Milk, fresh, whole, fortified, per gal. (3.8 lit)" — 1 gallon 가격이다.
+// 1L 가격으로 환산하려면 1 US gallon 의 liter 값으로 나눈다. 과거 ½ gallon (1.8927L) 으로 나눠
+// 값이 2배가 됐다 (ADR-096).
+const GALLON_LITERS = 3.7854;
 
 // 정확한 lb→kg 변환 계수 (NIST). 과거 2.2 로 반올림 사용했으나 일관성 위해 상수화 (PR #20
 // review round 11). 0.5% 차이라 생활비 비교 정밀도에는 무영향이지만 단위 환산 의도 명시.
@@ -112,21 +124,23 @@ const LB_PER_KG = 2.2046;
 // BLS API 가 반환하는 원시 값(보정계수 적용 전)의 plausible 범위. 범위 밖이면 시리즈가 의도와
 // 다르거나 API 응답 이상으로 간주, STATIC fallback 사용 + region-level errors 기록.
 //
-// 배경: 과거 chicken1kg 시리즈가 실제 시장가 ($1.5~2.0/lb) 의 5× 가량인 ~$10/lb 를 반환해
-// 도시 JSON 에 25.3 USD/kg (= $11.5/lb) 의 비현실적 값이 적재된 사례 (PR #20 review).
+// 배경: 과거 chicken1kg 시리즈가 ~$10/lb 를 반환해 도시 JSON 에 25.3 USD/kg (= $11.5/lb) 의
+// 비현실적 값이 적재된 사례 (PR #20 review).
 // silent fail 금지 정책상 발견 시 errors 에 명시 기록 후 정적 추정치로 대체한다.
 //
 // **단위 주의** (PR #20 round 7 review):
-//  - 본 범위는 BLS API 의 **원시 응답값** (per lb / per dozen / per ½ gallon) 단위.
-//  - STATIC_GROCERIES.chicken1kg (10 USD/kg) 와 직접 비교 불가 — STATIC 은 이미 kg 단위 + 도시별
-//    adjustmentFactor 가 적용된 값이고, validation 은 raw BLS value 통과 여부만 본다.
-//  - 결과적으로 NYC 의 chicken 값은 STATIC fallback 시 11.5 USD/kg, BLS pass 시 최대 12.65 USD/kg
-//    까지 가능 (5.0/lb × 2.2 × 1.15) — 두 경로 모두 일관되게 "whole chicken 시장가 ±2배 이내".
+//  - 본 범위는 BLS API 의 **원시 응답값** (per lb / per dozen / per gallon) 단위.
+//  - STATIC_GROCERIES.chicken1kg (10 USD/kg) 와 직접 비교 불가 — STATIC 은 이미 kg 단위이고,
+//    validation 은 raw BLS value 통과 여부만 본다.
+//
+// 범위 근거 (ADR-096, 2025-01 ~ 2026-10 실제 값의 약 ½ ~ 2배):
+//  - 우유 (per gallon): 미국 전체 4.00~4.32, West 4.07~4.85. ½ gallon 단위 값 (2 안팎) 이 들어오면 걸러진다.
+//  - 닭가슴살 (per lb): Northeast 3.83~4.22, West 4.51~5.32. 옛 상한 5.0 은 통닭 기준이라 West 값을 걸러낸다.
 export const BLS_VALUE_RANGES = {
-  milk1L: { min: 1.0, max: 6.0 }, // USD per ½ gallon (1.89 L)
+  milk1L: { min: 2.5, max: 8.0 }, // USD per gallon (3.7854 L)
   eggs12: { min: 1.0, max: 8.0 }, // USD per dozen
   bread: { min: 1.0, max: 6.0 }, // USD per lb
-  chicken1kg: { min: 1.0, max: 5.0 }, // USD per lb (whole chicken — boneless cuts >$5/lb 는 reject)
+  chicken1kg: { min: 2.0, max: 9.0 }, // USD per lb (boneless chicken breast)
 };
 
 // 외식·카페 가격은 BLS APU 시리즈가 아닌 static 사용.
@@ -222,7 +236,7 @@ export function mapToGroceries(blsData, seriesIds, adjustmentFactor) {
   const chicken1kg = blsData.get(seriesIds.chicken1kg);
 
   return {
-    milk1L: milk1L ? applyFactor(milk1L / HALF_GALLON_LITERS) : applyFactor(STATIC_GROCERIES.milk1L),
+    milk1L: milk1L ? applyFactor(milk1L / GALLON_LITERS) : applyFactor(STATIC_GROCERIES.milk1L),
     eggs12: eggs12 ? applyFactor(eggs12) : applyFactor(STATIC_GROCERIES.eggs12),
     // BLS APU 시리즈에 white rice 항목이 없어 (BLS 가 rice 를 별도 series 로 추적하지 않음)
     // 항상 static 추정치 사용. onion1kg / apple1kg / ramen 도 동일 사유로 static 전용.
@@ -231,7 +245,7 @@ export function mapToGroceries(blsData, seriesIds, adjustmentFactor) {
     // **단위 의도**: BLS APU0x00702111 = "Bread, white, pan, per lb" 의
     // 원시값을 lb→kg 변환 없이 그대로 사용. 미국 슈퍼마켓의 표준 식빵 한 덩어리가 약 1lb (454g) 라
     // "bread" 필드를 "한 덩어리 (loaf) 가격" 으로 해석하면 단위가 일관 — 서울 3500 KRW (약 500g 식빵
-    // 한 덩어리 기준) 와도 비교 가능. milk1L (½ gal → L), chicken1kg (lb → kg) 처럼 변환 안 하는
+    // 한 덩어리 기준) 와도 비교 가능. milk1L (gal → L), chicken1kg (lb → kg) 처럼 변환 안 하는
     // 이유는 "1kg 빵" 이 한국·미국 모두 비현실적 단위라서. ADR-059 §4 의 "BLS APU 단위 보존" 항목
     // 참조. v1.x 에서 단위 표기 명시화 (`breadPerLoaf` 필드명 등) 검토.
     bread: bread ? applyFactor(bread) : applyFactor(STATIC_GROCERIES.bread),

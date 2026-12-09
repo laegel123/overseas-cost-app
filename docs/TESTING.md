@@ -3401,13 +3401,17 @@ afterEach(() => {
 - [x] 출처명에 내부 참조(`ADR-`) 없음 + 구 이름 `legacyNames` 등록
 - [x] `US_BLS_API_KEY` 환경변수 필수 (또는 useStatic=true)
 - [x] Series ID 별 fetch (milk, eggs, bread, chicken)
+- [x] `BLS_SERIES` — 닭가슴살 `FF1101`, 달걀(두 지역)·Northeast 우유는 미국 전체 평균 `APU0000…` (ADR-096)
+- [x] `mapToGroceries` 우유 1 gallon(3.7854L) → 1L 환산 — ½ gallon 으로 나누면 실패 (ADR-096)
+- [x] `mapToGroceries` 2026-10 BLS 실제 값 → 5개 도시 milk·eggs·chicken·bread 기대값 (ADR-096 검증 표)
+- [x] `validateBlsValues` West 닭가슴살 실제 값(4.739·5.324 USD/lb) 통과, 우유 ½ gallon 단위 값(2.2)은 invalid (ADR-096)
 - [x] Region 별 데이터 (Northeast, West — BLS_SERIES)
 - [x] 도시별 보정계수 ADR-059 (NYC=1.15, SF=1.25, LA=1.05, Seattle=1.00, Boston=1.10)
 - [x] `parseBlsResponse` 응답 파싱
 - [x] `mapToGroceries` + STATIC_GROCERIES/STATIC_FOOD fallback
 - [x] useStatic 옵션으로 API 키 없이 정적 데이터 사용
 - [x] `validateBlsValues` sanity range 검증 (BLS_VALUE_RANGES) — 범위 안 값 valid Map 통과 (PR #20 review round 7)
-- [x] `validateBlsValues` chicken1kg > 5 USD/lb 거부 (과거 ~$10/lb → 25.3 USD/kg 회귀 차단)
+- [x] `validateBlsValues` chicken1kg > 9 USD/lb 거부 (과거 ~$10/lb → 25.3 USD/kg 회귀 차단)
 - [x] `validateBlsValues` 음수·0 등 min 미만도 invalid 처리
 - [x] refresh: chicken1kg 범위 밖 응답 시 region-level warnings 기록 + STATIC×보정계수 결과 (ADR-079)
 - [x] refresh: API 오류 시 region-level warnings + static fallback, errors 는 비어 있음 (ADR-079)

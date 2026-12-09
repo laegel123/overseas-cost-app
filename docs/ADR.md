@@ -74,7 +74,7 @@
 | [056](adr/056-home-mult-approx.md) | Home 카드 배수 = 단순화 총비용 근사값 | Active | Compare 정밀값과 별도, 근사 허용 |
 | [057](adr/057-radius-token-split.md) | borderRadius 토큰 분화 (button/btn) | Active | 위계별 radius 토큰 분리 |
 | [058](adr/058-persona-card-tokens.md) | PersonaCard 전용 토큰 | Active | (페르소나 제거로 실질 폐기) |
-| [059](adr/059-automation-estimation.md) | 데이터 자동화 추정·보정 결정 | Active | CPI→실가 보정계수, 정적 관리 |
+| [059](adr/059-automation-estimation.md) | 데이터 자동화 추정·보정 결정 | Active | CPI→실가 보정계수, 정적 관리, 미국 BLS 우유 단위·닭고기 품목은 ADR-096 이 정정 |
 | [060](adr/060-rent-category-store.md) | 월세 카테고리 — 단일 선택 + 전역 store | Active | useRentChoiceStore 전역값 |
 | [061](adr/061-tuition-tax-category.md) | 학비·세금 카테고리 — 도시별 선택 + 직접입력 | Active | 도시별 map + 직접입력 시트 |
 | [062](adr/062-inclusion-toggle.md) | Compare 카테고리 포함/제외 토글 | 부분 supersede (ADR-067) | persona-aware default→고정 default |
@@ -111,3 +111,4 @@
 | [093](adr/093-london-food-static-estimates.md) | 런던 식재료·외식 — ONS 조회를 없애고 정적 추정치로 표기 (Supersedes ADR-092 결정 7) | Active | 퇴역 API 호출 4건 제거, 값 무변경, 출처명 `런던 식재료·외식 물가 (정적 추정치)`, 바뀐 쪽 출처만 기록해 `accessedAt` 유지, 식재료 6개·출처명은 ADR-094 가 대체 |
 | [094](adr/094-london-groceries-ons-average-prices.md) | 런던 식재료 — ONS 품목 평균가에서 6개 품목을 매월 받는다 (Supersedes ADR-093 일부) | Active | DATA.md §11.3 기준 품목(전지유·가슴살·식빵 500g 환산, 달걀은 free-range 예외), 쌀·라면·외식·카페는 정적, 영국 전체 평균, 용량이 다르면 기존 값 유지 + warnings |
 | [095](adr/095-auto-pr-keeps-generated-at.md) | 자동 데이터 PR 은 `generatedAt`·`fxBaseDate` 를 바꾸지 않는다 | Active | PR 분기에서만 `build_data.mjs --keep-generated-at` 재빌드(HEAD 값 유지), main 직접 커밋은 종전대로 새 시각, 앱은 두 값을 표시·신선도 판단에 쓰지 않음 |
+| [096](adr/096-us-bls-series-and-units.md) | 미국 식재료 BLS 시리즈·단위 — 우유는 gallon, 닭고기는 가슴살, 지역 값이 없으면 미국 전체 평균 | Active | 709112 는 per gallon(÷ 3.7854), 닭가슴살 `FF1101`, 달걀·Northeast 우유는 area `0000`, 범위 우유 2.5~8.0·닭 2.0~9.0, 실행 중 대체 로직 없음, 식빵·정적 추정치·보정계수 무변경 |
