@@ -3408,6 +3408,13 @@ afterEach(() => {
 - [x] Region 별 데이터 (Northeast, West — BLS_SERIES)
 - [x] 도시별 보정계수 ADR-059 (NYC=1.15, SF=1.25, LA=1.05, Seattle=1.00, Boston=1.10)
 - [x] `parseBlsResponse` 응답 파싱
+- [x] `parseBlsResponse` 최신 달에 값이 있으면 그 값, `substitutions` 비어 있음 (ADR-097)
+- [x] `parseBlsResponse` 최신 달이 `"-"` 이면 직전 유효한 달 값 + `substitutions` (연달아 빈 달·연도 경계 포함) (ADR-097)
+- [x] `parseBlsResponse` 모든 달이 비면 값 없음 → 정적 추정치 (ADR-097)
+- [x] `parseBlsResponse` 응답 순서에 기대지 않음 — 오래된 달이 앞에 와도 가장 최근 달 (ADR-097)
+- [x] refresh: 최신 달이 `"-"` → 직전 달 값 × 보정계수 + 시리즈·연월을 적은 region-level warnings (ADR-097)
+- [x] refresh: 모든 달이 `"-"` → 정적 추정치 × 보정계수, 대체 warnings 없음 (ADR-097)
+- [x] refresh: 직전 달 값도 `BLS_VALUE_RANGES` 검증 — 범위 밖이면 정적 추정치 + 대체·범위 warnings 둘 다 (ADR-097)
 - [x] `mapToGroceries` + STATIC_GROCERIES/STATIC_FOOD fallback
 - [x] useStatic 옵션으로 API 키 없이 정적 데이터 사용
 - [x] `validateBlsValues` sanity range 검증 (BLS_VALUE_RANGES) — 범위 안 값 valid Map 통과 (PR #20 review round 7)
