@@ -161,6 +161,28 @@ describe('parseSfmtaFareHtml', () => {
     expect(parseSfmtaFareHtml(sfmtaPage(cashOnly, SFMTA_MONTHLY_ADULT)).singleRide).toBeUndefined();
   });
 
+  it('같은 상품이 두 번 렌더링돼도 금액이 같으면 읽는다', () => {
+    const html = sfmtaPage(SFMTA_SINGLE_ADULT, SFMTA_MONTHLY_ADULT, SFMTA_SINGLE_ADULT, SFMTA_MONTHLY_ADULT);
+    expect(parseSfmtaFareHtml(html)).toEqual({ singleRide: 2.85, monthlyPass: 86 });
+  });
+
+  it('같은 제목의 상품이 서로 다른 금액이면 읽지 않는다', () => {
+    const otherMPass = sfmtaArticle('Monthly - Adult (ages 19-64)', 'Unlimited access', [
+      { title: 'Clipper®', price: '$90', help: '&quot;M&quot; Pass: Muni (includes Cable Car)' },
+    ]);
+    const html = sfmtaPage(SFMTA_SINGLE_ADULT, SFMTA_MONTHLY_ADULT, otherMPass);
+    expect(parseSfmtaFareHtml(html)).toEqual({ singleRide: 2.85 });
+  });
+
+  it('"M" Pass 의 따옴표가 둥근 따옴표여도 읽는다', () => {
+    for (const help of ['&ldquo;M&rdquo; Pass: Muni', '“M” Monthly Pass']) {
+      const article = sfmtaArticle('Monthly - Adult (ages 19-64)', 'Unlimited access', [
+        { title: 'Clipper®', price: '$86', help },
+      ]);
+      expect(parseSfmtaFareHtml(sfmtaPage(article)).monthlyPass).toBe(86);
+    }
+  });
+
   it('금액이 범위를 벗어나면 읽지 않는다', () => {
     const odd = sfmtaArticle('Monthly - Adult (ages 19-64)', 'Unlimited access', [
       { title: 'Clipper®', price: '$860', help: '&quot;M&quot; Pass: Muni (includes Cable Car)' },

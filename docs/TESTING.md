@@ -3441,6 +3441,7 @@ afterEach(() => {
 - [x] 저소득층 정기권(Lifeline)을 일반 월 정기권으로 읽지 않음
 - [x] `parseSfmtaFareHtml`: 지금 SFMTA 페이지 구조 픽스처 → 성인 "M" Pass 86, 성인 Clipper 1회 요금 2.85 (상품 순서 무관, ADR-100)
 - [x] `parseSfmtaFareHtml`: 성인 상품이 없으면 할인·Lifeline(43)·Visitor Passport 미사용, "M" Pass 없으면 "A" Pass(104) 미사용, Clipper 요금 없으면 현금가 미사용, 범위 밖 금액 무시
+- [x] `parseSfmtaFareHtml`: 같은 상품 중복 렌더링은 금액이 같으면 읽고 다르면 미정, `"M" Pass` 둥근 따옴표(`&ldquo;`·`“”`) 허용
 - [x] 샌프란시스코 refresh: 페이지에서 86·2.85, 값을 못 읽으면 정적 값(86·2.85) + warnings
 - [x] MTA, LA Metro, SFMTA, King County Metro, MBTA 5개 fare 페이지
 - [x] `parseFareHtml` HTML 파싱 (singleRide, monthlyPass 패턴 매칭)

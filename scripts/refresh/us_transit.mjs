@@ -155,32 +155,43 @@ const SFMTA_MONTHLY_ADULT_HEADING = /^Monthly\s*-\s*Adult\b/i;
 const SFMTA_M_PASS_PATTERN = /["“]M["”]\s*(?:Monthly\s*)?Pass/i;
 
 /**
- * 제목이 `headingPattern` 에 맞는 상품의 요금 묶음 목록.
+ * 제목이 `headingPattern` 에 맞는 상품(같은 제목이 여럿이면 모두)의 요금 묶음 목록.
  * @param {string} html
  * @param {RegExp} headingPattern
  * @returns {{title: string, price?: number, help: string}[]}
  */
 function sfmtaFareItems(html, headingPattern) {
+  const items = [];
   for (const [article] of html.matchAll(SFMTA_ARTICLE_PATTERN)) {
     const heading = SFMTA_HEADING_PATTERN.exec(article);
     if (!heading || !headingPattern.test(heading[1].replace(/<[^>]+>/g, '').trim())) continue;
-    return article.split(SFMTA_FARE_TITLE_OPEN).slice(1).map((chunk) => {
+    for (const chunk of article.split(SFMTA_FARE_TITLE_OPEN).slice(1)) {
       const price = SFMTA_FARE_PRICE_PATTERN.exec(chunk);
-      return {
+      items.push({
         title: chunk.slice(0, chunk.indexOf('<')),
         price: price ? parseFloat(price[1]) : undefined,
-        help: (SFMTA_FARE_HELP_PATTERN.exec(chunk)?.[1] ?? '').replace(/&quot;/g, '"'),
-      };
-    });
+        help: (SFMTA_FARE_HELP_PATTERN.exec(chunk)?.[1] ?? '').replace(/&quot;|&ldquo;|&rdquo;/g, '"'),
+      });
+    }
   }
-  return [];
+  return items;
+}
+
+/**
+ * 묶음들의 금액이 모두 같은 하나의 값이면 그 값. 없거나 서로 다르면 undefined (어느 쪽이 맞는지 알 수 없다).
+ * @param {{price?: number}[]} items
+ * @returns {number | undefined}
+ */
+function sfmtaSinglePrice(items) {
+  const prices = new Set(items.map((item) => item.price));
+  return prices.size === 1 ? [...prices][0] : undefined;
 }
 
 /**
  * SFMTA 요금 페이지 파싱 (ADR-100).
  *  - singleRide = "Single Ride - Adult" 상품의 Clipper 요금 (현금가 아님).
  *  - monthlyPass = "Monthly - Adult" 상품의 "M" Pass 요금. 할인(Monthly - Discount)·Lifeline·"A" Pass 는 읽지 않는다.
- * 조건에 맞는 묶음이 정확히 하나일 때만 값을 채운다.
+ * 조건에 맞는 묶음의 금액이 하나로 정해질 때만 값을 채운다 (같은 상품이 중복 렌더링돼도 금액이 같으면 읽는다).
  *
  * @param {string} html
  * @returns {{singleRide?: number, monthlyPass?: number}}
@@ -188,14 +199,18 @@ function sfmtaFareItems(html, headingPattern) {
 export function parseSfmtaFareHtml(html) {
   const fares = {};
 
-  const single = sfmtaFareItems(html, SFMTA_SINGLE_ADULT_HEADING).filter((item) => /Clipper/i.test(item.title));
-  if (single.length === 1 && single[0].price > 0.5 && single[0].price < 10) {
-    fares.singleRide = single[0].price;
+  const single = sfmtaSinglePrice(
+    sfmtaFareItems(html, SFMTA_SINGLE_ADULT_HEADING).filter((item) => /Clipper/i.test(item.title)),
+  );
+  if (single > 0.5 && single < 10) {
+    fares.singleRide = single;
   }
 
-  const monthly = sfmtaFareItems(html, SFMTA_MONTHLY_ADULT_HEADING).filter((item) => SFMTA_M_PASS_PATTERN.test(item.help));
-  if (monthly.length === 1 && monthly[0].price > 30 && monthly[0].price < 300) {
-    fares.monthlyPass = monthly[0].price;
+  const monthly = sfmtaSinglePrice(
+    sfmtaFareItems(html, SFMTA_MONTHLY_ADULT_HEADING).filter((item) => SFMTA_M_PASS_PATTERN.test(item.help)),
+  );
+  if (monthly > 30 && monthly < 300) {
+    fares.monthlyPass = monthly;
   }
 
   return fares;
