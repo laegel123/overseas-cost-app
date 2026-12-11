@@ -9,6 +9,10 @@ import * as os from 'node:os';
 import refreshUsTransit, {
   parseFareHtml,
   parseSfmtaFareHtml,
+  parseMtaFareHtml,
+  parseLaMetroFareHtml,
+  parseKingCountyFareHtml,
+  monthlyFromSevenDayCap,
   CITY_CONFIGS,
   SOURCE,
 } from '../us_transit.mjs';
@@ -133,6 +137,109 @@ function sfmtaPage(...articles: string[]): string {
 
 const SFMTA_FARE_HTML = sfmtaPage(SFMTA_SINGLE_ADULT, SFMTA_MONTHLY_ADULT, SFMTA_OTHER_PRODUCTS);
 
+// MTA 지하철·버스 요금 페이지(https://www.mta.info/fares-tolls/subway-bus, 2026-12-11) 발췌.
+function mtaPage({ fare = '$3', weekCap = '$35', periodCap = '$35' } = {}): string {
+  return `<html><body>
+<div class="field field-label-hidden field--name-field-left-column field--type-text-long field--label-hidden field--item"><ul>
+<li>The fare is <strong>${fare}</strong> for most riders on subways and local, limited, rush, and Select Bus Service buses.</li>
+<li>Express buses cost <strong>$7.25.</strong></li>
+<li><a href="/fares-tolls/subway-bus/reduced-fare">Reduced fares</a> for seniors and people with qualifying disabilities are half the regular fare.</li>
+<li><a href="/fares-tolls/subway-bus/tap-and-ride">Tap and ride</a> with your contactless credit or debit card, smartphone, wearable device, or OMNY Card. You won't spend more than ${weekCap} a week on subway and local bus fares, or $67 on subway, local bus, and express bus rides.</li>
+</ul>
+</div>
+<p>Tap and ride and you'll only pay for the subway and local bus rides you take up to a cap of ${periodCap} in a 7-day period, as long as you use the same OMNY Card, credit or debit card, or mobile device. If you ride express buses, you'll only pay $67 in a 7-day period for subway, local, and express bus rides.</p>
+<p>The Reduced-Fare cap is $17.50. You can also buy a new Single-Ride OMNY ticket for $3.50.</p>
+</body></html>`;
+}
+
+// LA Metro 요금 상한 페이지(https://www.metro.net/fares/fare-capping/, 2026-12-11) 발췌.
+const LA_METRO_DISCOUNT_HTML = `<p role="heading" aria-label="Reduced Fare: Seniors/Persons with Disabilities" aria-level="4"><strong>Discount and Free Fares:</strong></p><ul><li><a href="https://www.metro.net/fares/seniors/"><b>Seniors and Persons with Disabilities</b></a>&nbsp;enjoy peak ($.75) and off-peak pricing ($.35). N<span style="font-style: inherit;">ever </span><span style="font-style: inherit; font-weight: inherit;">pay more than $2.50 a day and never more than $5 within seven days.</span></li><li>Students base fare $.75. Never pay more than $2.50 a day and never more than $6 within seven days.</li></ul>
+<p><a href="https://www.metro.net/fares/ez-transit-pass/"><strong>EZ Transit Pass</strong></a><br />Ride local service on 23 transit agencies across the region with one monthly pass.</p>
+<table><tr><td>EZ transit base pass</td><td>$110</td><td>$42</td></tr></table>`;
+
+function laMetroRegular({ base = '$1.75', dayCap = '$5', sevenDayCap = '$18' } = {}): string {
+  return `<p role="heading" aria-label="Regular Fare riders" aria-level="3"><strong>Regular Fare: </strong></p><ul><li role="heading" aria-label="Regular Fare riders" aria-level="3">Base fare ${base}</li><li role="heading" aria-label="Regular Fare riders" aria-level="3">Never pay more than ${dayCap} a day and never more than ${sevenDayCap} within seven days.</li></ul>`;
+}
+
+function laMetroPage(...parts: string[]): string {
+  return `<html><body><h1>Fare Capping on Metro</h1>${parts.join('')}</body></html>`;
+}
+
+const LA_METRO_FARE_HTML = laMetroPage(laMetroRegular(), LA_METRO_DISCOUNT_HTML);
+
+// King County Metro 요금 페이지(https://kingcounty.gov/en/dept/metro/fares-and-payment/prices, 2026-12-11) 발췌.
+function kingCountyBlock(id: string, label: string, item: string, price: string): string {
+  return `<div class="pricing-toggle pricing-block">
+<input aria-hidden="true" id="toggle-${id}" type="checkbox" name="menu" />
+<label aria-hidden="true" for="toggle-${id}" class="pricing-toggle-head pricing-block-title pricing-with-description">${label}</label>
+<div class="pricing-toggle-inner">
+<h3 class="sr-only">${label.replace(/<[^>]+>/g, '')}</h3>
+<p class="pricing-block-description">Description.<br />
+<a href="/en/dept/metro/fares-and-payment" class="link-emphasis">More</a></p>
+</div>
+<p class="pricing-block-item">${item} <span class="pricing-block-price">${price}</span></p>
+</div>
+`;
+}
+
+const KING_COUNTY_ADULT = kingCountyBlock('adult', 'Adult fares <span class="normal">(19 to 64 years)</span>', 'Single ride', '$3.00');
+const KING_COUNTY_REDUCED = [
+  kingCountyBlock('senior', 'Senior fares <span class="normal">(65+ years)</span>', 'Single ride', '$1.00'),
+  kingCountyBlock('lift', 'ORCA LIFT <span class="normal">(Income-qualified)</span>', 'Single ride', '$1.00'),
+  kingCountyBlock('access', 'Access Transportation <span class="normal">(Eligibility required)</span>', 'Single ride', '$1.75'),
+].join('');
+// 실제 페이지에 주석 처리된 채 남아 있는 Vanpool Pass 묶음 — 종전 정규식이 여기서 99 를 읽었다.
+const KING_COUNTY_VANPOOL_COMMENT = `<!--
+${kingCountyBlock('vanpool', 'Vanpool Pass', 'Unlimited rides on Metro', '$99.00/month').replace(
+  'Description.',
+  'A combination monthly pass valid for Metro Vanpool riders that provides unlimited rides on Metro buses and $99 towards your Vanpool fare.',
+)}-->`;
+const KING_COUNTY_PUGETPASS_BLOCK = kingCountyBlock('pugetpass', 'Monthly PugetPass', 'Unlimited rides', '<a href="#pugetpass">See cost</a>');
+
+function kingCountyTable(rows: [string, string][]): string {
+  return `<table class="traditional-table-striped">
+        <thead>
+          <tr>
+            <th>Trip value</th>
+            <th>Pass total cost per month</th>
+          </tr>
+        </thead>
+        <tbody>${rows
+          .map(
+            ([trip, cost]) => `
+          <tr>
+            <td>${trip}</td>
+            <td>${cost}</td>
+          </tr>`,
+          )
+          .join('')}
+        </tbody>
+      </table>`;
+}
+
+const KING_COUNTY_PUGETPASS_ROWS: [string, string][] = [
+  ['$1.00', '$36.00'],
+  ['$1.50<br />', '$54.00'],
+  ['$2.75', '$99.00'],
+  ['$3.00', '$108.00'],
+  ['$3.25', '$117.00'],
+];
+
+function kingCountyPage(...parts: string[]): string {
+  return `<html><body><div id="prices-2025"><h2>Types of fares</h2><p>Effective: September 1, 2025</p>
+<div class="pricing-block-wrapper mt-4 mb-4">
+<!-- pricing info -->
+${parts.join('')}</div></div></body></html>`;
+}
+
+const KING_COUNTY_FARE_HTML = kingCountyPage(
+  KING_COUNTY_ADULT,
+  KING_COUNTY_REDUCED,
+  KING_COUNTY_VANPOOL_COMMENT,
+  KING_COUNTY_PUGETPASS_BLOCK,
+  kingCountyTable(KING_COUNTY_PUGETPASS_ROWS),
+);
+
 describe('parseSfmtaFareHtml', () => {
   it('성인 "M" Pass 와 성인 Clipper 1회 요금을 읽는다', () => {
     expect(parseSfmtaFareHtml(SFMTA_FARE_HTML)).toEqual({ singleRide: 2.85, monthlyPass: 86 });
@@ -192,6 +299,134 @@ describe('parseSfmtaFareHtml', () => {
 
   it('빈 HTML: 빈 객체 반환', () => {
     expect(parseSfmtaFareHtml('')).toEqual({});
+  });
+});
+
+describe('monthlyFromSevenDayCap', () => {
+  it('7일 상한 × 30/7 을 소수 둘째 자리로 반올림한다', () => {
+    expect(monthlyFromSevenDayCap(35)).toBe(150);
+    expect(monthlyFromSevenDayCap(18)).toBe(77.14);
+  });
+});
+
+describe('parseMtaFareHtml', () => {
+  it('탭 결제 1회 요금 3 과 7일 상한 35 × 30/7 = 150 을 읽는다', () => {
+    expect(parseMtaFareHtml(mtaPage())).toEqual({ singleRide: 3, monthlyPass: 150 });
+  });
+
+  it('급행버스 요금·급행 포함 상한(67)·할인 상한(17.50)·Single-Ride 티켓(3.50)을 읽지 않는다', () => {
+    const html = mtaPage().replace(/The fare is[^\n]*\n/, '').replace(/more than \$35 a week/, 'a lot').replace(/cap of \$35/, 'limit');
+    expect(parseMtaFareHtml(html)).toEqual({});
+  });
+
+  it('상한 문구들의 금액이 서로 다르면 monthlyPass 를 정하지 않는다', () => {
+    expect(parseMtaFareHtml(mtaPage({ weekCap: '$36', periodCap: '$35' }))).toEqual({ singleRide: 3 });
+  });
+
+  it('상한 문구가 하나만 남아도 읽는다', () => {
+    const html = mtaPage().replace(/<p>Tap and ride and you'll[^\n]*\n/, '');
+    expect(parseMtaFareHtml(html)).toEqual({ singleRide: 3, monthlyPass: 150 });
+  });
+
+  it('금액이 범위를 벗어나면 읽지 않는다', () => {
+    expect(parseMtaFareHtml(mtaPage({ fare: '$30', weekCap: '$350', periodCap: '$350' }))).toEqual({});
+    expect(parseMtaFareHtml(mtaPage({ weekCap: '$5', periodCap: '$5' }))).toEqual({ singleRide: 3 });
+  });
+
+  it('빈 HTML·차단 페이지: 빈 객체 반환', () => {
+    expect(parseMtaFareHtml('')).toEqual({});
+    expect(parseMtaFareHtml('<HTML><HEAD><TITLE>Access Denied</TITLE></HEAD><BODY><H1>Access Denied</H1></BODY></HTML>')).toEqual({});
+  });
+});
+
+describe('parseLaMetroFareHtml', () => {
+  it('일반 요금 1.75 와 7일 상한 18 × 30/7 = 77.14 를 읽는다', () => {
+    expect(parseLaMetroFareHtml(LA_METRO_FARE_HTML)).toEqual({ singleRide: 1.75, monthlyPass: 77.14 });
+  });
+
+  it('일반 요금 묶음이 없으면 할인 상한(5·6)·EZ Transit Pass(110)를 대신 읽지 않는다', () => {
+    expect(parseLaMetroFareHtml(laMetroPage(LA_METRO_DISCOUNT_HTML))).toEqual({});
+  });
+
+  it('1일 상한을 7일 상한으로 읽지 않는다', () => {
+    const html = laMetroPage(laMetroRegular().replace(' and never more than $18 within seven days', ''), LA_METRO_DISCOUNT_HTML);
+    expect(parseLaMetroFareHtml(html)).toEqual({ singleRide: 1.75 });
+  });
+
+  it('일반 요금 묶음이 서로 다른 금액으로 두 번 나오면 읽지 않는다', () => {
+    const html = laMetroPage(laMetroRegular(), laMetroRegular({ base: '$2.00', sevenDayCap: '$20' }));
+    expect(parseLaMetroFareHtml(html)).toEqual({});
+  });
+
+  it('금액이 범위를 벗어나면 읽지 않는다', () => {
+    expect(parseLaMetroFareHtml(laMetroPage(laMetroRegular({ base: '$175', sevenDayCap: '$180' })))).toEqual({});
+  });
+
+  it('빈 HTML: 빈 객체 반환', () => {
+    expect(parseLaMetroFareHtml('')).toEqual({});
+  });
+});
+
+describe('parseKingCountyFareHtml', () => {
+  it('성인 ORCA 1회 요금 3 과 그 요금 가치의 Monthly PugetPass 108 을 읽는다', () => {
+    expect(parseKingCountyFareHtml(KING_COUNTY_FARE_HTML)).toEqual({ singleRide: 3, monthlyPass: 108 });
+  });
+
+  it('주석 속 Vanpool Pass 99 를 읽지 않는다 (표가 없으면 monthlyPass 미정)', () => {
+    const html = kingCountyPage(KING_COUNTY_ADULT, KING_COUNTY_REDUCED, KING_COUNTY_VANPOOL_COMMENT, KING_COUNTY_PUGETPASS_BLOCK);
+    expect(parseKingCountyFareHtml(html)).toEqual({ singleRide: 3 });
+  });
+
+  it('성인 요금이 바뀌면 그 요금 가치의 행을 읽는다', () => {
+    const html = kingCountyPage(
+      kingCountyBlock('adult', 'Adult fares <span class="normal">(19 to 64 years)</span>', 'Single ride', '$3.25'),
+      KING_COUNTY_REDUCED,
+      kingCountyTable(KING_COUNTY_PUGETPASS_ROWS),
+    );
+    expect(parseKingCountyFareHtml(html)).toEqual({ singleRide: 3.25, monthlyPass: 117 });
+  });
+
+  it('성인 묶음이 없으면 할인·ORCA LIFT·Access 요금을 대신 읽지 않고 monthlyPass 도 정하지 않는다', () => {
+    const html = kingCountyPage(KING_COUNTY_REDUCED, kingCountyTable(KING_COUNTY_PUGETPASS_ROWS));
+    expect(parseKingCountyFareHtml(html)).toEqual({});
+  });
+
+  it('표에 성인 요금 가치의 행이 없으면 다른 행을 읽지 않는다', () => {
+    const rows = KING_COUNTY_PUGETPASS_ROWS.filter(([trip]) => trip !== '$3.00');
+    expect(parseKingCountyFareHtml(kingCountyPage(KING_COUNTY_ADULT, kingCountyTable(rows)))).toEqual({ singleRide: 3 });
+  });
+
+  it('표에 열이 더해져 행의 칸이 2개가 아니면 monthlyPass 를 정하지 않는다', () => {
+    const table = kingCountyTable(KING_COUNTY_PUGETPASS_ROWS).replace(/<\/td>\n\s*<\/tr>/g, '</td><td>$1.00</td></tr>');
+    expect(table).toContain('<td>$108.00</td><td>$1.00</td></tr>');
+    expect(parseKingCountyFareHtml(kingCountyPage(KING_COUNTY_ADULT, table))).toEqual({ singleRide: 3 });
+  });
+
+  it('같은 요금 가치의 행이 서로 다른 금액이면 monthlyPass 를 정하지 않는다', () => {
+    const html = kingCountyPage(
+      KING_COUNTY_ADULT,
+      kingCountyTable(KING_COUNTY_PUGETPASS_ROWS),
+      kingCountyTable([['$3.00', '$112.00']]),
+    );
+    expect(parseKingCountyFareHtml(html)).toEqual({ singleRide: 3 });
+  });
+
+  it('성인 묶음이 서로 다른 금액으로 두 번 나오면 읽지 않는다', () => {
+    const html = kingCountyPage(
+      KING_COUNTY_ADULT,
+      kingCountyBlock('adult2', 'Adult fares', 'Single ride', '$3.25'),
+      kingCountyTable(KING_COUNTY_PUGETPASS_ROWS),
+    );
+    expect(parseKingCountyFareHtml(html)).toEqual({});
+  });
+
+  it('금액이 범위를 벗어나면 읽지 않는다', () => {
+    const html = kingCountyPage(KING_COUNTY_ADULT, kingCountyTable([['$3.00', '$1080.00']]));
+    expect(parseKingCountyFareHtml(html)).toEqual({ singleRide: 3 });
+  });
+
+  it('빈 HTML: 빈 객체 반환', () => {
+    expect(parseKingCountyFareHtml('')).toEqual({});
   });
 });
 
@@ -284,6 +519,12 @@ describe('constants', () => {
     expect(CITY_CONFIGS.sf.staticFares).toEqual({ singleRide: 2.85, monthlyPass: 86, taxiBase: 3.5 });
   });
 
+  it('뉴욕·LA·시애틀 정적 값 (ADR-101)', () => {
+    expect(CITY_CONFIGS.nyc.staticFares).toMatchObject({ singleRide: 3, monthlyPass: 150 });
+    expect(CITY_CONFIGS.la.staticFares).toMatchObject({ singleRide: 1.75, monthlyPass: 77.14 });
+    expect(CITY_CONFIGS.seattle.staticFares).toMatchObject({ singleRide: 3, monthlyPass: 108 });
+  });
+
   it('SOURCE 정의', () => {
     expect(SOURCE.category).toBe('transport');
     expect(SOURCE.name).toContain('MTA');
@@ -321,10 +562,94 @@ describe('refresh (integration)', () => {
       text: async () => VALID_FARE_HTML,
     });
 
-    const result = await refreshUsTransit({ dryRun: true, cities: ['nyc'] });
+    const result = await refreshUsTransit({ dryRun: true, cities: ['boston'] });
 
     expect(result.source).toBe('us_transit');
-    expect(result.changes.length).toBeGreaterThan(0);
+    const newValue = (field: string) => result.changes.find((c: RefreshChange) => c.field === field)?.newValue;
+    expect(newValue('transport.singleRide')).toBe(2.9);
+    expect(newValue('transport.monthlyPass')).toBe(132);
+    expect(result.warnings).toEqual([]);
+  }, 30000);
+
+  it('일반 파서 도시(보스턴): 페이지를 받았는데 값을 못 읽으면 정적 값 + warnings', async () => {
+    fetchSpy.mockResolvedValue({ ok: true, status: 200, text: async () => '<html><body><h1>Fares Overview</h1></body></html>' });
+
+    const result = await refreshUsTransit({ dryRun: true, cities: ['boston'] });
+
+    const newValue = (field: string) => result.changes.find((c: RefreshChange) => c.field === field)?.newValue;
+    expect(newValue('transport.singleRide')).toBe(CITY_CONFIGS.boston.staticFares.singleRide);
+    expect(newValue('transport.monthlyPass')).toBe(CITY_CONFIGS.boston.staticFares.monthlyPass);
+    expect(result.warnings).toHaveLength(1);
+    expect((result.warnings ?? [])[0]?.reason).toContain('MBTA fare parse failed');
+    expect(result.errors).toEqual([]);
+  }, 30000);
+
+  it('뉴욕·LA·시애틀: 실제 페이지 발췌에서 추천 값을 읽고 출처 URL 을 요청한다', async () => {
+    const pages: Record<string, string> = {
+      [CITY_CONFIGS.nyc.fareUrl]: mtaPage(),
+      [CITY_CONFIGS.la.fareUrl]: LA_METRO_FARE_HTML,
+      [CITY_CONFIGS.seattle.fareUrl]: KING_COUNTY_FARE_HTML,
+    };
+    fetchSpy.mockImplementation(async (url: string) => ({ ok: true, status: 200, text: async () => pages[url] ?? '' }));
+    // 정적 값과 다른 기존 값을 두어, 읽은 값이 changes 에 나타나게 한다.
+    for (const cityId of ['nyc', 'la', 'seattle']) {
+      fs.writeFileSync(
+        path.join(testDir, 'cities', `${cityId}.json`),
+        JSON.stringify({ id: cityId, transport: { monthlyPass: 1, singleRide: 1, taxiBase: 1 }, sources: [] }),
+      );
+    }
+
+    const result = await refreshUsTransit({ dryRun: true, cities: ['nyc', 'la', 'seattle'] });
+
+    const newValue = (cityId: string, field: string) =>
+      result.changes.find((c: RefreshChange) => c.cityId === cityId && c.field === field)?.newValue;
+    expect(newValue('nyc', 'transport.singleRide')).toBe(3);
+    expect(newValue('nyc', 'transport.monthlyPass')).toBe(150);
+    expect(newValue('la', 'transport.singleRide')).toBe(1.75);
+    expect(newValue('la', 'transport.monthlyPass')).toBe(77.14);
+    expect(newValue('seattle', 'transport.singleRide')).toBe(3);
+    expect(newValue('seattle', 'transport.monthlyPass')).toBe(108);
+    expect(result.warnings).toEqual([]);
+    expect(CITY_CONFIGS.nyc.fareUrl).toBe('https://www.mta.info/fares-tolls/subway-bus');
+    expect(CITY_CONFIGS.la.fareUrl).toBe('https://www.metro.net/fares/fare-capping/');
+    expect(CITY_CONFIGS.seattle.fareUrl).toBe('https://kingcounty.gov/en/dept/metro/fares-and-payment/prices');
+  }, 30000);
+
+  it('뉴욕·LA·시애틀: 문구가 서로 맞지 않거나 범위를 벗어나면 그 필드는 정적 값 + warnings', async () => {
+    const pages: Record<string, string> = {
+      [CITY_CONFIGS.nyc.fareUrl]: mtaPage({ weekCap: '$36', periodCap: '$35' }),
+      [CITY_CONFIGS.la.fareUrl]: laMetroPage(laMetroRegular({ sevenDayCap: '$180' }), LA_METRO_DISCOUNT_HTML),
+      [CITY_CONFIGS.seattle.fareUrl]: kingCountyPage(KING_COUNTY_REDUCED, KING_COUNTY_VANPOOL_COMMENT),
+    };
+    fetchSpy.mockImplementation(async (url: string) => ({ ok: true, status: 200, text: async () => pages[url] ?? '' }));
+
+    const result = await refreshUsTransit({ dryRun: true, cities: ['nyc', 'la', 'seattle'] });
+
+    const newValue = (cityId: string, field: string) =>
+      result.changes.find((c: RefreshChange) => c.cityId === cityId && c.field === field)?.newValue;
+    for (const cityId of ['nyc', 'la', 'seattle'] as const) {
+      expect(newValue(cityId, 'transport.singleRide')).toBe(CITY_CONFIGS[cityId].staticFares.singleRide);
+      expect(newValue(cityId, 'transport.monthlyPass')).toBe(CITY_CONFIGS[cityId].staticFares.monthlyPass);
+    }
+    expect((result.warnings ?? []).map((w: { cityId?: string; reason: string }) => [w.cityId, w.reason])).toEqual([
+      ['nyc', 'MTA fare parse failed (singleRide=3, monthlyPass=none), using static fallback'],
+      ['la', 'LA Metro fare parse failed (singleRide=1.75, monthlyPass=none), using static fallback'],
+      ['seattle', 'King County Metro fare parse failed (singleRide=none, monthlyPass=none), using static fallback'],
+    ]);
+    expect(result.errors).toEqual([]);
+  }, 30000);
+
+  it('뉴욕: MTA 가 403 으로 막으면 정적 값 + warnings', async () => {
+    fetchSpy.mockResolvedValue({ ok: false, status: 403, text: async () => 'Access Denied' });
+
+    const result = await refreshUsTransit({ dryRun: true, cities: ['nyc'] });
+
+    const newValue = (field: string) => result.changes.find((c: RefreshChange) => c.field === field)?.newValue;
+    expect(newValue('transport.singleRide')).toBe(3);
+    expect(newValue('transport.monthlyPass')).toBe(150);
+    expect((result.warnings ?? [])[0]?.reason).toContain('MTA fare fetch failed, using static fallback');
+    expect((result.warnings ?? [])[0]?.reason).toContain('403');
+    expect(result.errors).toEqual([]);
   }, 30000);
 
   it('샌프란시스코: SFMTA 페이지에서 성인 요금을 읽는다 (할인 정기권 43 아님)', async () => {
@@ -379,6 +704,7 @@ describe('refresh (integration)', () => {
 
     const singleRideChange = result.changes.find((c: RefreshChange) => c.field === 'transport.singleRide');
     expect(singleRideChange?.newValue).toBe(CITY_CONFIGS.nyc.staticFares.singleRide);
+    expect((result.warnings ?? [])[0]?.reason).toContain('MTA fare parse failed');
   }, 30000);
 
   it('5개 도시 모두 갱신', async () => {
