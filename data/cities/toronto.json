@@ -7,7 +7,7 @@
   "country": "CA",
   "currency": "CAD",
   "region": "na",
-  "lastUpdated": "2026-09-16",
+  "lastUpdated": "2026-12-11",
   "rent": {
     "share": 971,
     "studio": 1494,
@@ -18,13 +18,13 @@
     "restaurantMeal": 21,
     "cafe": 5.8,
     "groceries": {
-      "milk1L": 3.2,
-      "eggs12": 4.4,
-      "rice1kg": 3.6,
-      "chicken1kg": 14.5,
-      "bread": 3.4,
-      "onion1kg": 2.6,
-      "apple1kg": 4.3,
+      "milk1L": 3.94,
+      "eggs12": 4.83,
+      "rice1kg": 4.51,
+      "chicken1kg": 12.93,
+      "bread": 2.43,
+      "onion1kg": 3.34,
+      "apple1kg": 4.25,
       "ramen": 1.4
     }
   },
@@ -57,12 +57,6 @@
   },
   "sources": [
     {
-      "category": "food",
-      "name": "Statistics Canada CPI (정적 추정치)",
-      "url": "https://www150.statcan.gc.ca/",
-      "accessedAt": "2026-05-02"
-    },
-    {
       "category": "transport",
       "name": "TTC (Toronto Transit Commission)",
       "url": "https://www.ttc.ca/",
@@ -85,6 +79,12 @@
       "name": "Adapted from Statistics Canada, Table 34-10-0133-01 (CMHC 평균 월세 · share 는 studio×0.65 추정)",
       "url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3410013301",
       "accessedAt": "2026-09-16"
+    },
+    {
+      "category": "food",
+      "name": "Adapted from Statistics Canada, Table 18-10-0245-01 (주 평균 소매가 · 라면·외식·카페는 정적 추정치)",
+      "url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810024501",
+      "accessedAt": "2026-12-11"
     }
   ]
 }
