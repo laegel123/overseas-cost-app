@@ -9,7 +9,7 @@
 ```
 GitHub Actions (cron schedule)
   ├─ refresh-fx        (일 1회)       — 환율
-  ├─ refresh-prices    (주 1회)       — 식재료·외식 CPI
+  ├─ refresh-prices    (주 1회)       — 식재료·외식 물가
   ├─ refresh-rent      (월 1회)       — 임차료 통계
   ├─ refresh-transit   (분기 1회)     — 교통공사 fare
   ├─ refresh-tuition   (분기 1회)     — 대학 학비
@@ -55,7 +55,7 @@ scripts/refresh/
   ├── kr_seoul_metro.mjs  # 서울교통공사 fare
   │
   ├── ca_cmhc.mjs         # 캐나다 임차료
-  ├── ca_statcan.mjs      # 캐나다 CPI (식재료·외식)
+  ├── ca_statcan.mjs      # 캐나다 식재료 (StatCan 주별 평균 소매가) + 라면·외식·카페 정적 추정치
   ├── ca_translink.mjs    # TransLink fare
   ├── ca_ttc.mjs          # TTC fare
   ├── ca_stm.mjs          # STM fare
@@ -186,7 +186,7 @@ export function classifyChange(
 name: Refresh Prices (food + dining)
 on:
   schedule:
-    - cron: '0 18 * * 1'  # 매주 월요일 18:00 KST (= 09:00 UTC)
+    - cron: '30 14 * * 1'  # 매주 월요일 14:30 UTC (= 23:30 KST, 09:30 EST / 10:30 EDT)
   workflow_dispatch:
 permissions:
   contents: write
@@ -226,6 +226,12 @@ jobs:
       - run: git push
         if: ${{ env.HAS_OUTLIERS != 'true' }}
 ```
+
+**실행 시각 — StatCan WDS 점검 시간대 회피 (ADR-098).** `ca_statcan` 은 StatCan WDS 에서 표 18-10-0245 의 평균 소매가를 받는다. WDS 는 미 동부 기준 00:00~08:30 (= 05:00~13:30 UTC, 서머타임 04:00~12:30 UTC) 에 데이터를 주지 않을 수 있다 (§4.2). 정기 실행은 이 구간이 끝난 직후인 월요일 14:30 UTC 로 두고, `refresh-rent` (매월 1일 14:00 UTC) 와 30분 떨어뜨렸다.
+
+- **GitHub 가 정기 실행을 늦게 시작한다.** 2026-10~12 의 `refresh-prices` 정기 실행은 예정보다 7~13.6시간 늦었고, `refresh-fx`·`refresh-rent` 는 19~23시간 늦은 날도 있었다. 14:30 UTC 는 13.5시간(서머타임) ~ 14.5시간 지연까지 구간 밖이다. 그보다 늦으면 `ca_statcan` 조회가 실패할 수 있다 — 그때는 기존 값을 유지하고 warnings 만 남으며(실행은 초록), 다음 주 실행이 다시 받는다.
+- **수동 실행 (`workflow_dispatch`) 도 점검 구간을 피한다.** 한국 시간 **14:00~22:30**, 미국 서머타임 기간에는 **13:00~21:30**.
+- `kr_kca`·`kr_kosis`·`us_bls` 는 시각 제약이 확인된 바 없다.
 
 ### 4.2 `refresh-rent.yml` — 월 1회
 
@@ -504,6 +510,7 @@ PR 자동 생성: `peter-evans/create-pull-request@v6` 액션 사용. 라벨 자
 | 영역                   | 한계                                                   | 대응                                                                                     |
 | ---------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
 | **호치민 (베트남)**    | GSO 데이터 입자도 거침 (도시별 분리 약함, 영문 미지원) | 기본값 + 분기 1회 운영자 수동 검증 PR                                                    |
+| **캐나다 식재료**      | StatCan 평균가는 도시가 아니라 주(province) 평균, 점검 시간대에는 조회가 실패할 수 있음 | 못 받은 품목은 기존 값 유지 + warnings (ADR-098). 라면·외식·카페는 `ca_statcan.mjs` 정적 추정치 |
 | **런던 식재료**        | ONS 평균가는 영국 전체 값, 품목은 매년 3월 개편        | 품목·용량이 바뀌면 기존 값 유지 + warnings → `ONS_GROCERY_ITEMS` 수정 (ADR-094)          |
 | **런던 쌀·라면·외식**  | 외부 조회 없음 — 물가 변동을 따라가지 않음             | `uk_ons.mjs` 정적 추정치 (ADR-093, ADR-094)                                              |
 | **두바이 학비**        | DSC·FCSC 학비 데이터 부재                              | universities.mjs 가 AUD/Wollongong Dubai 공식 페이지 fetch                               |
@@ -581,5 +588,6 @@ PR #20 round 11 review 에서 확인된 후속 phase 항목. 각 항목은 별�
 | 2026-09-29 | 워크플로우 게이트 — 6개 `refresh-*.yml` 의 fetcher step 에 `id` + `continue-on-error: true`, 마지막 step `Fail if any fetcher failed` (`if: always()`, outcome 집계) 추가. 한 fetcher 실패가 나머지 갱신을 막지 않고 실패는 빨간불로 노출 (§4.5d·§7.1, ADR-079) |
 | 2026-11-27 | refresh-rent — `us_hud` 가 `US_HUD_API_KEY` 를 `Authorization: Bearer` 로 전송, 키 없으면 skip + warning (§4.5c·§5). cron `0 9 1 * *` → `0 14 1 * *` (StatCan WDS 점검 시간대 회피), 수동 실행 시간 안내 (§4.2, ADR-085) |
 | 2026-12-08 | 자동 PR 충돌 방지 — 6개 `refresh-*.yml` 의 PR 분기에 `Keep generatedAt for PR` step (`build_data.mjs --keep-generated-at`) 추가. 자동 PR 이 `generatedAt`·`fxBaseDate` 줄을 바꾸지 않아 main 의 다른 갱신 커밋과 충돌하지 않음 (§6, ADR-095) |
+| 2026-12-11 | 캐나다 식재료 — `ca_statcan` 이 StatCan 표 18-10-0245 의 주별 평균 소매가 7개 품목을 받는다 (실시간 CPI 경로 삭제). refresh-prices cron `0 9 * * 1` → `30 14 * * 1` (StatCan WDS 점검 시간대 회피), 정기 실행 지연 실측과 수동 실행 시간 안내 (§4.1·§8, ADR-098) |
 
 새 source 추가·schedule 변경·정책 변경 시 본 표 + ADR 갱신.

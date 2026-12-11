@@ -390,8 +390,9 @@ describe('Integration: Schedule Validation', () => {
 
   // GitHub Actions cron 은 UTC 기준. KST 운영 시각 → UTC 변환:
   //  - 09:00 KST = 00:00 UTC (refresh-fx 만)
-  //  - 18:00 KST = 09:00 UTC (refresh-prices/transit/tuition/visa)
-  //  - 23:00 KST = 14:00 UTC (refresh-rent 만 — StatCan WDS 점검 시간대 회피, ADR-085)
+  //  - 18:00 KST = 09:00 UTC (refresh-transit/tuition/visa)
+  //  - 23:00 KST = 14:00 UTC (refresh-rent — StatCan WDS 점검 시간대 회피, ADR-085)
+  //  - 23:30 KST = 14:30 UTC (refresh-prices — 같은 이유, ADR-098)
   // 과거 round 0~20 까지 5개 워크플로우 cron 이 '0 18 ...' 로 적혀 있어 실제로는 UTC 18:00 = 익일
   // 03:00 KST 새벽 실행.  에서 발견 후 '0 9 ...' 로 정정.
 
@@ -400,9 +401,10 @@ describe('Integration: Schedule Validation', () => {
     expect(content).toContain("cron: '0 0 * * *'");
   });
 
-  it('refresh-prices: 매주 월요일 09:00 UTC (= 18:00 KST)', () => {
+  // ca_statcan 도 StatCan WDS 를 부른다 (ADR-098). 14:30 UTC 는 연중 점검 구간 밖이고 refresh-rent 와 30분 떨어져 있다.
+  it('refresh-prices: 매주 월요일 14:30 UTC (= 23:30 KST). StatCan WDS 점검 시간대 밖', () => {
     const content = fs.readFileSync(path.join(WORKFLOW_DIR, 'refresh-prices.yml'), 'utf-8');
-    expect(content).toContain("cron: '0 9 * * 1'");
+    expect(content).toContain("cron: '30 14 * * 1'");
   });
 
   // ca_cmhc 가 부르는 StatCan WDS 는 미 동부 00:00~08:30 (= 05:00~13:30 UTC, 서머타임 04:00~12:30 UTC)

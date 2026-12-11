@@ -2,7 +2,7 @@
 
 # ADR-082: `ca_statcan` 실시간 CPI 임시 비활성 (ADR-032 예외)
 
-**상태:** 채택 (2026-11-09)
+**상태:** Superseded by [ADR-098](098-ca-statcan-average-retail-prices.md) (2026-12-11) — 실시간 CPI 경로를 지우고 StatCan 품목 평균가로 바꿨다. 채택 2026-11-09
 
 **맥락:**
 

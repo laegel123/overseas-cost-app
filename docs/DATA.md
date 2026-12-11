@@ -88,7 +88,7 @@ export type CityCostData = {
 | ------ | ----------------------------------------- | --------------------------- |
 | 한국   | 통계청 KOSIS                              | 식료품 평균 가격, 임차 시세 |
 | 한국   | 부동산플랫폼 (직방·다방 공개 통계)        | 원룸·셰어 시세              |
-| 캐나다 | Statistics Canada                         | CPI, 물가                   |
+| 캐나다 | StatCan 표 18-10-0245-01 (평균 소매가)    | 식재료 7개 품목 (주 평균)   |
 | 캐나다 | StatCan 표 34-10-0133-01 (CMHC 월세)      | 임차료 (Apartment 6+ 평균)  |
 | 미국   | US BLS CPI                                | 물가                        |
 | 미국   | Zillow                                    | 월세                        |
@@ -348,7 +348,7 @@ v1.0 은 항목별 신고 없음(ADR-010). v1.1:
 | ------------------------------------------------------------------------ | ---------------------------- | -------------------------------------------------- |
 | KOSIS · 공공데이터포털 (MOLIT·KCA)                                       | 허용                         | 출처 표시                                          |
 | open.er-api.com (환율 1차)                                               | 허용. 캐시 허용, 재배포 금지 | `Rates By Exchange Rate API` 링크 **필수**         |
-| StatCan Open Licence (CMHC 월세 = 표 34-10-0133-01)                      | 허용                         | `Adapted from Statistics Canada, <product>`        |
+| StatCan Open Licence (CMHC 월세 = 표 34-10-0133-01, 식재료 = 표 18-10-0245-01) | 허용                         | `Adapted from Statistics Canada, <product>`        |
 | CMHC 자체 포털                                                           | **상업 파생물 금지**         | — (사용하지 않는다. StatCan WDS 로 수신)           |
 | TfL                                                                      | 허용                         | Unified API 데이터 사용 시 `Powered by TfL Open Data` (우리는 미사용 — ADR-076) |
 | e-Stat, ONS(OGL v3), Eurostat, Destatis, INSEE, CBS·ABS, SingStat        | 허용                         | 출처 표시                                          |

@@ -3342,21 +3342,27 @@ afterEach(() => {
 - [x] 폐기 벡터 접두사 `v1114266` (ARCHIVED 노동생산성 표) 이 `CITY_CONFIGS` 에 부재 — 회귀 차단
 - [x] 벡터 9개 전부 고유 — 도시·unit 간 중복 매핑 없음
 
-#### `ca_statcan.mjs` (StatCan WDS API)
+#### `ca_statcan.mjs` (StatCan WDS API — 표 18-10-0245 월별 평균 소매가, ADR-098)
 
-- [x] 기본 호출은 StatCan API 미호출 — `allowLiveCpi` 없으면 정적값 (ADR-082)
-- [x] 출처명에 내부 참조(`ADR-`) 없음 + 구 이름 `legacyNames` 등록
-- [x] CPI Vector ID 별 fetch
-- [x] Vancouver/Toronto/Montreal CMA 데이터
-- [x] 식재료 8개 매핑 (Vector ID 매핑 표 상수 정의)
-- [x] 외식 CPI 매핑 + 정적 fallback
-- [x] `isCpiBasePeriodSuspect` — CPI ≥ 145 시 base period mismatch 감지 (ADR-059 §5)
-- [x] `CPI_SANITY_MAX = 145` 상수 — 2020=100 기준 정상 상한 + 마진
-- [x] `parseSeriesInfoResponse` — getSeriesInfoFromVector 응답 shape 회귀 차단
-- [x] `ALLOWED_REFERENCE_PERIODS = {2002=100, 2020=100}` — 외 값이면 정적 fallback (ADR-059 §5 해소)
-- [x] API 실패 + STATIC 있는 도시: warnings 에 기록 + 정적 fallback, errors 는 비어 있음 (ADR-079)
-- [x] API 실패 + STATIC 있는 도시: 갱신 0 이어도 `isTotalFailure` false — 2026-09-21 Refresh Prices exit 1 회귀 차단 (ADR-079)
-- [x] referencePeriod 조회 실패·base period 불일치·CPI ≥ 145 의심: warnings (`console.warn('::warning::…')` 이중 출력 없음 — `_run.mjs` 가 출력) (ADR-079)
+- [x] `toAppPrice`: 환산 없는 품목은 그대로, 쌀 2kg ÷ 2, 식빵 675g × 500/675, 양파 1.36kg ÷ 1.36 — 소수 둘째 자리
+- [x] `toAppPrice`: 정확히 반에 걸리는 값은 올린다 (8.89 → 4.45, 9.01 → 4.51, 10.67 → 5.34). 부동소수로 바로 계산하면 내려가는 9.29 ÷ 2 도 4.65
+- [x] `parseAveragePrices`: 2026-10 실제 값 → 세 도시 21개 기대값 (fixture 는 실제 응답 형식, vector ID 오름차순)
+- [x] `parseAveragePrices`: 응답 순서·data point 순서와 무관 — vector ID 로 맞추고 `refPer` 가 가장 늦은 달을 쓴다
+- [x] `parseAveragePrices`: 최신 달 값이 비어 있으면 직전 유효한 달 값 + problems 에 연월 기록 (ADR-097 방식)
+- [x] `parseAveragePrices`: 유효한 값이 없는 시리즈 / 응답에 없는 vector / `status` 가 SUCCESS 가 아닌 항목 / 범위 밖 값 → 그 필드만 빠지고 problems
+- [x] `parseAveragePrices`: 배열이 아닌 응답 → throw
+- [x] `AVERAGE_PRICE_VECTORS`: 도시마다 7개 품목, 21개 고유, `getSeriesInfoFromVector` 확인값과 정확 일치
+- [x] `CITY_CONFIGS`: 밴쿠버 = British Columbia, 토론토 = Ontario, 몬트리올 = Quebec
+- [x] `SOURCE`: 표 이름·주 평균·정적 추정치 항목 표기, 내부 참조(`ADR-`) 없음, 구 이름 3개 `legacyNames` 등록
+- [x] refresh: POST 1회로 대상 도시 vector 21개 요청 (`latestN: 3`)
+- [x] refresh: 7개 품목은 StatCan 값, 라면·외식·카페는 정적 추정치 (changes 에 없음), 식품 출처는 표 이름 하나만 남음
+- [x] refresh: 같은 응답으로 재실행 → no-op / 도시 파일 없음 → seed 에서 생성 / `dryRun` → 파일 미갱신
+- [x] refresh: `useStatic` → StatCan 미호출, 기존 값 유지
+- [x] refresh: 조회 실패 (네트워크·HTTP 409) → 기존 값 유지 + warnings 1건, errors 는 비어 있고 `isTotalFailure` false — 2026-09-21 Refresh Prices exit 1 회귀 차단 (ADR-079)
+- [x] refresh: 조회 실패 + 도시 파일 없음 → 정적 추정치로 생성, 출처는 `SOURCE_STATIC`
+- [x] refresh: 한 품목만 못 받음 → 그 품목은 기존 값 유지, 나머지 갱신 + warnings 1건
+- [x] refresh: 값 변동 0 + 구 출처명 잔존 → 이름만 이전 후 재실행은 no-op (ADR-070)
+- [x] refresh: 모르는 도시 → errors
 
 #### `ca_translink.mjs`, `ca_ttc.mjs`, `ca_stm.mjs`
 
@@ -3897,7 +3903,7 @@ DATA_SOURCES.md 부록 A 의 코드화. registry 가 사실상 단일 출처.
 
 ### 9-A.16 시간·환경 의존 테스트
 
-- [x] prices·transit·tuition·visa 4개 워크플로우 cron hour = 9 (UTC 09:00 = KST 18:00), refresh-rent 는 14 (UTC 14:00 = KST 23:00 — StatCan WDS 점검 시간대 회피, ADR-085). round 21 회귀 차단 — `cron hour 가 18 이 되어선 안 됨` 단언 (`integration.test.ts`).
+- [x] transit·tuition·visa 3개 워크플로우 cron hour = 9 (UTC 09:00 = KST 18:00), refresh-rent 는 `0 14` (UTC 14:00 = KST 23:00 — StatCan WDS 점검 시간대 회피, ADR-085), refresh-prices 는 `30 14` (UTC 14:30 = KST 23:30 — 같은 이유, ADR-098). round 21 회귀 차단 — `cron hour 가 18 이 되어선 안 됨` 단언 (`integration.test.ts`).
 - [x] 6개 refresh 워크플로우 `jobs.refresh.timeout-minutes` 가 합리적 범위(5~60) 안에 설정. GitHub Actions 기본값 360분 hang 회귀 차단 — round 24 (`integration.test.ts`).
 - [ ] 워크플로우 실행 시각 (UTC 09:00 = KST 18:00) 가정 → fetch URL 의 날짜 파라미터 정확 (수동 검증)
 - [ ] 시즌성 — 학비는 1월·8월 갱신 시 새 학년 데이터 (이전 학년 무시) (v1.x HTML 파싱 도입 후)
