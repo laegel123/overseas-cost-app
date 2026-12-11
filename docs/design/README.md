@@ -182,6 +182,8 @@ type ItemComparison = {
 --orange-soft:   #FFE9DC  /* hot icon container bg */
 --orange-tint:   #FFF4ED  /* primary persona card bg */
 --yellow:        #FFC107  /* favorite star fill (ADR-083) */
+--teal:          #0B7566  /* 기준 도시보다 쌈 (ADR-102) */
+--teal-light:    #3CC4AE  /* 같은 뜻, navy 카드 위 (ADR-102) */
 --navy:          #11263C  /* text primary, bottom-tab inactive bg, hero */
 --navy-2:        #1d3a55  /* gradient end (settings persona card) */
 --gray:          #52616B  /* secondary text, ghost button */

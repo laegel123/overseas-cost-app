@@ -13,6 +13,8 @@ export const colors = {
   orangeSoft: '#FFE9DC',
   orangeTint: '#FFF4ED',
   yellow: '#FFC107',
+  teal: '#0B7566',
+  tealLight: '#3CC4AE',
   navy: '#11263C',
   navy2: '#1d3a55',
   gray: '#52616B',

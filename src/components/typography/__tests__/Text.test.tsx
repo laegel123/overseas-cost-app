@@ -25,7 +25,7 @@ type Variant = 'display' | 'h1' | 'h2' | 'h3' | 'body' | 'small' | 'tiny' | 'mon
 
 type VariantSpec = {
   name: Variant;
-  Component: React.ComponentType<{ children: React.ReactNode; color?: 'orange' | 'white' | 'gray' | 'gray-2' | 'navy'; numberOfLines?: number; testID?: string; accessibilityRole?: 'header' | 'text' }>;
+  Component: React.ComponentType<{ children: React.ReactNode; color?: 'orange' | 'white' | 'gray' | 'gray-2' | 'navy' | 'teal' | 'teal-light'; numberOfLines?: number; testID?: string; accessibilityRole?: 'header' | 'text' }>;
   fontClass: string;
   sizeClass: string;
   defaultColorClass: string;
@@ -109,7 +109,7 @@ describe('Text 8 variant', () => {
     });
 
     it('color="white" — 4 색상 토큰 모두 적용 가능', () => {
-      const colors = ['navy', 'gray', 'gray-2', 'white', 'orange'] as const;
+      const colors = ['navy', 'gray', 'gray-2', 'white', 'orange', 'teal', 'teal-light'] as const;
       colors.forEach((c) => {
         const { unmount } = render(
           <Body color={c} testID={`color-${c}`}>
@@ -136,6 +136,19 @@ describe('Text 8 variant', () => {
 
   // ─── numberOfLines / style passthrough ───────────────────────────────────
   describe('passthrough props', () => {
+    it('adjustsFontSizeToFit 전달 (ADR-102), 미지정이면 prop 없음', () => {
+      render(
+        <>
+          <Body numberOfLines={1} adjustsFontSizeToFit testID="t-fit">
+            x
+          </Body>
+          <Body testID="t-nofit">x</Body>
+        </>,
+      );
+      expect(screen.getByTestId('t-fit').props.adjustsFontSizeToFit).toBe(true);
+      expect(screen.getByTestId('t-nofit').props.adjustsFontSizeToFit).toBeUndefined();
+    });
+
     it('numberOfLines={1} 적용 (RN Text 가 ellipsis 처리)', () => {
       render(
         <Body numberOfLines={1} testID="t-1">

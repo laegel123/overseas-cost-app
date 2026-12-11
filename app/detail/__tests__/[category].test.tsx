@@ -156,40 +156,144 @@ describe('DetailScreen', () => {
     });
   });
 
-  describe('food 카테고리', () => {
-    it('외식 + 식재료 두 섹션 mount', async () => {
-      setupMocks({ category: 'food' });
+  describe('food 카테고리 (ADR-102 — 차이순 한 목록)', () => {
+    // fixture (CAD 980): 식당 10,400 → 21,560 (2.1배) · 계란 2,600 → 7,350 (2.8배) ·
+    // 라면 900 → 2,352 (2.6배) · 쌀 +50% · 닭고기 +43% · 식빵 +26% · 양파 +18% ·
+    // 우유 +4% (비슷) · 카페 −0% (비슷) · 사과 8,000 → 5,880 (−27%)
+    async function renderFood(overrides?: Parameters<typeof setupMocks>[0]) {
+      setupMocks({ category: 'food', ...overrides });
       render(<DetailScreen />);
       await flush();
-      expect(screen.getByTestId('detail-section-외식')).toBeTruthy();
-      expect(screen.getByTestId('detail-section-식재료')).toBeTruthy();
+    }
+
+    it('외식·식재료 묶음 없이 한 목록에 10 항목', async () => {
+      await renderFood();
+      expect(screen.queryByTestId('detail-section-외식')).toBeNull();
+      expect(screen.queryByTestId('detail-section-식재료')).toBeNull();
+      const list = screen.getByTestId('detail-food-list');
+      expect(within(list).getAllByTestId(/^detail-row-[A-Za-z0-9]+$/)).toHaveLength(10);
+      expect(within(list).getByText('차이가 큰 순서'.toUpperCase())).toBeTruthy();
+      expect(within(list).getByText('10 항목')).toBeTruthy();
     });
 
-    it('외식 섹션은 2 항목 (식당 한 끼 + 카페)', async () => {
-      setupMocks({ category: 'food' });
-      render(<DetailScreen />);
-      await flush();
-      expect(screen.getByTestId('detail-row-restaurantMeal')).toBeTruthy();
-      expect(screen.getByTestId('detail-row-cafe')).toBeTruthy();
+    it('차이가 큰 순서 (비싼 것부터) 로 정렬', async () => {
+      await renderFood();
+      const ids = within(screen.getByTestId('detail-food-list'))
+        .getAllByTestId(/^detail-row-[A-Za-z0-9]+$/)
+        .map((node) => node.props.testID);
+      expect(ids).toEqual([
+        'detail-row-eggs12',
+        'detail-row-ramen',
+        'detail-row-restaurantMeal',
+        'detail-row-rice1kg',
+        'detail-row-chicken1kg',
+        'detail-row-bread',
+        'detail-row-onion1kg',
+        'detail-row-milk1L',
+        'detail-row-cafe',
+        'detail-row-apple1kg',
+      ]);
     });
 
-    it('식재료 섹션 — 공통 항목 모두 렌더', async () => {
-      setupMocks({ category: 'food' });
-      render(<DetailScreen />);
-      await flush();
-      expect(screen.getByTestId('detail-row-milk1L')).toBeTruthy();
-      expect(screen.getByTestId('detail-row-rice1kg')).toBeTruthy();
-      expect(screen.getByTestId('detail-row-chicken1kg')).toBeTruthy();
-    });
-
-    it('서울 값이 있는 행은 숫자 배수 표기 (신규 아님)', async () => {
-      setupMocks({ category: 'food' });
-      render(<DetailScreen />);
-      await flush();
-      // 서울 10,400원 vs 밴쿠버 22 CAD × 980 = 21,560원 → ↑2.1×
+    it('행 — "서울 10,400원" + 도시 가격 원 단위 (만원 표기 없음) + 2배 이상은 "N.N배"', async () => {
+      await renderFood();
       const row = screen.getByTestId('detail-row-restaurantMeal');
-      expect(within(row).getByText('↑2.1×')).toBeTruthy();
-      expect(within(row).queryByText('신규')).toBeNull();
+      expect(within(row).getByText('서울 10,400원')).toBeTruthy();
+      expect(within(row).getByText('21,560원')).toBeTruthy();
+      expect(within(row).getByText('2.1배')).toBeTruthy();
+      expect(within(screen.getByTestId('detail-screen')).queryByText(/만원/)).toBeNull();
+    });
+
+    it('차이 표기 — 퍼센트 / 비슷(±5% 안) / 싼 항목', async () => {
+      await renderFood();
+      expect(screen.getByTestId('detail-row-rice1kg-diff').props.children).toBe('+50%');
+      expect(screen.getByTestId('detail-row-milk1L-diff').props.children).toBe('비슷');
+      expect(screen.getByTestId('detail-row-cafe-diff').props.children).toBe('비슷');
+      expect(screen.getByTestId('detail-row-apple1kg-diff').props.children).toBe('−27%');
+    });
+
+    it('막대 — 가장 큰 차이가 끝에 닿고 (100%), 싼 항목은 청록·비싼 항목은 주황', async () => {
+      await renderFood();
+      const top = screen.getByTestId('detail-row-eggs12-bar');
+      expect(top.props.style).toMatchObject({ width: '100%' });
+      expect(top.props.className).toContain('bg-orange');
+      // 사과 −26.5% ÷ 최대 182.7% = 14.5%
+      const apple = screen.getByTestId('detail-row-apple1kg-bar');
+      expect(apple.props.className).toContain('bg-teal');
+      expect(parseFloat(apple.props.style.width)).toBeCloseTo(14.5, 1);
+      expect(screen.getByTestId('detail-row-cafe-bar').props.className).toContain('bg-gray-2');
+    });
+
+    it('축 안내 — "← 서울보다 쌈" / "비쌈 →"', async () => {
+      await renderFood();
+      const axis = screen.getByTestId('detail-food-axis');
+      expect(within(axis).getByText('← 서울보다 쌈')).toBeTruthy();
+      expect(within(axis).getByText('비쌈 →')).toBeTruthy();
+    });
+
+    it('이모지 타일 없음 + 행은 Pressable 아님', async () => {
+      await renderFood();
+      expect(screen.queryByTestId('detail-row-restaurantMeal-emoji-box')).toBeNull();
+      expect(
+        screen.getByTestId('detail-row-restaurantMeal').props.accessibilityRole,
+      ).toBeUndefined();
+    });
+
+    it('요약 카드 — 문구 · 평균 · 개수 칩 · 가장 비싼/싼 항목, 단가 합계 없음', async () => {
+      await renderFood();
+      const hero = screen.getByTestId('detail-hero');
+      expect(within(hero).getByText('밴쿠버 식비는 서울보다')).toBeTruthy();
+      // 평균 = (107.3 + 182.7 + 161.3 + 49.7 + 42.9 + 26 + 17.6 + 4.1 − 0.3 − 26.5) ÷ 10
+      expect(within(screen.getByTestId('detail-hero-average')).getByText('+56%')).toBeTruthy();
+      expect(within(hero).getByText('비쌈 7')).toBeTruthy();
+      expect(within(hero).getByText('비슷 2')).toBeTruthy();
+      expect(within(hero).getByText('쌈 1')).toBeTruthy();
+      expect(within(hero).getByText('계란 12개 2.8배')).toBeTruthy();
+      expect(within(hero).getByText('사과 1kg −27%')).toBeTruthy();
+      expect(within(hero).queryByText('항목 단가 합')).toBeNull();
+      expect(screen.queryByTestId('detail-hero-footer')).toBeNull();
+    });
+
+    it('제목 아래 부제(환율) 없음 — 환율은 띠로: "1 CAD = 980원" + "4월 30일 기준"', async () => {
+      await renderFood();
+      const topbar = screen.getByTestId('detail-topbar');
+      expect(within(topbar).getByText('식비 · 밴쿠버')).toBeTruthy();
+      expect(within(topbar).queryByText(/CAD/)).toBeNull();
+
+      const rate = screen.getByTestId('detail-rate');
+      expect(within(rate).getByText('환율')).toBeTruthy();
+      expect(collectTexts(screen.toJSON()).join('')).toContain('1 CAD = 980원');
+      // 원화 금액만 굵게
+      expect(within(rate).getByText('980원').props.className).toContain('font-manrope-bold');
+      expect(screen.getByTestId('detail-rate-date').props.children).toBe('4월 30일 기준');
+    });
+
+    it('환율 띠 — 1원 미만 통화는 단위를 키운다: "1,000 VND = 53원" (ADR-102)', async () => {
+      // 동 단위 가격 — CAD fixture 값을 그대로 쓰면 원화 환산이 0원이 된다.
+      const toDong = (cad: number) => cad * 20_000;
+      const { food } = vancouverValid;
+      await renderFood({
+        city: {
+          ...vancouverValid,
+          currency: 'VND',
+          food: {
+            restaurantMeal: toDong(food.restaurantMeal),
+            cafe: toDong(food.cafe),
+            groceries: Object.fromEntries(
+              Object.entries(food.groceries).map(([key, value]) => [key, toDong(value as number)]),
+            ) as typeof food.groceries,
+          },
+        },
+        fx: { ...defaultFx, VND: 0.053 } as typeof defaultFx,
+      });
+      expect(collectTexts(screen.toJSON()).join('')).toContain('1,000 VND = 53원');
+      expect(within(screen.getByTestId('detail-rate')).getByText('53원')).toBeTruthy();
+    });
+
+    it('lastSync 없음 → 날짜 자리에 "?"', async () => {
+      await renderFood({ lastSync: null });
+      expect(screen.getByTestId('detail-rate-date').props.children).toBe('기준일 ?');
+      expect(screen.getByTestId('detail-sources-date').props.children).toBe('갱신일 ?');
     });
   });
 
@@ -315,25 +419,6 @@ describe('DetailScreen', () => {
       await flush();
       const foodRow = screen.getByTestId('detail-row-restaurantMeal');
       expect(foodRow.props.accessibilityRole).toBeUndefined();
-    });
-  });
-
-  describe('합계 모드 (rent 외)', () => {
-    it('food — hero footer "항목 단가 합" (기존 합계 모드 유지)', async () => {
-      setupMocks({ category: 'food' });
-      render(<DetailScreen />);
-      await flush();
-
-      const footer = screen.getByTestId('detail-hero-footer');
-      expect(within(footer).getByText('항목 단가 합')).toBeTruthy();
-    });
-
-    it('food — selected 강조 미적용 + Pressable 아님 (selectable 아님)', async () => {
-      setupMocks({ category: 'food' });
-      render(<DetailScreen />);
-      await flush();
-      expect(screen.getByTestId('detail-row-restaurantMeal').props.className).not.toContain('bg-orange');
-      expect(screen.getByTestId('detail-row-milk1L').props.className).not.toContain('bg-orange');
     });
   });
 
@@ -542,18 +627,90 @@ describe('DetailScreen', () => {
       expect(screen.getByText(/식비.*밴쿠버/)).toBeTruthy();
     });
 
-    it('출처 푸터: 헤더(N개 + 갱신 MM-DD) + 카테고리 출처 모두 노출', async () => {
+    it('food 출처 띠 (ADR-102): "출처" 태그 + 기관 한글 이름(굵게)·영문(옅게) 한 줄 + "M월 D일 갱신", 화살표 없음', async () => {
       setupMocks({ category: 'food' });
       render(<DetailScreen />);
       await flush();
 
-      const footer = screen.getByTestId('detail-sources');
-      expect(footer).toBeTruthy();
-      // food 카테고리 → vancouver fixture 의 'Statistics Canada CPI' 1개
+      const band = screen.getByTestId('detail-sources');
+      expect(within(band).getByText('출처')).toBeTruthy();
+      // food 카테고리 → vancouver fixture 의 'Statistics Canada CPI' (statcan.gc.ca) 1개
+      const source = screen.getByTestId('detail-source-0');
+      expect(collectTexts(screen.toJSON()).join('')).toContain('캐나다 통계청 Statistics Canada');
+      expect(source.props.className).toContain('font-manrope-bold');
+      expect(source.props.numberOfLines).toBe(1);
+      expect(within(source).getByText(' Statistics Canada').props.className).toContain(
+        'text-gray-2',
+      );
+      // 데이터의 출처 문자열(표 번호·추정치 안내 포함)은 띠에 내지 않는다.
+      expect(within(band).queryByText(/CPI/)).toBeNull();
+      expect(screen.getByTestId('detail-sources-date').props.children).toBe('4월 30일 갱신');
+      // 출처를 눌러 여는 동작이 없으므로 › 도 없다.
+      expect(within(band).queryByText(/›/)).toBeNull();
+      expect(within(band).queryByText(/출처 \d+개/)).toBeNull();
+    });
+
+    it('food 출처 띠 — 긴 출처 문자열도 기관 이름만, 표에 없는 기관은 줄인 이름만', async () => {
+      setupMocks({
+        category: 'food',
+        city: {
+          ...vancouverValid,
+          sources: [
+            {
+              category: 'food',
+              name: 'Adapted from Statistics Canada, Table 18-10-0245-01 (주 평균 소매가 · 라면·외식·카페는 정적 추정치)',
+              url: 'https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810024501',
+              accessedAt: '2026-12-11',
+            },
+            {
+              category: 'food',
+              name: 'Unknown Bureau CPI + static estimates',
+              url: 'https://example.org/',
+              accessedAt: '2026-12-11',
+            },
+          ],
+        },
+      });
+      render(<DetailScreen />);
+      await flush();
+
+      const texts = collectTexts(screen.toJSON()).join('|');
+      expect(texts).toContain('캐나다 통계청');
+      expect(texts).toContain('Unknown Bureau CPI');
+      expect(texts).not.toContain('Table 18-10-0245-01');
+      expect(texts).not.toContain('Adapted from');
+      expect(texts).not.toContain('추정치');
+      expect(texts).not.toContain('static estimates');
+    });
+
+    it('food 출처 0건 → 띠 안에 "출처 정보가 없어요"', async () => {
+      setupMocks({ category: 'food', city: { ...vancouverValid, sources: [] } });
+      render(<DetailScreen />);
+      await flush();
+      expect(
+        within(screen.getByTestId('detail-sources')).getByText('출처 정보가 없어요'),
+      ).toBeTruthy();
+    });
+
+    it('food 외 카테고리 출처 푸터는 종전 그대로: 헤더(N개 + 갱신 MM-DD) + 출처 목록', async () => {
+      setupMocks({ category: 'transport' });
+      render(<DetailScreen />);
+      await flush();
+
+      expect(screen.getByTestId('detail-sources')).toBeTruthy();
       expect(screen.getByText('출처 1개')).toBeTruthy();
-      expect(screen.getByText(/^갱신/)).toBeTruthy();
+      expect(screen.getByText('갱신 04-30')).toBeTruthy();
       expect(screen.getByTestId('detail-source-0')).toBeTruthy();
-      expect(screen.getByText('Statistics Canada CPI')).toBeTruthy();
+    });
+
+    it('food 외 카테고리는 제목 아래 환율 부제 유지 (ADR-102 범위 밖)', async () => {
+      setupMocks({ category: 'transport' });
+      render(<DetailScreen />);
+      await flush();
+      expect(
+        within(screen.getByTestId('detail-topbar')).getByText('1 CAD = 980원 · 04-30'),
+      ).toBeTruthy();
+      expect(screen.queryByTestId('detail-rate')).toBeNull();
     });
 
     it('출처 0건 카테고리 → "출처 정보가 없어요"', async () => {
@@ -625,16 +782,16 @@ describe('DetailScreen', () => {
     // ReactTestInstance fiber cyclic 직렬화 RangeError 회피. 시각 회귀 정밀
     // 검증은 v2 스크린샷 도구 (ADR-035) 후로 미룸.
 
-    it('food — hero / 외식·식재료 섹션 / 출처 mount', async () => {
+    it('food — hero / 목록 / 출처 mount', async () => {
       setupMocks({ category: 'food' });
       render(<DetailScreen />);
       await flush();
 
       expect(screen.getByTestId('detail-hero')).toBeTruthy();
-      expect(screen.getByTestId('detail-section-외식')).toBeTruthy();
-      expect(screen.getByTestId('detail-section-식재료')).toBeTruthy();
+      expect(screen.getByTestId('detail-food-list')).toBeTruthy();
       expect(screen.getByTestId('detail-row-restaurantMeal')).toBeTruthy();
       expect(screen.getByTestId('detail-row-milk1L')).toBeTruthy();
+      expect(screen.getByTestId('detail-sources')).toBeTruthy();
     });
 
     it('visa — hero / 비자 섹션 (다른 골격)', async () => {
@@ -653,6 +810,7 @@ describe('DetailScreen', () => {
 //
 // 위 `describe('DetailScreen')` 의 케이스는 전부 서울 모드다 — 한 줄도 고치지
 // 않고 통과해야 한다 ("서울 모드 무변경" 의 증거). 아래는 추가 케이스만 담는다.
+// (식비 케이스는 ADR-102 로 화면 구성이 바뀌어 두 모드 모두 새 구성 기준이다.)
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** JPY 환율 추가 — 도쿄 fixture 환산용. */
@@ -727,7 +885,7 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
       const first = render(<DetailScreen />);
       await flush();
       const withoutBase = collectTexts(first.toJSON());
-      expect(withoutBase).toContain('서울');
+      expect(withoutBase).toContain('밴쿠버 식비는 서울보다');
       first.unmount();
 
       setupMocks({ category: 'food' });
@@ -755,12 +913,12 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
 
   describe('제목 · 부제', () => {
     it('제목 = "{카테고리} · {기준} vs {대상}", hero 좌측 라벨 = 기준 도시 한글명', async () => {
-      setupPairMocks();
+      setupPairMocks({ category: 'rent' });
       render(<DetailScreen />);
       await flush();
 
       expect(
-        within(screen.getByTestId('detail-topbar')).getByText('식비 · 밴쿠버 vs 도쿄'),
+        within(screen.getByTestId('detail-topbar')).getByText('월세 · 밴쿠버 vs 도쿄'),
       ).toBeTruthy();
       const hero = screen.getByTestId('detail-hero');
       expect(within(hero).getByText('밴쿠버')).toBeTruthy();
@@ -769,7 +927,7 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
     });
 
     it('부제 = 두 도시 통화 모두 한 줄 (기준 → 대상 순)', async () => {
-      setupPairMocks();
+      setupPairMocks({ category: 'rent' });
       render(<DetailScreen />);
       await flush();
 
@@ -781,7 +939,7 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
     });
 
     it('부제 — 두 도시 통화가 같으면 한 번만', async () => {
-      setupPairMocks({ city: { ...tokyoValid, currency: 'CAD' } });
+      setupPairMocks({ category: 'rent', city: { ...tokyoValid, currency: 'CAD' } });
       render(<DetailScreen />);
       await flush();
 
@@ -789,24 +947,72 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
         within(screen.getByTestId('detail-topbar')).getByText('1 CAD = 980원 · 04-30'),
       ).toBeTruthy();
     });
+
+    it('food (ADR-102) — 제목은 그대로, 환율 띠에 두 통화 (기준 → 대상 순), 같으면 한 번만', async () => {
+      setupPairMocks();
+      const first = render(<DetailScreen />);
+      await flush();
+
+      const topbar = screen.getByTestId('detail-topbar');
+      expect(within(topbar).getByText('식비 · 밴쿠버 vs 도쿄')).toBeTruthy();
+      expect(within(topbar).queryByText(/CAD/)).toBeNull();
+      expect(screen.getByTestId('detail-rate-CAD')).toBeTruthy();
+      expect(screen.getByTestId('detail-rate-JPY')).toBeTruthy();
+      expect(collectTexts(first.toJSON()).join('')).toContain('1 CAD = 980원1 JPY = 9원');
+      first.unmount();
+
+      setupPairMocks({ city: { ...tokyoValid, currency: 'CAD' } });
+      render(<DetailScreen />);
+      await flush();
+      expect(screen.getAllByTestId(/^detail-rate-[A-Z]{3}$/)).toHaveLength(1);
+    });
   });
 
   describe('식비 · 월세 · 교통 — 왼쪽 열이 기준 도시 값', () => {
-    it('food 행 — 밴쿠버 22 CAD(2.2만원) → 도쿄 1200 JPY(1.1만원), 배수 ↓0.5×', async () => {
+    it('food 행 (ADR-102) — 밴쿠버 21,560원 → 도쿄 10,800원 (−50%), 문구·축도 기준 도시 이름', async () => {
       setupPairMocks({ category: 'food' });
       render(<DetailScreen />);
       await flush();
 
       const row = screen.getByTestId('detail-row-restaurantMeal');
-      expect(within(row).getByText('2.2만원 → 1.1만원')).toBeTruthy();
-      expect(within(row).getByTestId('detail-row-restaurantMeal-mult').props.children).toBe(
-        '↓0.5×',
-      );
-      // hero 합계 — 밴쿠버 74,970원 / 도쿄 43,200원
+      expect(within(row).getByText('밴쿠버 21,560원')).toBeTruthy();
+      expect(within(row).getByText('10,800원')).toBeTruthy();
+      expect(screen.getByTestId('detail-row-restaurantMeal-diff').props.children).toBe('−50%');
+
       const hero = screen.getByTestId('detail-hero');
-      expect(within(hero).getByText('7.5만원')).toBeTruthy();
-      expect(within(hero).getByText('4.3만원')).toBeTruthy();
-      expect(within(hero).getByText('↓0.6×')).toBeTruthy();
+      expect(within(hero).getByText('도쿄 식비는 밴쿠버보다')).toBeTruthy();
+      expect(
+        within(screen.getByTestId('detail-food-axis')).getByText('← 밴쿠버보다 쌈'),
+      ).toBeTruthy();
+      expect(within(screen.getByTestId('detail-screen')).queryByText(/서울/)).toBeNull();
+    });
+
+    it('food (ADR-102) — 한쪽만 결측인 행은 `—` + 차이·막대 없음 + 맨 뒤 + 평균·개수 제외', async () => {
+      // 라면은 스키마상 선택 항목 — 도쿄에서만 빠진 조합.
+      const { ramen: _ramen, ...tokyoGroceries } = tokyoValid.food.groceries;
+      setupPairMocks({
+        category: 'food',
+        city: { ...tokyoValid, food: { ...tokyoValid.food, groceries: tokyoGroceries } },
+      });
+      render(<DetailScreen />);
+      await flush();
+
+      const rows = within(screen.getByTestId('detail-food-list')).getAllByTestId(
+        /^detail-row-[A-Za-z0-9]+$/,
+      );
+      expect(rows).toHaveLength(10);
+      expect(rows[9]?.props.testID).toBe('detail-row-ramen');
+      const ramen = screen.getByTestId('detail-row-ramen');
+      expect(within(ramen).getByText('—')).toBeTruthy();
+      expect(within(ramen).queryByText(/^0원$/)).toBeNull();
+      expect(screen.queryByTestId('detail-row-ramen-diff')).toBeNull();
+      expect(screen.queryByTestId('detail-row-ramen-bar')).toBeNull();
+
+      // 개수 칩 합 = 비교할 수 있는 9 항목
+      const counted = collectTexts(screen.toJSON())
+        .filter((text) => /^(비쌈|비슷|쌈) \d+$/.test(text))
+        .reduce((sum, text) => sum + Number(text.replace(/\D/g, '')), 0);
+      expect(counted).toBe(9);
     });
 
     it('rent 행 — 기본 선택(share) hero 가 양쪽 share 값, 배수 ↓0.6×', async () => {
@@ -1088,18 +1294,28 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
   });
 
   describe('출처 (ADR-076 — 양쪽 도시 묶음)', () => {
-    it('도시별 묶음 2개 + 개수는 합 (food: 밴쿠버 1 + 도쿄 1)', async () => {
-      setupPairMocks({ category: 'food' });
+    it('도시별 묶음 2개 + 개수는 합 (transport: 밴쿠버 1 + 도쿄 1)', async () => {
+      setupPairMocks({ category: 'transport' });
       render(<DetailScreen />);
       await flush();
 
       expect(screen.getByText('출처 2개')).toBeTruthy();
+      expect(screen.getByTestId('detail-sources-city-vancouver')).toBeTruthy();
+      expect(screen.getByTestId('detail-sources-city-tokyo')).toBeTruthy();
+    });
+
+    it('food 출처 띠 (ADR-102) — 도시별 묶음 2개 + "M월 D일 갱신"', async () => {
+      setupPairMocks({ category: 'food' });
+      render(<DetailScreen />);
+      await flush();
+
+      expect(screen.getByTestId('detail-sources-date').props.children).toBe('4월 30일 갱신');
       const baseGroup = screen.getByTestId('detail-sources-city-vancouver');
       expect(within(baseGroup).getByText('밴쿠버')).toBeTruthy();
-      expect(within(baseGroup).getByText('Statistics Canada CPI')).toBeTruthy();
+      expect(within(baseGroup).getByText(' Statistics Canada')).toBeTruthy();
       const cityGroup = screen.getByTestId('detail-sources-city-tokyo');
       expect(within(cityGroup).getByText('도쿄')).toBeTruthy();
-      expect(within(cityGroup).getByText('e-Stat 消費者物価指数')).toBeTruthy();
+      expect(within(cityGroup).getByText(' Statistics Bureau of Japan')).toBeTruthy();
     });
 
     it('한쪽 도시에 그 카테고리 출처가 없으면 그 묶음만 "출처 정보가 없어요"', async () => {

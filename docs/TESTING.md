@@ -829,6 +829,48 @@ PR #17 review 이슈 2 — 이전 compare 화면 로컬 정의가 Infinity 반�
 - [ ] `unknown` → `['rent', 'food', 'transport', 'tuition', 'tax', 'visa']` (합집합 6개, 순서 명시)
 - [ ] 잘못된 persona → TypeScript 차단, 런타임은 throws
 
+### 9.3.2 `src/lib/priceDiff.ts` (ADR-102 — 식비 상세 차이 표기)
+
+#### `priceDiff(baseVal, cityVal): PriceDiff`
+
+- [x] 반올림한 차이가 ±5% 안 → `'same'` "비슷" (0 / +5% / +5.49% / −5% / −5.49%)
+- [x] +5.51% → "+6%" (`'up'`), −5.51% → "−6%" (`'down'`)
+- [x] 비쌈 "+66%", 쌈 "−46%" (부호 U+2212)
+- [x] `pct` 는 반올림 전 원본
+- [x] 2배 이상 → "N.N배" — 1.94배 "+94%" / 1.95배 "2.0배" / 2배 "2.0배" / 2.1배 "2.1배" (`isHot` 과 같은 기준)
+- [x] 가격이 0·음수·NaN·Infinity → `InvalidNumberError`
+
+#### `summarizePriceDiffs(rows): PriceDiffSummary`
+
+- [x] 차이가 큰 순서(비싼 것부터) 정렬
+- [x] 평균 = 항목별 차이 퍼센트의 평균 (시안 값 → "+24%"), 평균이 2배 이상이면 "N.N배"
+- [x] 비쌈·비슷·쌈 개수
+- [x] 가장 비싼 항목 / 가장 싼 항목 — 해당 방향 항목이 없으면 `null`
+- [x] `maxAbsPct` — 비싼 쪽·싼 쪽 중 절대값이 큰 쪽
+- [x] 한쪽 결측 항목 — `diff=null`, 맨 뒤, 평균·개수·최댓값 제외 (ADR-089)
+- [x] 비교할 항목이 없으면 `average=null`, `maxAbsPct=0`
+- [x] 입력 배열 불변
+
+#### `formatKRWFull` / `formatMonthDay` (`src/lib/format.ts`, ADR-102)
+
+- [x] `formatKRWFull` — 만원 이상도 원 단위 ("21,560원"), 소수 반올림, NaN/Infinity → throw
+- [x] `formatMonthDay` — "11월 8일" (앞자리 0 없음), UTC 기준, Date 객체, 잘못된 입력 → throw
+
+#### `scaleRateUnit(rate)` (`src/lib/format.ts`, ADR-102)
+
+- [x] 1원 이상 통화는 1단위 그대로 (CAD·USD·JPY 9.4·정확히 1)
+- [x] 1원 미만 → 두 자리가 될 때까지 10배씩 (VND 0.053 → 1,000 / 53)
+- [x] 경계값 (0.999 / 0.5 / 0.95 / 0.094 / 0.1 / 0.00012)
+- [x] 0·음수·NaN·Infinity → throw
+
+### 9.3.3 `src/lib/sourceAgency.ts` (ADR-102 — 식비 출처 띠의 기관 이름)
+
+- [x] URL 호스트로 기관을 찾는다 (긴 출처 문자열 미사용)
+- [x] 하위 도메인·대문자·포트·http 동일, 끝만 같은 다른 호스트는 미대응
+- [x] 표에 없는 출처 → 줄인 이름만 (`en=null`), http(s) 가 아닌 URL 도 throw 없음
+- [x] `resolveSourceAgencies` — 같은 기관 한 번만, 순서 유지, 빈 목록
+- [x] **실데이터 21개 도시의 식비 출처가 모두 표에 있다** (도시별 기대 이름 고정)
+
 ### 9.3.1 `src/lib/homeTotals.ts` (ADR-056, persona-removal step 3)
 
 Home 화면 (`app/(tabs)/index.tsx`) 에서 추출한 단순화 총비용/배수 계산 순수 함수.
@@ -1859,6 +1901,30 @@ disabled + showChevron + rightText. design/README §5 (Settings).
 
 - [x] px-3 가 행 className 에 항상 포함 (selected 무관) — 호출부의 wrapping padding 제거
 
+### 9.20.0a `src/components/DiffRow.tsx` (ADR-102)
+
+- [x] 이름 · 기준 도시 가격 · 대상 도시 가격 · 차이 표기 렌더
+- [x] 비쌈 → 주황 막대 + 주황 글자 / 쌈 → 청록 / 비슷 → 회색 고정 폭 표시
+- [x] `barRatio` → 한쪽 폭 대비 퍼센트, 범위 밖 clamp, 비슷이면 미사용
+- [x] `diff=null` → 막대·차이 표기 없음
+- [x] 접근성 라벨 (이름·양쪽 가격·차이)
+- [x] 글자는 한 줄 + `adjustsFontSizeToFit` (금액을 잘라내지 않는다)
+- [x] `isLast` bottom border
+
+### 9.20.0b `src/components/InfoBand.tsx` (ADR-102)
+
+- [x] 태그 + 본문 렌더
+- [x] `right` 요소 렌더
+- [x] 회색 띠 배경 (bg-light)
+
+### 9.20.0c `src/components/cards/DiffSummaryCard.tsx` (ADR-102)
+
+- [x] 문구 + 평균 렌더
+- [x] 평균 색 — 비쌈 orange / 쌈 teal-light / 비슷 white, `average=null` → "—"
+- [x] 비쌈·비슷·쌈 개수 칩
+- [x] 가장 비싼 항목 · 가장 싼 항목 — `null` 이면 그 줄 없음
+- [x] 남색 카드 (bg-navy)
+
 ### 9.20.1 `src/components/ErrorView.tsx` (app-shell phase step 3)
 
 UI_GUIDE §빈/에러/로딩 상태 의 에러 표시. 3 variant — fatal (전체 화면) /
@@ -2254,15 +2320,26 @@ screens phase step 1 구현 — v1.0 1차 타겟 food + 다른 카테고리는 �
 
 **food 카테고리 (v1.0 우선):**
 
-- [x] 네이비 hero: 카테고리 합계 + 푸터 (`항목 단가 합` — ADR-075 이후 Compare hero footer 와 동일 문구. 이력: PR #17 review round 3 이슈 2)
-- [x] 외식 섹션: 식당, 카페 (2 항목 표시)
-- [x] 식재료 섹션: 공통 8개 항목 (milk1L/eggs12/rice1kg/chicken1kg/bread/onion1kg/apple1kg/ramen)
-- [ ] 신라면 hot (2.5×) 검증 (v1.x — 데이터 fixture 의존)
-- [x] 외식 → 식재료 순서
-- [x] 항목 수 표시 ("2 항목" / "N 항목")
-- [x] 서울 값이 있는 행은 숫자 배수 표기 — `detail-row-restaurantMeal` = `↑2.1×`, `'신규'` 아님 (e2e-defects step 1 회귀 방지)
-- [x] 출처 푸터: 헤더(출처 N개 / 갱신 MM-DD) + 카테고리별 출처명 모두 노출 (단일행 좌우 정렬에서 다중행으로 정리)
-- [x] 출처 0건 시 "출처 정보가 없어요" 표시
+> ADR-102 로 식비만 구성이 바뀌었다 (환율 띠 → 요약 카드 → 차이순 한 목록 → 출처 띠). 종전의 합계 hero·외식/식재료 섹션·
+> `↑2.1×` 배수·"출처 N개" 헤더 케이스는 식비에서 없어졌고, 나머지 카테고리에서 그대로 검증한다.
+
+- [x] 외식·식재료 묶음 없이 한 목록에 10 항목 (`detail-food-list`), "차이가 큰 순서" + "10 항목"
+- [x] 차이가 큰 순서(비싼 것부터) 정렬
+- [x] 행 — "서울 10,400원" + 도시 가격 원 단위, 화면 어디에도 "만원" 없음, 2배 이상은 "2.1배"
+- [x] 차이 표기 — "+50%" / "비슷" / "−27%"
+- [x] 막대 — 가장 큰 차이 100%, 싼 항목 청록·비싼 항목 주황·비슷 회색
+- [x] 축 안내 "← 서울보다 쌈" / "비쌈 →"
+- [x] 이모지 타일 없음 + 행은 Pressable 아님
+- [x] 요약 카드 — 문구·평균·개수 칩·가장 비싼/싼 항목, "항목 단가 합" 없음
+- [x] 제목 아래 부제 없음, 환율 띠 "1 CAD = 980원"(원화만 굵게) + "4월 30일 기준"
+- [x] `lastSync` 없음 → "기준일 ?" / "갱신일 ?"
+- [x] 출처 띠: "출처" 태그 + 기관 한글 이름(굵게)·영문(옅게) 한 줄 + "4월 30일 갱신", `›`·"출처 N개" 없음
+- [x] 출처 띠: 긴 출처 문자열도 기관 이름만 (표 번호·"Adapted from"·추정치 문구 없음), 표에 없는 기관은 줄인 이름
+- [x] 환율 띠: 1원 미만 통화는 "1,000 VND = 53원"
+- [x] 출처 0건 → 띠 안에 "출처 정보가 없어요"
+- [x] food 외 카테고리: 출처 푸터(출처 N개 / 갱신 MM-DD)·환율 부제 종전 그대로
+- [x] 도시끼리 모드: 환율 띠에 두 통화(같으면 한 번), "도쿄 식비는 밴쿠버보다", "← 밴쿠버보다 쌈", 행 "밴쿠버 21,560원", 출처 묶음 2개
+- [x] 도시끼리 모드: 한쪽만 결측인 항목은 `—` + 차이·막대 없음 + 맨 뒤 + 개수 제외
 - [ ] "출처 보기" 링크: 외부 브라우저 열림 (v1.x)
 
 **rent 카테고리 (단일 선택 모드 — 합산 의미 없어 "선택된 행 1 개 기준" 비교, ADR-060):**

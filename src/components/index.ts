@@ -23,6 +23,15 @@ export type { RegionPillProps } from './RegionPill';
 export { HeroCard } from './cards/HeroCard';
 export type { HeroCardProps, HeroCardVariant } from './cards/HeroCard';
 
+export { DiffSummaryCard } from './cards/DiffSummaryCard';
+export type { DiffSummaryCardProps } from './cards/DiffSummaryCard';
+
+export { DiffRow } from './DiffRow';
+export type { DiffRowProps } from './DiffRow';
+
+export { InfoBand } from './InfoBand';
+export type { InfoBandProps } from './InfoBand';
+
 export { ComparePair } from './ComparePair';
 export type { ComparePairProps } from './ComparePair';
 

@@ -2,10 +2,13 @@ import { InvalidMultiplierError, InvalidNumberError } from '../errors';
 import {
   computeBarPcts,
   computeMultiplier,
+  formatKRWFull,
+  formatMonthDay,
   formatMultiplier,
   formatShortDate,
   getMultColor,
   isHot,
+  scaleRateUnit,
 } from '../format';
 
 describe('isHot', () => {
@@ -318,5 +321,74 @@ describe('formatShortDate (PR #17 review 이슈 6 — UTC 기반)', () => {
 
   it('잘못된 입력 → throws InvalidNumberError (PR #17 review round 3 이슈 6)', () => {
     expect(() => formatShortDate('not-a-date')).toThrow(InvalidNumberError);
+  });
+});
+
+describe('formatKRWFull (ADR-102 — 원 단위 전체)', () => {
+  it('만원 이상도 줄이지 않는다', () => {
+    expect(formatKRWFull(21_560)).toBe('21,560원');
+    expect(formatKRWFull(1_234_567)).toBe('1,234,567원');
+  });
+
+  it('만원 미만', () => {
+    expect(formatKRWFull(830)).toBe('830원');
+    expect(formatKRWFull(0)).toBe('0원');
+  });
+
+  it('소수는 반올림', () => {
+    expect(formatKRWFull(4_327.6)).toBe('4,328원');
+  });
+
+  it('NaN / Infinity → throws InvalidNumberError', () => {
+    expect(() => formatKRWFull(NaN)).toThrow(InvalidNumberError);
+    expect(() => formatKRWFull(Infinity)).toThrow(InvalidNumberError);
+  });
+});
+
+describe('formatMonthDay (ADR-102 — "M월 D일", UTC 기반)', () => {
+  it('앞자리 0 없이', () => {
+    expect(formatMonthDay('2026-11-08T10:00:00Z')).toBe('11월 8일');
+    expect(formatMonthDay('2026-04-30T10:00:00Z')).toBe('4월 30일');
+  });
+
+  it('UTC 23:59 → 해당 UTC 일자 (로컬 TZ 영향 X)', () => {
+    expect(formatMonthDay('2026-04-27T23:59:00Z')).toBe('4월 27일');
+  });
+
+  it('Date 객체도 동일', () => {
+    expect(formatMonthDay(new Date('2026-12-31T15:00:00Z'))).toBe('12월 31일');
+  });
+
+  it('잘못된 입력 → throws InvalidNumberError', () => {
+    expect(() => formatMonthDay('not-a-date')).toThrow(InvalidNumberError);
+  });
+});
+
+describe('scaleRateUnit (ADR-102 — 환율 기준 단위)', () => {
+  it('1원 이상인 통화는 1단위 그대로', () => {
+    expect(scaleRateUnit(923.4)).toEqual({ unit: 1, krw: 923 }); // CAD
+    expect(scaleRateUnit(1380)).toEqual({ unit: 1, krw: 1380 }); // USD
+    expect(scaleRateUnit(9.4)).toEqual({ unit: 1, krw: 9 }); // JPY — 한 자릿수여도 그대로
+    expect(scaleRateUnit(1)).toEqual({ unit: 1, krw: 1 }); // 경계: 정확히 1원
+  });
+
+  it('1원 미만이면 두 자리가 될 때까지 10배씩 — VND 0.053 → 1,000 VND = 53원', () => {
+    expect(scaleRateUnit(0.053)).toEqual({ unit: 1000, krw: 53 });
+  });
+
+  it('경계값', () => {
+    expect(scaleRateUnit(0.999)).toEqual({ unit: 10, krw: 10 }); // 1원 바로 아래
+    expect(scaleRateUnit(0.5)).toEqual({ unit: 100, krw: 50 }); // 10배는 5원 (한 자리) → 100배
+    expect(scaleRateUnit(0.95)).toEqual({ unit: 10, krw: 10 }); // 9.5 → 반올림 10
+    expect(scaleRateUnit(0.094)).toEqual({ unit: 1000, krw: 94 }); // 100배는 9원 → 1,000배
+    expect(scaleRateUnit(0.1)).toEqual({ unit: 100, krw: 10 });
+    expect(scaleRateUnit(0.00012)).toEqual({ unit: 100000, krw: 12 });
+  });
+
+  it('0 · 음수 · NaN · Infinity → throws InvalidNumberError', () => {
+    expect(() => scaleRateUnit(0)).toThrow(InvalidNumberError);
+    expect(() => scaleRateUnit(-1)).toThrow(InvalidNumberError);
+    expect(() => scaleRateUnit(NaN)).toThrow(InvalidNumberError);
+    expect(() => scaleRateUnit(Infinity)).toThrow(InvalidNumberError);
   });
 });

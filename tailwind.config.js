@@ -15,6 +15,9 @@ module.exports = {
         'orange-soft': '#FFE9DC',
         'orange-tint': '#FFF4ED',
         yellow: '#FFC107',
+        // ADR-102 — '기준 도시보다 쌈' 방향 (식비 상세). teal-light 는 navy 카드 위 전용.
+        teal: '#0B7566',
+        'teal-light': '#3CC4AE',
         navy: '#11263C',
         'navy-2': '#1d3a55',
         gray: '#52616B',

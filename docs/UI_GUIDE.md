@@ -68,6 +68,8 @@
 --orange-soft:   #FFE9DC   /* hot icon container bg */
 --orange-tint:   #FFF4ED   /* primary persona card bg */
 --yellow:        #FFC107   /* favorite star fill (ADR-083) */
+--teal:          #0B7566   /* 기준 도시보다 쌈 — 글자·막대 (ADR-102) */
+--teal-light:    #3CC4AE   /* 같은 뜻, navy 카드 위 전용 (ADR-102) */
 --navy:          #11263C   /* primary text, hero card */
 --navy-2:        #1d3a55   /* gradient end (settings persona card) */
 --gray:          #52616B   /* secondary text */
@@ -167,10 +169,25 @@ border-radius
   → 시각 컨테이너(View, 카드 border/radius/opacity) 안에 탭 영역 Pressable(`p-3`) 과 Switch(`absolute top-3 right-3`) 를 형제로 배치.
   Switch 가 흐름 밖으로 나가므로 헤더 우측 배수 텍스트에 `mr-20`(80px) 여백을 준다 — iOS Switch 의 **실측** 폭은 63pt(RN 문서상 51pt 아님, `maestro hierarchy` 측정)라 `right-3`(12pt) 오프셋까지 75pt 를 비워야 한다. `mr-14`(56px) 는 16pt 부족해 배수 텍스트가 가려진다.
 
-### GroceryRow (Detail 식재료 행)
+### GroceryRow (Detail 항목 행 — 식비 제외)
+
+> 식비 상세는 ADR-102 부터 `DiffRow` 를 쓴다. GroceryRow 는 월세·교통·학비·세금·비자 행이다.
 
 - 36×36 이모지 박스(hot 시 `#FFE9DC`, 정상 `#F0F5F9`), 13px Manrope 700 품목명, `1.2만 → 2.2만` 11px tiny.
 - 우측 배수 13px Manrope 800.
+
+### 식비 상세 (ADR-102)
+
+위에서 아래로: 제목(부제 없음) → 환율 띠 → 요약 카드 → 차이순 목록 → 출처 띠. 금액은 전부 원 단위.
+
+- **InfoBand** — `bg-light` 띠, 왼쪽 흰 태그("환율"·"출처"). 환율: `1 CAD = ` + 원화 금액만 굵게, 오른쪽 끝 "11월 8일 기준".
+  1원 미만 통화는 단위를 키운다(`1,000 VND = 53원`). 출처: 짧은 기관 이름 한 줄("**캐나다 통계청** Statistics Canada" —
+  한글 굵게 + 영문 옅게, 넘치면 말줄임) + 아래 줄 "11월 8일 갱신". 표 번호·추정치 안내는 내지 않는다. `›` 없음(여는 동작 없음).
+- **DiffSummaryCard** — navy. "{도시} 식비는 {기준}보다" / "평균 +24%" (비쌈 orange·쌈 teal-light·비슷 white) /
+  비쌈·비슷·쌈 개수 칩 / 가장 비싼 항목·가장 싼 항목.
+- **DiffRow** — 이름 + "{기준} 10,000원" / 기준선 막대(비쌈 오른쪽 orange, 쌈 왼쪽 teal, 비슷 회색 표시) / 도시 가격 굵게 + 차이.
+  막대는 화면에서 가장 큰 차이가 끝에 닿는 길이. 목록 위 축 안내 "← {기준}보다 쌈 / 비쌈 →".
+- **차이 표기** — `+66%` / `−46%` / ±5% 안 "비슷" / 2배 이상 "2.1배" (`src/lib/priceDiff.ts`).
 
 ### Screen (화면 chrome wrapper)
 
@@ -601,6 +618,8 @@ v1.0 한국어 강제 (ADR-016). 향후 마찰 줄이기 위해:
 - 헤더 위 별도 섹션: ⭐ 아이콘(14px orange) + "즐겨찾기" h2 16px + 우측 "전체 보기" tiny (v1.0: 시각만, 클릭 시 동작 없음 — v2 검토)
 
 ### Detail 카드 그룹화 (`detail.jsx:62, 73`)
+
+> ⚠ 식비 상세는 ADR-102 로 외식·식재료 묶음이 없어졌다 (위 §식비 상세). 아래는 hi-fi 원안 기록이다.
 
 - 외식·식재료 섹션 각각 **단일 card 그룹** 으로 묶음 (`borderRadius: 16`, padding `2px 14px`)
 - GroceryRow 들이 하나의 카드 안에서 bottom border 로 구분 (마지막 행 제외)

@@ -18,12 +18,24 @@ import { Text as RNText, type StyleProp, type TextStyle } from 'react-native';
 //   - TextColor: 컴포넌트 prop 사용자가 className 과 멘탈 모델 통일
 //   - ColorToken: tokens.ts 의 JS 키 (camelCase 가 JS 관용)
 // `Text` 가 내부에서 `text-${color}` 클래스로 변환 — drift 가 있으면 빌드 실패.
-export type TextColor = 'navy' | 'gray' | 'gray-2' | 'white' | 'orange';
+export type TextColor =
+  | 'navy'
+  | 'gray'
+  | 'gray-2'
+  | 'white'
+  | 'orange'
+  | 'teal'
+  | 'teal-light';
 
 export type TextProps = {
   children: React.ReactNode;
   color?: TextColor;
   numberOfLines?: number;
+  /**
+   * 폭이 고정된 칸에서 글자가 넘치면 잘라내는 대신 줄인다 (`numberOfLines` 와 함께 쓴다).
+   * 시스템 글꼴을 키워도 금액이 `21,5…` 로 잘리지 않게 한다 (ADR-102). 웹은 무시.
+   */
+  adjustsFontSizeToFit?: boolean;
   style?: StyleProp<TextStyle>;
   className?: string;
   accessibilityRole?: 'header' | 'text';
@@ -57,6 +69,8 @@ const COLOR_CLASS: Record<TextColor, string> = {
   'gray-2': 'text-gray-2',
   white: 'text-white',
   orange: 'text-orange',
+  teal: 'text-teal',
+  'teal-light': 'text-teal-light',
 };
 
 const VARIANT_CONFIG: Record<Variant, VariantConfig> = {
@@ -121,6 +135,7 @@ function makeVariant(variant: Variant) {
     children,
     color,
     numberOfLines,
+    adjustsFontSizeToFit,
     style,
     className,
     accessibilityRole,
@@ -142,6 +157,7 @@ function makeVariant(variant: Variant) {
         className={composedClassName}
         accessibilityRole={role}
         numberOfLines={numberOfLines}
+        {...(adjustsFontSizeToFit !== undefined ? { adjustsFontSizeToFit } : {})}
         // iOS 기본 줄바꿈은 한글을 음절 단위로 끊는다 ("비/교해") — 어절 단위로 고정. Android 는 무시.
         lineBreakStrategyIOS="hangul-word"
         style={style}

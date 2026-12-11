@@ -30,12 +30,15 @@ overseas-cost-app/
 │   │   ├── TopBar.tsx            # back/title/right action
 │   │   ├── BottomTabBar.tsx
 │   │   ├── cards/HeroCard.tsx    # variant: orange | navy
+│   │   ├── cards/DiffSummaryCard.tsx # 식비 상세 요약 카드 (ADR-102)
 │   │   ├── MenuRow.tsx           # 설정 메뉴 행
 │   │   ├── RegionPill.tsx        # 권역 필터 칩
 │   │   ├── ComparePair.tsx       # Compare 화면 듀얼 바 카드
 │   │   ├── FavCard.tsx           # 홈 즐겨찾기 가로 카드
 │   │   ├── RecentRow.tsx         # 홈 최근 본 도시 행
-│   │   ├── GroceryRow.tsx        # Detail 식재료 행
+│   │   ├── GroceryRow.tsx        # Detail 항목 행 (식비 제외)
+│   │   ├── DiffRow.tsx           # 식비 상세 항목 행 — 기준선 막대 (ADR-102)
+│   │   ├── InfoBand.tsx          # 식비 상세 환율·출처 띠 (ADR-102)
 │   │   ├── Empty.tsx / ErrorView.tsx / Skeleton.tsx
 │   │   ├── AdBanner.native.tsx   # 하단 anchored adaptive 배너 — SDK import 허용 파일 (ADR-077)
 │   │   ├── AdBanner.web.tsx      # 웹: 항상 null
@@ -52,6 +55,8 @@ overseas-cost-app/
 │   │   ├── data.ts               # 도시 JSON fetch + 24h TTL 캐시
 │   │   ├── currency.ts           # 환율 fetch + KRW 변환
 │   │   ├── format.ts             # 만/천 단위, 배수 포매팅, 날짜
+│   │   ├── priceDiff.ts          # 가격 차이 판정·표기·요약 (ADR-102)
+│   │   ├── sourceAgency.ts       # 출처 URL 호스트 → 짧은 기관 이름 (ADR-102)
 │   │   ├── compare.ts            # 카테고리 비교, 월 합계 계산 (PRD 부록 C)
 │   │   ├── categoryMeta.ts       # 카테고리 라벨·아이콘·순서 단일 출처 (ADR-071)
 │   │   ├── sources.ts            # 출처 집계 — /sources 화면용 (ADR-071)
