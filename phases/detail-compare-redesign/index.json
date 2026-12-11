@@ -5,7 +5,10 @@
     {
       "step": 0,
       "name": "docs-adr",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-12-11T17:23:57+0900",
+      "completed_at": "2026-12-11T17:30:14+0900",
+      "summary": "ADR-103 `docs/adr/103-detail-compare-diff-design.md` 신규(ADR.md 인덱스 행 + ADR-102 상태 아래 범위 확장 한 줄) · UI_GUIDE 에 §상세·비교 공통 구성 (ADR-103) 절 신규(화면별 \"미구현 — step N\" + 편차표 행, Hero card/ComparePair/GroceryRow/카테고리별 상세 화면 사양 머리에 \"ADR-103 으로 교체 예정\") · 미정(서울 0원 화면: 비자 서울 모드 상세, 비교 화면 서울 모드 학비·비자 카드)은 ADR-103 결정 7 + UI_GUIDE §서울 0원 화면 에 안 A/B/C 로만 기록(채택 없음)"
     },
     {
       "step": 1,
@@ -42,5 +45,6 @@
       "name": "cleanup-e2e",
       "status": "pending"
     }
-  ]
+  ],
+  "created_at": "2026-12-11T17:23:57+0900"
 }
