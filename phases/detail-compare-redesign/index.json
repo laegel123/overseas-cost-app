@@ -15,7 +15,7 @@
       "name": "shared-parts",
       "status": "completed",
       "started_at": "2026-12-11T17:33:23+0900",
-      "completed_at": "2026-12-11T18:05:00+0900",
+      "completed_at": "2026-12-11T17:44:34+0900",
       "summary": "`RateBand`(props: currencies readonly string[]·fx·lastSync·testID?) + `SourceBand`(props: groups readonly SourceBandGroup[]{id,name,sources}·showGroupNames·lastSync·testID?·**rowTestID?**) 신규 — 띠/묶음/날짜 testID 는 `testID`(detail-sources, `-city-<도시 id>`, `-date`), 기관 줄은 `rowTestID`(detail-source-<n> / detail-source-<도시 id>-<n>)로 갈라 받는다(기존 단수·복수 testID 를 그대로 재현하려고 제안 시그니처에 prop 1개 추가). 옵셔널 testID 는 프로젝트 관례대로 `{...(testID !== undefined ? { testID } : {})}` 전개. 식비 트리의 `formatRateBand`·`renderAgencies` 는 부품으로 이동·화면에서 삭제(`formatRateLabel` 은 옛 5개 카테고리 부제용으로 유지). `topicParticle` 은 `src/lib/josa.ts` 신규 + `@/lib` export, 한글 음절(U+AC00–U+D7A3)이 아니면 `InvariantError` throw(기존 카탈로그 재사용, 신규 에러 타입 없음). `AGENCY_BY_HOST` 에 34행 추가(월세 4·교통 19·비자 11, 총 47행)하고 호스트 일치는 표 순서가 아니라 **일치한 도메인 길이 최댓값**으로 고름(`www.ons.gov.uk`→영국 통계청, `tfl.gov.uk`→런던 교통공사, `www.gov.uk`→영국 정부 — 테스트로 고정). 학비 대학 도메인 20개는 표에 넣지 않고 `shortenSourceName` 경로 유지(모든 학비 출처 `en=null`·괄호 없음 테스트로 고정). 도쿄·오사카(`tokyometro.jp`)와 시드니·멜버른(`transportnsw.info`)은 두 기관을 묶은 한 이름. 테스트 신규 3개(RateBand 8·SourceBand 9·josa 19) + sourceAgency 에 긴 일치·월세/교통/비자 21개 도시 고정·학비 미등재 추가, TESTING.md §9.3.3 갱신 + §9.3.4·§9.20.0d·§9.20.0e 신규. 식비 화면 testID·문구·기존 detail 테스트 85개 불변, 옛 구성 트리 무변경."
     },
     {
