@@ -3370,6 +3370,13 @@ afterEach(() => {
 - [x] 1-zone monthly pass / single ride / taxi 추출
 - [x] 페이지 구조 변경 시 정적 fallback (graceful fail)
 - [x] fetch 실패: 정적 fallback + warnings, errors 는 비어 있음 (ADR-079)
+- [x] `ca_ttc`: 지금 페이지 구조 픽스처 → PRESTO 성인 1회 3.30, 월 상한 47 × 3.30 = 155.10 (현금가 3.35·12개월 정기권 143 미사용, ADR-099)
+- [x] `ca_ttc`: 상한 횟수·1회 요금이 바뀌면 `monthlyPass` 가 따라감 (40회 → 132), 상한 문구 숫자가 서로 다르면 미정
+- [x] `ca_ttc`: 파싱 실패·한쪽만 읽음 → 두 필드 모두 정적 값 + warnings
+- [x] `ca_stm`: ARTM 요금표 픽스처 → "1-trip / Monthly, All Modes A" 일반 요금 3.75·110 (AB 행·할인 칸 미사용, ADR-099)
+- [x] `ca_stm`: 일반 요금 칸이 금액이 아니면 옆 칸으로 넘어가지 않음, 파싱 실패 → 정적 값 + warnings
+- [x] `ca_stm`: 출처명 STM → ARTM 이전 (`legacyNames`, 교통 출처 중복 없음)
+- [x] `STATIC_FARES`: 토론토 155.1·3.3·4.75, 몬트리올 110·3.75·3.85
 
 ### 9-A.5 출처별 — 미국 (4 scripts)
 
