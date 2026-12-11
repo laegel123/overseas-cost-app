@@ -30,8 +30,8 @@
     }
   },
   "transport": {
-    "monthlyPass": 132,
-    "singleRide": 2.9,
+    "monthlyPass": 150,
+    "singleRide": 3,
     "taxiBase": 3
   },
   "tuition": [
@@ -72,8 +72,8 @@
     {
       "category": "transport",
       "name": "MTA",
-      "url": "https://new.mta.info/fares",
-      "accessedAt": "2026-05-03"
+      "url": "https://www.mta.info/fares-tolls/subway-bus",
+      "accessedAt": "2026-12-11"
     },
     {
       "category": "tuition",
