@@ -51,6 +51,7 @@ PR #19 review (data-automation step 0–3) 에서 다음 4 가지 방법론적 �
      - 현재 `STATIC_PRICES` 는 2024~2026 시장가 기준 (provisional) — 기준년도 일치 시 `staticPrices × (cpi_now / 100)` 가 현재가에 근접해야 함. 5–10% 이상 편차 시 STATIC_PRICES 를 기준년도 평균가로 교체.
      - **해소 방법**: `ca_statcan.mjs::fetchSeriesReferencePeriod` 가 CPI 갱신 시작 시 첫 vector 의 `referencePeriod` 를 인증. `ALLOWED_REFERENCE_PERIODS = {2002=100, 2020=100}` 외 값이면 `errors[]` push + 정적 fallback 으로 자동 우회. 1차 방어선 (referencePeriod 인증) + 2차 방어선 (`isCpiBasePeriodSuspect` 값 기반 heuristic) 이중.
    - v1.x 에서 식재료 정밀 데이터 출처 (StatCan Detailed CPI 또는 KOSIS 와 같은 입자도) 발굴 시 ADR 갱신.
+   - 정정 (2026-12-11, [ADR-098](098-ca-statcan-average-retail-prices.md)): 이 결정의 CPI 경로 (`cpiToPrice`·`fetchSeriesReferencePeriod`·`ALLOWED_REFERENCE_PERIODS`·`isCpiBasePeriodSuspect`) 는 삭제됐다. vector 가 전부 틀렸고 공식도 틀렸다 (ADR-082). `ca_statcan` 은 CPI 가 아니라 StatCan 표 18-10-0245 의 주별 평균 소매가를 받는다 — 우유·달걀·쌀·닭가슴살·식빵·양파·사과 7종. 정적 추정치는 `ramen`·`restaurantMeal`·`cafe` 뿐이고, 기준년도 검증은 필요 없다.
 
 6. **`kr_seoul_metro` STATIC_FARES** — HTML 파싱 실패 시 fallback:
    - 출처: 서울교통공사 공식 운임 안내 (https://www.seoulmetro.co.kr/) 2024.10 기준.

@@ -97,7 +97,7 @@
 | [079](adr/079-refresh-warnings-channel.md) | refresh 경고 채널 분리 — `warnings` 를 `errors` 에서 떼어냄 | Active | 판정(ADR-078) 불변, 선택 필드, `::warning::` 노출 |
 | [080](adr/080-eas-ios-image-pin-sdk54.md) | EAS iOS 빌드 이미지 `sdk-54`(Xcode 26.0) 고정 | Active | Xcode 27 SDK 빌드는 UIScene 미채택 시 iOS 27 실행 크래시, SDK 57+ 업그레이드 전까지 |
 | [081](adr/081-eas-remote-app-version.md) | 빌드 번호 EAS 원격 관리 + production 자동 증가 | Active | `appVersionSource: remote`, 사용자 버전은 app.json 유지 |
-| [082](adr/082-ca-statcan-live-cpi-disabled.md) | `ca_statcan` 실시간 CPI 임시 비활성 (ADR-032 예외) | Active | vector 전부 오류·지수×현재가 공식 오류, 재구현 전까지 정적값 고정 |
+| [082](adr/082-ca-statcan-live-cpi-disabled.md) | `ca_statcan` 실시간 CPI 임시 비활성 (ADR-032 예외) | Superseded by ADR-098 | vector 전부 오류·지수×현재가 공식 오류, 재구현 전까지 정적값 고정 |
 | [083](adr/083-favorite-star-yellow-fill.md) | 즐겨찾기 별 — 배경 강조 대신 아이콘 yellow 채움 | Active | `yellow` 토큰 추가, `Icon` `fill` prop, TopBar accent='star' 배경은 `bg-light` 유지 |
 | [084](adr/084-favorites-tab-list-screen.md) | 즐겨찾기 탭 — 라우팅 단축 대신 목록 화면 | Active | ADR-041 부분 대체(비교 탭 단축은 ADR-089 가 대체), `RecentRow` 재사용, 빈 상태는 화면 내 CTA, 광고 없음 |
 | [085](adr/085-refresh-rent-hud-token-cron.md) | refresh-rent — `us_hud` Bearer 토큰 인증 + 실행 시각 14:00 UTC | Active | `US_HUD_API_KEY` 없으면 skip + 경고, cron `0 14 1 * *` 로 StatCan WDS 점검 구간 회피 |
@@ -113,3 +113,4 @@
 | [095](adr/095-auto-pr-keeps-generated-at.md) | 자동 데이터 PR 은 `generatedAt`·`fxBaseDate` 를 바꾸지 않는다 | Active | PR 분기에서만 `build_data.mjs --keep-generated-at` 재빌드(HEAD 값 유지), main 직접 커밋은 종전대로 새 시각, 앱은 두 값을 표시·신선도 판단에 쓰지 않음 |
 | [096](adr/096-us-bls-series-and-units.md) | 미국 식재료 BLS 시리즈·단위 — 우유는 gallon, 닭고기는 가슴살, 지역 값이 없으면 미국 전체 평균 | Active | 709112 는 per gallon(÷ 3.7854), 닭가슴살 `FF1101`, 달걀·Northeast 우유는 area `0000`, 범위 우유 2.5~8.0·닭 2.0~9.0, 실행 중 대체 로직 없음, 식빵·정적 추정치·보정계수 무변경 |
 | [097](adr/097-us-bls-latest-valid-month.md) | 미국 식재료 BLS — 최신 달 값이 비어 있으면 같은 시리즈의 직전 유효한 달 값을 쓴다 | Active | `data[]` 를 `year`+`period` 로 정렬해 유한한 양수 값이 있는 가장 최근 달 선택, 맨 앞이 아니면 warnings 에 시리즈·연월 기록, 전부 비면 정적 추정치, `BLS_VALUE_RANGES` 검증 동일 적용, 오래된 값 거르는 기준 없음 |
+| [098](adr/098-ca-statcan-average-retail-prices.md) | 캐나다 식재료 — StatCan 표 18-10-0245 의 주별 평균 소매가 7개 품목을 받는다 (Supersedes ADR-082) | Active | 밴쿠버 = BC·토론토 = Ontario·몬트리올 = Quebec 주 평균을 보정 없이 사용, 쌀 ÷ 2·식빵 × 500/675·양파 ÷ 1.36, 라면·외식·카페는 정적, 못 받으면 기존 값 유지 + warnings, CPI 경로 삭제, refresh-prices cron `30 14 * * 1` |

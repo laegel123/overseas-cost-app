@@ -137,10 +137,25 @@ CPI 또는 공공 가격조사 데이터에서 매핑. 항목별 매핑은 도�
 
 ### 식재료·외식
 
-- **출처**: **Statistics Canada CPI by item** (Vancouver CMA)
-- **API**: `https://www150.statcan.gc.ca/t1/wds/rest/getDataFromVectors` (StatCan WDS API, 키 불필요)
-- **자동화**: `scripts/refresh/ca_statcan.mjs` — 주 1회. **현재 정적값 고정, 실시간 CPI 비활성 (ADR-082)**
-- **방법**: CPI 항목별 (밀크, 계란, 쌀, 치킨, 빵, 양파, 사과) Vancouver CMA 평균가. ramen 은 정적 (한인 마트 평균).
+- **출처**: Statistics Canada Table 18-10-0245-01 (Monthly average retail prices for selected products) — **British Columbia 주 평균** (밴쿠버 값이 아니다. 이 표는 주 단위까지만 낸다)
+- **URL**: https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810024501
+- **API**: `https://www150.statcan.gc.ca/t1/wds/rest/getDataFromVectorsAndLatestNPeriods` (StatCan WDS API, POST, 키 불필요)
+- **자동화**: `scripts/refresh/ca_statcan.mjs` — 주 1회 (표는 월 1회 갱신, ADR-098)
+- **방법**: 7개 품목의 최신 달 평균가를 앱 단위로 환산한다. 도시 보정계수는 곱하지 않는다.
+
+  | 앱 필드 | StatCan 품목 | 환산 |
+  |---|---|---|
+  | `milk1L` | Milk, 1 litre | 그대로 |
+  | `eggs12` | Eggs, 1 dozen | 그대로 |
+  | `rice1kg` | White rice, 2 kilograms | ÷ 2 |
+  | `chicken1kg` | Chicken breasts, per kilogram | 그대로 |
+  | `bread` | White bread, 675 grams | × 500/675 |
+  | `onion1kg` | Onions, 1.36 kilograms | ÷ 1.36 |
+  | `apple1kg` | Apples, per kilogram | 그대로 |
+
+- **정적 추정치**: `ramen`·`restaurantMeal`·`cafe` 는 이 표에 없어 조회하지 않는다 (`ca_statcan.mjs` 의 `STATIC_PRICES`).
+- **실패 처리**: 조회 실패·값 없음·범위 밖이면 기존 값을 유지하고 warnings. 최신 달 값이 비어 있으면 직전 유효한 달 값을 쓴다.
+- **라이선스**: StatCan Open Licence — `Adapted from Statistics Canada, <product>` 인용 (ADR-076).
 
 ### 교통 — TransLink
 
@@ -184,8 +199,8 @@ CPI 또는 공공 가격조사 데이터에서 매핑. 항목별 매핑은 도�
 
 ### 식재료·외식
 
-- **출처**: Statistics Canada CPI Toronto CMA
-- **자동화**: `ca_statcan.mjs`
+- **출처**: Statistics Canada Table 18-10-0245-01 — **Ontario 주 평균** (밴쿠버와 같은 품목·환산, ADR-098)
+- **자동화**: `ca_statcan.mjs`. `ramen`·`restaurantMeal`·`cafe` 는 정적 추정치
 
 ### 교통 — TTC
 
@@ -218,7 +233,7 @@ CPI 또는 공공 가격조사 데이터에서 매핑. 항목별 매핑은 도�
 
 - 임차료: Statistics Canada Table 34-10-0133-01 (CMHC 평균 월세 원자료, StatCan WDS 벡터 API 수신) — Montreal CMA, https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3410013301
 - 임차료 방법: Montreal CMA 의 `Apartment structures of six units and over` (6세대 이상 아파트) 평균 임대료 by # bedrooms. `share` 는 `studio × 0.65` 추정 (밴쿠버와 동일 기준 — ADR-078, ADR-059).
-- 식재료·외식: StatCan CPI Montreal CMA (자동화 동일)
+- 식재료·외식: Statistics Canada Table 18-10-0245-01 — **Quebec 주 평균** (밴쿠버와 같은 품목·환산, ADR-098). `ramen`·`restaurantMeal`·`cafe` 는 정적 추정치
 
 ### 교통 — STM
 

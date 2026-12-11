@@ -2,7 +2,10 @@ name: Refresh Prices (food + dining)
 
 on:
   schedule:
-    - cron: '0 9 * * 1' # 매주 월요일 09:00 UTC (= 18:00 KST). 과거 '0 18'은 UTC 18:00 = 익일 03:00 KST 였음.
+    # 매주 월요일 14:30 UTC (= 23:30 KST, 09:30 EST / 10:30 EDT). ca_statcan 이 부르는 StatCan WDS 의
+    # 점검 시간대(미 동부 00:00~08:30 = 05:00~13:30 UTC, 서머타임 04:00~12:30 UTC) 밖이다 (ADR-098).
+    # refresh-rent (매월 1일 14:00 UTC) 와 30분 떨어뜨렸다.
+    - cron: '30 14 * * 1'
   workflow_dispatch:  # 운영자 수동 트리거 — feature 브랜치 dispatch 시 해당 브랜치에 데이터 commit. main 외 브랜치는 의도된 운영자만 사용 (AUTOMATION.md §8.1).
 
 concurrency:
