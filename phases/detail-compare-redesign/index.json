@@ -1,0 +1,46 @@
+{
+  "project": "overseas-cost-app",
+  "phase": "detail-compare-redesign",
+  "steps": [
+    {
+      "step": 0,
+      "name": "docs-adr",
+      "status": "pending"
+    },
+    {
+      "step": 1,
+      "name": "shared-parts",
+      "status": "pending"
+    },
+    {
+      "step": 2,
+      "name": "transport-detail",
+      "status": "pending"
+    },
+    {
+      "step": 3,
+      "name": "rent-detail",
+      "status": "pending"
+    },
+    {
+      "step": 4,
+      "name": "compare-screen",
+      "status": "pending"
+    },
+    {
+      "step": 5,
+      "name": "tuition-tax-detail",
+      "status": "pending"
+    },
+    {
+      "step": 6,
+      "name": "visa-detail",
+      "status": "pending"
+    },
+    {
+      "step": 7,
+      "name": "cleanup-e2e",
+      "status": "pending"
+    }
+  ]
+}
