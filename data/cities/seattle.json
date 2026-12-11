@@ -31,7 +31,7 @@
   },
   "transport": {
     "monthlyPass": 99,
-    "singleRide": 2.75,
+    "singleRide": 3,
     "taxiBase": 2.6
   },
   "tuition": [
@@ -68,7 +68,7 @@
       "category": "transport",
       "name": "King County Metro",
       "url": "https://kingcounty.gov/en/dept/metro/fares-and-payment",
-      "accessedAt": "2026-05-03"
+      "accessedAt": "2026-12-11"
     },
     {
       "category": "tuition",
