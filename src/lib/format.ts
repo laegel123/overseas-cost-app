@@ -97,6 +97,29 @@ export function formatMonthDay(d: Date | string): string {
 }
 
 /**
+ * 환율 표시의 기준 단위 (ADR-102) — "1,000 VND = 53원".
+ *
+ * 1단위가 1원 이상인 통화는 그대로 1단위다 (`1 CAD = 923원`, `1 JPY = 9원`).
+ * **1원 미만이면** 반올림한 원화 값이 두 자리(10원 이상)가 될 때까지 단위를 10배씩
+ * 키운다 — "1 VND = 0원" 은 아무것도 말해주지 않는다.
+ *
+ * @param rate - 1단위당 원화 (KRW)
+ * @returns `unit` 기준 단위 (1, 10, 100, …), `krw` 그 단위의 원화 값 (정수 반올림)
+ * @throws InvalidNumberError if rate is not a finite positive number
+ */
+export function scaleRateUnit(rate: number): { unit: number; krw: number } {
+  validateNumber(rate);
+  if (rate <= 0) {
+    throw new InvalidNumberError(`rate must be positive — ${rate}`);
+  }
+  let unit = 1;
+  if (rate < 1) {
+    while (Math.round(rate * unit) < 10) unit *= 10;
+  }
+  return { unit, krw: Math.round(rate * unit) };
+}
+
+/**
  * 배수 입력값 검증 (0, 음수, NaN, Infinity → throw).
  */
 function validateMultiplier(mult: number): void {

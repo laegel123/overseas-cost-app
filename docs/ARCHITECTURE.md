@@ -56,6 +56,7 @@ overseas-cost-app/
 │   │   ├── currency.ts           # 환율 fetch + KRW 변환
 │   │   ├── format.ts             # 만/천 단위, 배수 포매팅, 날짜
 │   │   ├── priceDiff.ts          # 가격 차이 판정·표기·요약 (ADR-102)
+│   │   ├── sourceAgency.ts       # 출처 URL 호스트 → 짧은 기관 이름 (ADR-102)
 │   │   ├── compare.ts            # 카테고리 비교, 월 합계 계산 (PRD 부록 C)
 │   │   ├── categoryMeta.ts       # 카테고리 라벨·아이콘·순서 단일 출처 (ADR-071)
 │   │   ├── sources.ts            # 출처 집계 — /sources 화면용 (ADR-071)

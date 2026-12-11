@@ -36,7 +36,18 @@
    맨 아래는 "출처 | 출처 이름(굵게) / 11월 8일 갱신". 날짜는 `formatMonthDay` ("M월 D일", UTC). 두 날짜 모두 종전과 같이
    `lastSync` 다.
    - 출처 띠에 `›` 를 넣지 않는다 — 상세 화면에는 출처를 눌러 여는 동작이 없다(새 화면을 만들지 않는다).
-   - `CitySource` 에는 기관 한글 이름 필드가 없다. 지금 `name` 을 그대로 굵게 쓴다(한글·영문 분리 표기는 데이터가 생기면).
+   - **출처 띠에는 짧은 기관 이름만 낸다** — 첫 줄 "**캐나다 통계청** Statistics Canada"(한글 굵게 + 영문 옅게, 한 줄,
+     넘치면 말줄임), 둘째 줄 "11월 8일 갱신". 표 번호·"Adapted from"·괄호 설명·**추정치 안내는 띠에 내지 않는다**
+     (주인 결정, 2026-12-11). 데이터의 `sources[].name` 은 그대로 두고(ADR-032 — JSON 을 손으로 고치지 않는다),
+     전체 표기는 출처 화면(`/sources/[cityId]`)이 그대로 보여준다.
+   - 기관은 **출처 URL 의 호스트**로 찾는다 (`src/lib/sourceAgency.ts` 의 13개 도메인 표). `name` 문구는 fetcher 가
+     바뀔 때마다 달라지지만 기관 도메인은 그대로다. 같은 기관의 출처가 여럿이면 한 번만 낸다. 표에 없는 출처는 긴 문자열
+     대신 **줄인 이름만**(머리말 "Adapted from" 을 떼고 괄호·쉼표·" + " 앞까지, 영문 이름 없음) 낸다. 21개 도시의 식비
+     출처가 모두 표에 있다는 것은 테스트가 시드 데이터로 고정한다 — 새 출처가 표에 없으면 테스트가 실패한다.
+   - **환율 띠의 기준 단위** (`scaleRateUnit`) — 1단위가 1원 이상이면 그대로(`1 CAD = 923원`, `1 JPY = 9원`), **1원
+     미만이면 반올림한 원화 값이 두 자리(10원 이상)가 될 때까지 단위를 10배씩 키운다**(`1,000 VND = 53원`). 지금 21개
+     도시 통화 중 해당하는 것은 VND 뿐이다. 식비 띠에만 적용한다 — 다른 카테고리의 부제와 Compare 화면 부제는 종전
+     표기(`1 VND = 0원`) 그대로다.
 7. **도시끼리 모드(ADR-089)** 도 같은 구성이다. "서울" 자리에 기준 도시 이름이 들어가고, 환율 띠에는 두 통화가 줄을 나눠
    들어가며, 출처 띠는 도시별 묶음 2개다. 한쪽만 결측인 항목은 `—` + 차이·막대 없음 + 목록 맨 뒤이고 평균·개수·막대
    기준에서 뺀다.
@@ -46,7 +57,7 @@
 
 **결과:**
 
-- 신규: `src/lib/priceDiff.ts`, `src/components/DiffRow.tsx`, `src/components/InfoBand.tsx`,
+- 신규: `src/lib/priceDiff.ts`, `src/lib/sourceAgency.ts`, `scaleRateUnit` (`src/lib/format.ts`), `src/components/DiffRow.tsx`, `src/components/InfoBand.tsx`,
   `src/components/cards/DiffSummaryCard.tsx`, `formatKRWFull`·`formatMonthDay` (`src/lib/format.ts`).
 - `GroceryRow`·`HeroCard` 는 손대지 않았다 — 나머지 5개 카테고리가 그대로 쓴다.
 - testID: `detail-section-외식`·`detail-section-식재료`·`detail-hero-footer`(food) 는 없어졌고 `detail-food-list`·
@@ -57,5 +68,6 @@
 
 **알려진 한계:**
 
-- 환율 띠의 원화 금액은 종전 부제와 같이 정수 반올림이다 — 호치민은 "1 VND = 0원" 으로 보인다(종전 부제도 같았다).
+- 식비 밖의 환율 부제(다른 카테고리 상세·Compare)는 여전히 "1 VND = 0원" 이다 — 이 ADR 의 범위 밖.
+- 출처 띠는 추정치 안내를 내지 않는다. 정적 추정치가 섞인 도시(외식·카페·라면 등)도 기관 이름만 보인다.
 - 평균은 가중치 없는 산술 평균이라 라면 한 봉지와 식당 한 끼가 같은 무게다. 생활비 지수가 아니다.

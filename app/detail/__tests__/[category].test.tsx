@@ -268,6 +268,28 @@ describe('DetailScreen', () => {
       expect(screen.getByTestId('detail-rate-date').props.children).toBe('4월 30일 기준');
     });
 
+    it('환율 띠 — 1원 미만 통화는 단위를 키운다: "1,000 VND = 53원" (ADR-102)', async () => {
+      // 동 단위 가격 — CAD fixture 값을 그대로 쓰면 원화 환산이 0원이 된다.
+      const toDong = (cad: number) => cad * 20_000;
+      const { food } = vancouverValid;
+      await renderFood({
+        city: {
+          ...vancouverValid,
+          currency: 'VND',
+          food: {
+            restaurantMeal: toDong(food.restaurantMeal),
+            cafe: toDong(food.cafe),
+            groceries: Object.fromEntries(
+              Object.entries(food.groceries).map(([key, value]) => [key, toDong(value as number)]),
+            ) as typeof food.groceries,
+          },
+        },
+        fx: { ...defaultFx, VND: 0.053 } as typeof defaultFx,
+      });
+      expect(collectTexts(screen.toJSON()).join('')).toContain('1,000 VND = 53원');
+      expect(within(screen.getByTestId('detail-rate')).getByText('53원')).toBeTruthy();
+    });
+
     it('lastSync 없음 → 날짜 자리에 "?"', async () => {
       await renderFood({ lastSync: null });
       expect(screen.getByTestId('detail-rate-date').props.children).toBe('기준일 ?');
@@ -605,21 +627,60 @@ describe('DetailScreen', () => {
       expect(screen.getByText(/식비.*밴쿠버/)).toBeTruthy();
     });
 
-    it('food 출처 띠 (ADR-102): "출처" 태그 + 출처 이름(굵게) + "M월 D일 갱신", 화살표 없음', async () => {
+    it('food 출처 띠 (ADR-102): "출처" 태그 + 기관 한글 이름(굵게)·영문(옅게) 한 줄 + "M월 D일 갱신", 화살표 없음', async () => {
       setupMocks({ category: 'food' });
       render(<DetailScreen />);
       await flush();
 
       const band = screen.getByTestId('detail-sources');
       expect(within(band).getByText('출처')).toBeTruthy();
-      // food 카테고리 → vancouver fixture 의 'Statistics Canada CPI' 1개
+      // food 카테고리 → vancouver fixture 의 'Statistics Canada CPI' (statcan.gc.ca) 1개
       const source = screen.getByTestId('detail-source-0');
-      expect(source.props.children).toBe('Statistics Canada CPI');
+      expect(collectTexts(screen.toJSON()).join('')).toContain('캐나다 통계청 Statistics Canada');
       expect(source.props.className).toContain('font-manrope-bold');
+      expect(source.props.numberOfLines).toBe(1);
+      expect(within(source).getByText(' Statistics Canada').props.className).toContain(
+        'text-gray-2',
+      );
+      // 데이터의 출처 문자열(표 번호·추정치 안내 포함)은 띠에 내지 않는다.
+      expect(within(band).queryByText(/CPI/)).toBeNull();
       expect(screen.getByTestId('detail-sources-date').props.children).toBe('4월 30일 갱신');
       // 출처를 눌러 여는 동작이 없으므로 › 도 없다.
       expect(within(band).queryByText(/›/)).toBeNull();
       expect(within(band).queryByText(/출처 \d+개/)).toBeNull();
+    });
+
+    it('food 출처 띠 — 긴 출처 문자열도 기관 이름만, 표에 없는 기관은 줄인 이름만', async () => {
+      setupMocks({
+        category: 'food',
+        city: {
+          ...vancouverValid,
+          sources: [
+            {
+              category: 'food',
+              name: 'Adapted from Statistics Canada, Table 18-10-0245-01 (주 평균 소매가 · 라면·외식·카페는 정적 추정치)',
+              url: 'https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810024501',
+              accessedAt: '2026-12-11',
+            },
+            {
+              category: 'food',
+              name: 'Unknown Bureau CPI + static estimates',
+              url: 'https://example.org/',
+              accessedAt: '2026-12-11',
+            },
+          ],
+        },
+      });
+      render(<DetailScreen />);
+      await flush();
+
+      const texts = collectTexts(screen.toJSON()).join('|');
+      expect(texts).toContain('캐나다 통계청');
+      expect(texts).toContain('Unknown Bureau CPI');
+      expect(texts).not.toContain('Table 18-10-0245-01');
+      expect(texts).not.toContain('Adapted from');
+      expect(texts).not.toContain('추정치');
+      expect(texts).not.toContain('static estimates');
     });
 
     it('food 출처 0건 → 띠 안에 "출처 정보가 없어요"', async () => {
@@ -1251,10 +1312,10 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
       expect(screen.getByTestId('detail-sources-date').props.children).toBe('4월 30일 갱신');
       const baseGroup = screen.getByTestId('detail-sources-city-vancouver');
       expect(within(baseGroup).getByText('밴쿠버')).toBeTruthy();
-      expect(within(baseGroup).getByText('Statistics Canada CPI')).toBeTruthy();
+      expect(within(baseGroup).getByText(' Statistics Canada')).toBeTruthy();
       const cityGroup = screen.getByTestId('detail-sources-city-tokyo');
       expect(within(cityGroup).getByText('도쿄')).toBeTruthy();
-      expect(within(cityGroup).getByText('e-Stat 消費者物価指数')).toBeTruthy();
+      expect(within(cityGroup).getByText(' Statistics Bureau of Japan')).toBeTruthy();
     });
 
     it('한쪽 도시에 그 카테고리 출처가 없으면 그 묶음만 "출처 정보가 없어요"', async () => {

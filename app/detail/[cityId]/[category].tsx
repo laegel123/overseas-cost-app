@@ -62,6 +62,8 @@ import {
   getCity,
   getLastSync,
   loadAllCities,
+  resolveSourceAgencies,
+  scaleRateUnit,
   summarizePriceDiffs,
 } from '@/lib';
 import {
@@ -76,6 +78,7 @@ import type { RentChoice, TaxChoice, TuitionChoice } from '@/store';
 import { colors } from '@/theme/tokens';
 import type {
   CityCostData,
+  CitySource,
   ExchangeRates,
   SourceCategory,
 } from '@/types/city';
@@ -616,13 +619,50 @@ function sumSections(sections: Section[]): {
  * 규칙이라 lib 으로 올리지 않았다.
  */
 function formatRateLabel(currency: string, fx: ExchangeRates): string {
-  return `1 ${currency} = ${formatRateKRW(currency, fx)}`;
+  const rate = fx[currency];
+  const rateDisplay = rate !== undefined ? Math.round(rate) : '?';
+  return `1 ${currency} = ${rateDisplay}원`;
 }
 
-/** 환율의 원화 쪽 — `980원`. 식비 환율 띠는 이 부분만 굵게 그린다 (ADR-102). */
-function formatRateKRW(currency: string, fx: ExchangeRates): string {
+/**
+ * 식비 환율 띠의 두 토막 (ADR-102) — `1,000 VND` / `53원`. 원화 쪽만 굵게 그린다.
+ * 위 `formatRateLabel` 과 달리 1원 미만 통화는 기준 단위를 키운다 (`scaleRateUnit`).
+ * 다른 카테고리의 부제는 `formatRateLabel` 을 그대로 쓴다 — 표기를 바꾸지 않는다.
+ */
+function formatRateBand(
+  currency: string,
+  fx: ExchangeRates,
+): { unit: string; krw: string } {
   const rate = fx[currency];
-  return `${rate !== undefined ? Math.round(rate) : '?'}원`;
+  if (rate === undefined) return { unit: `1 ${currency}`, krw: '?원' };
+  const scaled = scaleRateUnit(rate);
+  return {
+    unit: `${scaled.unit.toLocaleString('ko-KR')} ${currency}`,
+    krw: `${scaled.krw.toLocaleString('ko-KR')}원`,
+  };
+}
+
+/**
+ * 식비 출처 띠의 기관 줄 (ADR-102) — 짧은 한글 이름(굵게) + 영문 이름(옅게), 한 줄.
+ * 표 번호·라이선스 머리말·추정치 안내는 내지 않는다. 전체 표기는 출처 화면
+ * (`/sources/[cityId]`) 에 그대로 있다.
+ */
+function renderAgencies(
+  sources: readonly CitySource[],
+  testIDPrefix: string,
+): React.ReactElement[] {
+  return resolveSourceAgencies(sources).map((agency, idx) => (
+    <Small
+      key={agency.ko}
+      color="navy"
+      numberOfLines={1}
+      className="font-manrope-bold"
+      testID={`${testIDPrefix}-${idx}`}
+    >
+      {agency.ko}
+      {agency.en !== null && <Small color="gray-2">{` ${agency.en}`}</Small>}
+    </Small>
+  ));
 }
 
 type DetailData = {
@@ -931,14 +971,17 @@ export default function DetailScreen(): React.ReactElement {
             }
             testID="detail-rate"
           >
-            {subtitleCurrencies.map((c) => (
-              <Small key={c} color="gray" testID={`detail-rate-${c}`}>
-                {`1 ${c} = `}
-                <Small color="navy" className="font-manrope-bold">
-                  {formatRateKRW(c, fx)}
+            {subtitleCurrencies.map((c) => {
+              const rate = formatRateBand(c, fx);
+              return (
+                <Small key={c} color="gray" testID={`detail-rate-${c}`}>
+                  {`${rate.unit} = `}
+                  <Small color="navy" className="font-manrope-bold">
+                    {rate.krw}
+                  </Small>
                 </Small>
-              </Small>
-            ))}
+              );
+            })}
           </InfoBand>
         </View>
 
@@ -1019,32 +1062,14 @@ export default function DetailScreen(): React.ReactElement {
                   {group.sources.length === 0 ? (
                     <Small color="gray-2">출처 정보가 없어요</Small>
                   ) : (
-                    group.sources.map((s, idx) => (
-                      <Small
-                        key={`${s.name}-${idx}`}
-                        color="navy"
-                        className="font-manrope-bold"
-                        testID={`detail-source-${group.id}-${idx}`}
-                      >
-                        {s.name}
-                      </Small>
-                    ))
+                    renderAgencies(group.sources, `detail-source-${group.id}`)
                   )}
                 </View>
               ))
             ) : sourceCount === 0 ? (
               <Small color="gray-2">출처 정보가 없어요</Small>
             ) : (
-              categorySources.map((s, idx) => (
-                <Small
-                  key={`${s.name}-${idx}`}
-                  color="navy"
-                  className="font-manrope-bold"
-                  testID={`detail-source-${idx}`}
-                >
-                  {s.name}
-                </Small>
-              ))
+              renderAgencies(categorySources, 'detail-source')
             )}
             <Tiny testID="detail-sources-date">
               {lastSync ? `${formatMonthDay(lastSync)} 갱신` : '갱신일 ?'}
