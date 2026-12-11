@@ -19,7 +19,11 @@ tags:
     element:
       id: 'detail-sources'
     direction: DOWN
-# 뒤로가기 → Compare 복귀
+# 뒤로가기 → Compare 복귀. TopBar 는 스크롤 영역 안이라 출처까지 내려가면 화면 밖이다.
+- scrollUntilVisible:
+    element:
+      id: 'detail-topbar-back'
+    direction: UP
 - tapOn:
     id: 'detail-topbar-back'
 - assertVisible:
