@@ -69,37 +69,104 @@ const VALID_BLS_RESPONSE = {
   },
 };
 
+const EGGS = 'APU0000708111';
+
+function blsResponse(points: Array<{ year: string; period: string; value: string }>, seriesID = EGGS) {
+  return { status: 'REQUEST_SUCCEEDED', Results: { series: [{ seriesID, data: points }] } };
+}
+
 describe('parseBlsResponse', () => {
   it('정상 응답 파싱: seriesID → 값 매핑', () => {
     const seriesIds = ['APU0000709112', 'APU0000708111'];
     const result = parseBlsResponse(VALID_BLS_RESPONSE, seriesIds);
 
-    expect(result.get('APU0000709112')).toBe(4.5);
-    expect(result.get('APU0000708111')).toBe(3.8);
+    expect(result.values.get('APU0000709112')).toBe(4.5);
+    expect(result.values.get('APU0000708111')).toBe(3.8);
   });
 
   it('REQUEST_FAILED: 빈 Map 반환', () => {
     const data = { status: 'REQUEST_FAILED' };
     const result = parseBlsResponse(data, ['APU0000709112']);
-    expect(result.size).toBe(0);
+    expect(result.values.size).toBe(0);
   });
 
   it('빈 객체: 빈 Map 반환', () => {
     const result = parseBlsResponse({}, []);
-    expect(result.size).toBe(0);
+    expect(result.values.size).toBe(0);
   });
 
   it('null/undefined: 빈 Map 반환', () => {
-    expect(parseBlsResponse(null, []).size).toBe(0);
-    expect(parseBlsResponse(undefined, []).size).toBe(0);
+    expect(parseBlsResponse(null, []).values.size).toBe(0);
+    expect(parseBlsResponse(undefined, []).values.size).toBe(0);
   });
 
   it('요청하지 않은 seriesID 무시', () => {
     const seriesIds = ['APU0000709112'];
     const result = parseBlsResponse(VALID_BLS_RESPONSE, seriesIds);
 
-    expect(result.has('APU0000709112')).toBe(true);
-    expect(result.has('APU0000708111')).toBe(false);
+    expect(result.values.has('APU0000709112')).toBe(true);
+    expect(result.values.has('APU0000708111')).toBe(false);
+  });
+
+  it('최신 달에 값이 있으면 그 값을 쓰고 substitutions 는 비어 있음', () => {
+    const data = blsResponse([
+      { year: '2026', period: 'M11', value: '2.301' },
+      { year: '2026', period: 'M10', value: '2.320' },
+    ]);
+    const result = parseBlsResponse(data, [EGGS]);
+
+    expect(result.values.get(EGGS)).toBe(2.301);
+    expect(result.substitutions).toEqual([]);
+  });
+
+  it('최신 달이 "-" 이면 직전 유효한 달 값을 쓰고 substitutions 에 남김 (ADR-097)', () => {
+    const data = blsResponse([
+      { year: '2025', period: 'M10', value: '-' },
+      { year: '2025', period: 'M09', value: '3.488' },
+      { year: '2025', period: 'M08', value: '3.587' },
+    ]);
+    const result = parseBlsResponse(data, [EGGS]);
+
+    expect(result.values.get(EGGS)).toBe(3.488);
+    expect(result.substitutions).toEqual([
+      { seriesId: EGGS, value: 3.488, usedMonth: '2025-09', latestMonth: '2025-10' },
+    ]);
+  });
+
+  it('빈 달이 연달아 있어도 그 앞의 유효한 달까지 거슬러 감 (연도 경계 포함)', () => {
+    const data = blsResponse([
+      { year: '2026', period: 'M02', value: '-' },
+      { year: '2026', period: 'M01', value: '-' },
+      { year: '2025', period: 'M12', value: '2.712' },
+    ]);
+    const result = parseBlsResponse(data, [EGGS]);
+
+    expect(result.values.get(EGGS)).toBe(2.712);
+    expect(result.substitutions[0]).toMatchObject({ usedMonth: '2025-12', latestMonth: '2026-02' });
+  });
+
+  it('모든 달이 비면 values 에 없음 → 정적 추정치로 감', () => {
+    const data = blsResponse([
+      { year: '2025', period: 'M10', value: '-' },
+      { year: '2025', period: 'M09', value: '-' },
+    ]);
+    const result = parseBlsResponse(data, [EGGS]);
+
+    expect(result.values.has(EGGS)).toBe(false);
+    expect(result.substitutions).toEqual([]);
+  });
+
+  it('응답 순서에 기대지 않음: 오래된 달이 앞에 와도 가장 최근 달을 고름', () => {
+    const data = blsResponse([
+      { year: '2025', period: 'M12', value: '2.712' },
+      { year: '2026', period: 'M01', value: '2.577' },
+      { year: '2026', period: 'M11', value: '2.301' },
+      { year: '2026', period: 'M02', value: '2.500' },
+    ]);
+    const result = parseBlsResponse(data, [EGGS]);
+
+    expect(result.values.get(EGGS)).toBe(2.301);
+    expect(result.substitutions).toEqual([]);
   });
 });
 
@@ -409,6 +476,72 @@ describe('refresh (integration)', () => {
     // STATIC_GROCERIES.chicken1kg(10.00) × adjustment(1.15) = 11.5 — 25.3 의 비정상 값 회귀 차단.
     expect(chickenChange?.newValue).toBeCloseTo(STATIC_GROCERIES.chicken1kg * 1.15, 2);
     expect(chickenChange?.newValue).toBeLessThan(20);
+  }, 30000);
+
+  it('최신 달이 "-": 직전 달 값 × 보정계수 + 어느 달 값을 썼는지 warnings (ADR-097)', async () => {
+    fetchSpy.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () =>
+        blsResponse([
+          { year: '2025', period: 'M10', value: '-' },
+          { year: '2025', period: 'M09', value: '3.488' },
+        ]),
+    });
+
+    const result = await refreshUsBls({ dryRun: true, cities: ['nyc'] });
+
+    const eggsChange = result.changes.find((c: RefreshChange) => c.field === 'food.groceries.eggs12');
+    // 3.488 × 1.15 = 4.01. 정적 추정치로 떨어지면 4.50 × 1.15 = 5.18 (고치기 전 동작).
+    expect(eggsChange?.newValue).toBe(4.01);
+    expect(
+      (result.warnings ?? []).some(
+        (w: RefreshWarning) =>
+          w.cityId === 'region:northeast' &&
+          w.reason.includes(EGGS) &&
+          w.reason.includes('no value for 2025-10') &&
+          w.reason.includes('using 2025-09 value 3.488'),
+      ),
+    ).toBe(true);
+    expect(result.errors).toEqual([]);
+  }, 30000);
+
+  it('모든 달이 "-": 정적 추정치 × 보정계수, 대체 warnings 없음', async () => {
+    fetchSpy.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () =>
+        blsResponse([
+          { year: '2025', period: 'M10', value: '-' },
+          { year: '2025', period: 'M09', value: '-' },
+        ]),
+    });
+
+    const result = await refreshUsBls({ dryRun: true, cities: ['nyc'] });
+
+    const eggsChange = result.changes.find((c: RefreshChange) => c.field === 'food.groceries.eggs12');
+    expect(eggsChange?.newValue).toBeCloseTo(STATIC_GROCERIES.eggs12 * 1.15, 2);
+    expect((result.warnings ?? []).some((w: RefreshWarning) => w.reason.includes('no value for'))).toBe(false);
+  }, 30000);
+
+  it('직전 달 값도 BLS_VALUE_RANGES 검증을 받음: 범위 밖이면 정적 추정치 + 두 warnings', async () => {
+    fetchSpy.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () =>
+        blsResponse([
+          { year: '2025', period: 'M10', value: '-' },
+          { year: '2025', period: 'M09', value: '9.5' }, // eggs12 범위 [1.0, 8.0] 밖
+        ]),
+    });
+
+    const result = await refreshUsBls({ dryRun: true, cities: ['nyc'] });
+
+    const eggsChange = result.changes.find((c: RefreshChange) => c.field === 'food.groceries.eggs12');
+    expect(eggsChange?.newValue).toBeCloseTo(STATIC_GROCERIES.eggs12 * 1.15, 2);
+    const reasons = (result.warnings ?? []).map((w: RefreshWarning) => w.reason);
+    expect(reasons.some((r: string) => r.includes('using 2025-09 value 9.5'))).toBe(true);
+    expect(reasons.some((r: string) => r.includes('eggs12') && r.includes('out of range'))).toBe(true);
   }, 30000);
 
   it('반환 객체 구조: RefreshResult', async () => {

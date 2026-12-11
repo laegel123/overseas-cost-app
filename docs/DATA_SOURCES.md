@@ -257,7 +257,7 @@ CPI 또는 공공 가격조사 데이터에서 매핑. 항목별 매핑은 도�
 - **출처**: **US BLS Average Retail Food Prices** + **CPI by Region**
 - **API**: `https://api.bls.gov/publicAPI/v2/timeseries/data/` (키 필요 — `US_BLS_API_KEY`)
 - **자동화**: `scripts/refresh/us_bls.mjs` — 주 1회
-- **방법**: BLS Average Price(APU) 시리즈 4개 품목 — 우유(709112, per gallon → 1L), 달걀(708111, 12개), 닭가슴살(FF1101, per lb → 1kg), 식빵(702111, per lb). Northeast region 시리즈에 도시 보정계수(ADR-059)를 곱한다. 지역 값이 없는 달걀·우유는 미국 전체 평균 시리즈를 쓴다 (ADR-096). 쌀·양파·사과·라면·외식·카페는 정적 추정치.
+- **방법**: BLS Average Price(APU) 시리즈 4개 품목 — 우유(709112, per gallon → 1L), 달걀(708111, 12개), 닭가슴살(FF1101, per lb → 1kg), 식빵(702111, per lb). Northeast region 시리즈에 도시 보정계수(ADR-059)를 곱한다. 지역 값이 없는 달걀·우유는 미국 전체 평균 시리즈를 쓴다 (ADR-096). 최신 달 값이 비어 있으면(`"-"`) 같은 시리즈의 직전 유효한 달 값을 쓰고 warnings 에 남긴다 (ADR-097). 쌀·양파·사과·라면·외식·카페는 정적 추정치.
 
 ### 교통 — MTA
 

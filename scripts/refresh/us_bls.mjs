@@ -161,19 +161,32 @@ export const SOURCE = {
 };
 
 /**
- * BLS API 응답 파싱. Results.series[].data[].value.
+ * BLS API 응답 파싱. Results.series[].data[] 에서 시리즈마다 값이 있는 가장 최근 달을 고른다 (ADR-097).
+ *
+ * BLS 는 값이 없는 달을 `"-"` 로 준다 (예: 2025-10 정부 셧다운). 최신 달이 비어 있으면 같은 시리즈의
+ * 직전 유효한 달 값을 쓰고, 그 사실을 `substitutions` 로 돌려준다 — refresh() 가 warnings 에 기록.
+ * 유효한 값이 하나도 없는 시리즈는 `values` 에 넣지 않는다 (정적 추정치로 간다).
+ *
+ * 응답은 최신순으로 오지만 그 순서가 보장된다는 근거가 없어 `year` + `period` (`M01`~`M12`) 로 직접 정렬한다.
+ *
  * @param {unknown} data
  * @param {string[]} seriesIds
- * @returns {Map<string, number>}
+ * @returns {{values: Map<string, number>, substitutions: Array<{seriesId: string, value: number, usedMonth: string, latestMonth: string}>}}
  */
 export function parseBlsResponse(data, seriesIds) {
-  const result = new Map();
+  const values = new Map();
+  const substitutions = [];
+  const result = { values, substitutions };
 
   if (!data || typeof data !== 'object') return result;
   if (data.status !== 'REQUEST_SUCCEEDED') return result;
 
   const series = data.Results?.series;
   if (!Array.isArray(series)) return result;
+
+  // `2026M11` 꼴 — 연도 4자리 + 월 2자리라 문자열 비교가 곧 시간순이다.
+  const monthKey = (point) => `${point?.year ?? ''}${point?.period ?? ''}`;
+  const monthLabel = (point) => `${point?.year}-${String(point?.period).slice(1)}`;
 
   for (const s of series) {
     const seriesId = s.seriesID;
@@ -182,10 +195,22 @@ export function parseBlsResponse(data, seriesIds) {
     const dataPoints = s.data;
     if (!Array.isArray(dataPoints) || dataPoints.length === 0) continue;
 
-    const latestPoint = dataPoints[0];
-    const value = parseFloat(latestPoint?.value);
-    if (Number.isFinite(value) && value > 0) {
-      result.set(seriesId, value);
+    const newestFirst = [...dataPoints].sort((a, b) => monthKey(b).localeCompare(monthKey(a)));
+    const usedPoint = newestFirst.find((point) => {
+      const value = parseFloat(point?.value);
+      return Number.isFinite(value) && value > 0;
+    });
+    if (!usedPoint) continue;
+
+    const value = parseFloat(usedPoint.value);
+    values.set(seriesId, value);
+    if (usedPoint !== newestFirst[0]) {
+      substitutions.push({
+        seriesId,
+        value,
+        usedMonth: monthLabel(usedPoint),
+        latestMonth: monthLabel(newestFirst[0]),
+      });
     }
   }
 
@@ -301,8 +326,14 @@ export default async function refresh(opts = {}) {
           }),
         });
         const data = await response.json();
-        const parsed = parseBlsResponse(data, seriesIds);
-        const { valid, invalid } = validateBlsValues(parsed, BLS_SERIES[region]);
+        const { values, substitutions } = parseBlsResponse(data, seriesIds);
+        for (const entry of substitutions) {
+          warnings.push({
+            cityId: `region:${region}`,
+            reason: `BLS ${entry.seriesId} has no value for ${entry.latestMonth}; using ${entry.usedMonth} value ${entry.value}`,
+          });
+        }
+        const { valid, invalid } = validateBlsValues(values, BLS_SERIES[region]);
         for (const entry of invalid) {
           warnings.push({
             cityId: `region:${region}`,
