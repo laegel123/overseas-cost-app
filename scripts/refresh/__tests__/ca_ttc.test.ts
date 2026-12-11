@@ -35,55 +35,112 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-const VALID_FARE_HTML = `
+// 2026-12-11 ttc.ca/Fares-and-passes 구조를 본뜬 픽스처: 요금표(현금·직불/신용·PRESTO 행) + 월 상한 문구 +
+// 12개월 약정 정기권 표. 예전 파서는 여기서 현금가 3.35 와 12개월 정기권 143 을 잡았다.
+function buildFareHtml({ presto = '$3.30', cap = 47, capInFaq = cap }: { presto?: string; cap?: number; capInFaq?: number } = {}): string {
+  return `
 <html>
 <body>
-  <h2>TTC Fares</h2>
-  <p>Adult Cash Fare: $3.50</p>
-  <p>Adult Monthly Pass: $156.30</p>
+  <p>Tap the same way every time, and once you reach the ${cap}-fare cap, the rest of your trips in that calendar month are free.</p>
+  <p>Monthly fare capping applies to eligible TTC fares paid with a PRESTO card, Interac&reg; Debit card or credit card.</p>
+  <table style="border-collapse: collapse; width: 700px;">
+    <tbody>
+      <tr>
+        <th style="padding: 8px; text-align: left;">Fare payment option</th>
+        <th style="padding: 8px;">Adult</th>
+        <th style="padding: 8px;">Youth (13-19)</th>
+        <th style="padding: 8px;">Senior (65+)</th>
+      </tr>
+      <tr>
+        <td style="padding: 8px;">Cash</td>
+        <td style="padding: 8px;">$3.35</td>
+        <td style="padding: 8px;">$2.40</td>
+        <td style="padding: 8px;">$2.30</td>
+      </tr>
+      <tr>
+        <td style="padding: 8px;">Interac&reg; Debit/credit card</td>
+        <td style="padding: 8px;">$3.30</td>
+        <td style="padding: 8px;">$3.30*</td>
+        <td style="padding: 8px;">$3.30*</td>
+      </tr>
+      <tr>
+        <td style="padding: 8px;">PRESTO card</td>
+        <td style="padding: 8px;">${presto}</td>
+        <td style="padding: 8px;">$2.35</td>
+        <td style="padding: 8px;">$2.25</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>Tap the same payment method every time. Once you reach ${capInFaq} eligible TTC fares in a calendar month, the rest of your TTC trips that month are free.</p>
+  <h2>Monthly and 12-Month passes</h2>
+  <p>Most TTC Monthly and 12-Month passes were discontinued on August 31, 2026.</p>
+  <table>
+    <tbody>
+      <tr><th>Fare Type</th><th>Monthly Pass</th><th>12 Month Pass</th></tr>
+      <tr><td>Adult</td><td>Not available</td><td>$143.00</td></tr>
+      <tr><td>Post-secondary student</td><td>$128.15</td><td>Not available</td></tr>
+    </tbody>
+  </table>
 </body>
 </html>
 `;
+}
+
+const VALID_FARE_HTML = buildFareHtml();
 
 describe('parseFareHtml', () => {
-  it('정상 HTML 파싱: 1회권 + 월정기권 (CAD 단위)', () => {
+  it('지금 페이지 구조: PRESTO 성인 1회 3.30, 월 상한 47회 × 3.30 = 155.10', () => {
     const fares = parseFareHtml(VALID_FARE_HTML);
-    expect(fares.singleRide).toBe(3.5);
-    expect(fares.monthlyPass).toBe(156.3);
+    expect(fares.singleRide).toBe(3.3);
+    expect(fares.fareCap).toBe(47);
+    expect(fares.monthlyPass).toBe(155.1);
+  });
+
+  it('현금가 3.35 와 12개월 약정 정기권 143 은 쓰지 않는다', () => {
+    const fares = parseFareHtml(VALID_FARE_HTML);
+    expect(fares.singleRide).not.toBe(3.35);
+    expect(fares.monthlyPass).not.toBe(143);
+  });
+
+  it('상한 횟수가 40회로 바뀌면 monthlyPass 가 따라간다 (40 × 3.30 = 132)', () => {
+    const fares = parseFareHtml(buildFareHtml({ cap: 40 }));
+    expect(fares.fareCap).toBe(40);
+    expect(fares.monthlyPass).toBe(132);
+  });
+
+  it('1회 요금이 바뀌면 monthlyPass 가 따라가고 소수 둘째 자리로 반올림한다 (47 × 3.35 = 157.45)', () => {
+    const fares = parseFareHtml(buildFareHtml({ presto: '$3.35' }));
+    expect(fares.singleRide).toBe(3.35);
+    expect(fares.monthlyPass).toBe(157.45);
   });
 
   it('빈 HTML: 빈 객체 반환', () => {
-    const fares = parseFareHtml('');
-    expect(fares.singleRide).toBeUndefined();
+    expect(parseFareHtml('')).toEqual({});
+  });
+
+  it('상한 문구가 없으면 singleRide 만 있고 monthlyPass 는 없다', () => {
+    const html = '<table><tr><td>PRESTO card</td><td>$3.30</td></tr></table>';
+    const fares = parseFareHtml(html);
+    expect(fares.singleRide).toBe(3.3);
+    expect(fares.fareCap).toBeUndefined();
     expect(fares.monthlyPass).toBeUndefined();
   });
 
-  it('PRESTO 요금 패턴', () => {
-    const html = '<p>PRESTO: $3.35</p>';
-    const fares = parseFareHtml(html);
-    expect(fares.singleRide).toBe(3.35);
+  it('상한 횟수 문구가 서로 다르면 fareCap·monthlyPass 를 정하지 않는다', () => {
+    const fares = parseFareHtml(buildFareHtml({ cap: 47, capInFaq: 40 }));
+    expect(fares.fareCap).toBeUndefined();
+    expect(fares.monthlyPass).toBeUndefined();
   });
 
-  it('다양한 월정기권 패턴', () => {
-    const html1 = '<p>Monthly Pass: $158.00</p>';
-    const html2 = '<p>TTC Monthly: $160.00</p>';
-
-    expect(parseFareHtml(html1).monthlyPass).toBe(158);
-    expect(parseFareHtml(html2).monthlyPass).toBe(160);
-  });
-
-  it('비정상적인 값 무시 (1회권 > $10)', () => {
-    const html = '<p>Adult Fare: $12.00</p>';
-    const fares = parseFareHtml(html);
-    expect(fares.singleRide).toBeUndefined();
+  it('비정상적인 값 무시 (1회권 > $10, 상한 횟수 범위 밖)', () => {
+    expect(parseFareHtml(buildFareHtml({ presto: '$12.00' })).singleRide).toBeUndefined();
+    expect(parseFareHtml(buildFareHtml({ cap: 470 })).fareCap).toBeUndefined();
   });
 });
 
 describe('constants', () => {
-  it('STATIC_FARES 정의', () => {
-    expect(STATIC_FARES.singleRide).toBeGreaterThan(0);
-    expect(STATIC_FARES.monthlyPass).toBeGreaterThan(0);
-    expect(STATIC_FARES.taxiBase).toBeGreaterThan(0);
+  it('STATIC_FARES: PRESTO 1회 3.30, 월 상한 155.10, 택시 4.75', () => {
+    expect(STATIC_FARES).toEqual({ singleRide: 3.3, monthlyPass: 155.1, taxiBase: 4.75 });
   });
 
   it('SOURCE 정의', () => {
@@ -114,17 +171,52 @@ describe('refresh (integration)', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   }, 30000);
 
-  it('정상 HTML 응답: 운임 파싱', async () => {
+  it('정상 HTML 응답: 페이지에서 읽은 값으로 갱신, warnings 없음', async () => {
     fetchSpy.mockResolvedValue({
       ok: true,
       status: 200,
-      text: async () => VALID_FARE_HTML,
+      text: async () => buildFareHtml({ cap: 40 }),
     });
 
     const result = await refreshCaTtc({ dryRun: true });
 
     expect(result.source).toBe('ca_ttc');
-    expect(result.changes.length).toBeGreaterThan(0);
+    expect(result.warnings).toEqual([]);
+    const byField = Object.fromEntries(result.changes.map((c: RefreshChange) => [c.field, c.newValue]));
+    expect(byField['transport.singleRide']).toBe(3.3);
+    expect(byField['transport.monthlyPass']).toBe(132);
+    expect(byField['transport.taxiBase']).toBe(STATIC_FARES.taxiBase);
+  }, 30000);
+
+  it('파싱 실패 (구조 변경): 정적 fallback + warnings, errors 는 비어 있음', async () => {
+    fetchSpy.mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: async () => '<html><body><p>Adult Cash Fare: $9.99</p><p>Monthly Pass: $143.00</p></body></html>',
+    });
+
+    const result = await refreshCaTtc({ dryRun: true });
+
+    expect((result.warnings ?? [])[0]?.reason).toContain('parse failed');
+    expect(result.errors).toEqual([]);
+    const byField = Object.fromEntries(result.changes.map((c: RefreshChange) => [c.field, c.newValue]));
+    expect(byField['transport.singleRide']).toBe(STATIC_FARES.singleRide);
+    expect(byField['transport.monthlyPass']).toBe(STATIC_FARES.monthlyPass);
+  }, 30000);
+
+  it('1회 요금만 읽고 상한 횟수를 못 읽으면 둘 다 정적 값 + warnings', async () => {
+    fetchSpy.mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: async () => '<table><tr><td>PRESTO card</td><td>$3.60</td></tr></table>',
+    });
+
+    const result = await refreshCaTtc({ dryRun: true });
+
+    expect((result.warnings ?? [])[0]?.reason).toContain('parse failed');
+    const byField = Object.fromEntries(result.changes.map((c: RefreshChange) => [c.field, c.newValue]));
+    expect(byField['transport.singleRide']).toBe(STATIC_FARES.singleRide);
+    expect(byField['transport.monthlyPass']).toBe(STATIC_FARES.monthlyPass);
   }, 30000);
 
   it('dryRun=true: 파일 미갱신', async () => {

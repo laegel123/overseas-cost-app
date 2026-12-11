@@ -8,6 +8,9 @@
  * API 키 불필요 (공개 데이터).
  *
  * 방법: HTML fetch + parse (정적 fallback 포함).
+ *  - singleRide = 요금표 `PRESTO card` 행의 Adult 요금 (현금가 아님).
+ *  - monthlyPass = 월 요금 상한 = 상한 횟수 × singleRide (ADR-099). 성인 월 정기권은 2026-08-31 폐지됐고
+ *    12개월 약정 정기권은 쓰지 않는다. 상한 횟수는 페이지 문구에서 읽는다.
  */
 
 import { fetchWithRetry, readCity, writeCity, createCitySeed, redactErrorMessage } from './_common.mjs';
@@ -17,8 +20,8 @@ const TTC_FARE_URL = 'https://www.ttc.ca/Fares-and-passes';
 const FETCH_TIMEOUT_MS = 15000;
 
 export const STATIC_FARES = {
-  singleRide: 3.5,
-  monthlyPass: 156.3,
+  singleRide: 3.3,
+  monthlyPass: 155.1,
   taxiBase: 4.75,
 };
 
@@ -28,46 +31,44 @@ export const SOURCE = {
   url: 'https://www.ttc.ca/',
 };
 
+// 요금표의 `PRESTO card` 행 첫 칸 = Adult 요금.
+const PRESTO_ADULT_PATTERN = />\s*PRESTO card\s*<\/td>\s*<td[^>]*>\s*\$(\d+(?:\.\d+)?)\s*</i;
+// 월 상한 횟수 문구 — "the 47-fare cap", "reach 47 eligible TTC fares".
+const FARE_CAP_PATTERN = /(\d+)-fare cap|reach (\d+) eligible TTC fares/gi;
+
 /**
  * HTML 응답에서 운임 정보 파싱.
+ *
+ * `fareCap` 은 페이지의 상한 횟수 문구가 모두 같은 숫자일 때만 채운다 (서로 다르면 어느 쪽이 맞는지 알 수 없다).
+ * `monthlyPass` 는 `singleRide` 와 `fareCap` 을 둘 다 읽었을 때만 계산한다.
+ *
  * @param {string} html
- * @returns {{singleRide?: number, monthlyPass?: number}}
+ * @returns {{singleRide?: number, fareCap?: number, monthlyPass?: number}}
  */
 export function parseFareHtml(html) {
   const fares = {};
 
-  const singleRidePatterns = [
-    /Adult\s*(?:Cash\s*)?Fare[^$]*\$(\d+\.?\d*)/i,
-    /PRESTO[^$]*\$(\d+\.?\d*)/i,
-    /Single\s*Ride[^$]*\$(\d+\.?\d*)/i,
-  ];
-
-  for (const pattern of singleRidePatterns) {
-    const match = pattern.exec(html);
-    if (match) {
-      const value = parseFloat(match[1]);
-      if (value > 1 && value < 10) {
-        fares.singleRide = value;
-        break;
-      }
+  const singleRideMatch = PRESTO_ADULT_PATTERN.exec(html);
+  if (singleRideMatch) {
+    const value = parseFloat(singleRideMatch[1]);
+    if (value > 1 && value < 10) {
+      fares.singleRide = value;
     }
   }
 
-  const monthlyPassPatterns = [
-    /Monthly\s*Pass[^$]*\$(\d+\.?\d*)/i,
-    /Adult\s*Monthly[^$]*\$(\d+\.?\d*)/i,
-    /TTC\s*Monthly[^$]*\$(\d+\.?\d*)/i,
-  ];
-
-  for (const pattern of monthlyPassPatterns) {
-    const match = pattern.exec(html);
-    if (match) {
-      const value = parseFloat(match[1]);
-      if (value > 50 && value < 300) {
-        fares.monthlyPass = value;
-        break;
-      }
+  const caps = new Set();
+  for (const match of html.matchAll(FARE_CAP_PATTERN)) {
+    caps.add(parseInt(match[1] ?? match[2], 10));
+  }
+  if (caps.size === 1) {
+    const [cap] = caps;
+    if (cap >= 20 && cap <= 80) {
+      fares.fareCap = cap;
     }
+  }
+
+  if (fares.singleRide !== undefined && fares.fareCap !== undefined) {
+    fares.monthlyPass = Math.round(fares.fareCap * fares.singleRide * 100) / 100;
   }
 
   return fares;
@@ -94,11 +95,15 @@ export default async function refresh(opts = {}) {
       const html = await response.text();
       if (html && html.length > 0) {
         const parsed = parseFareHtml(html);
-        if (parsed.singleRide) {
+        // 둘 중 하나만 읽으면 monthlyPass(= 횟수 × singleRide)를 계산할 수 없으므로 둘 다 정적 값으로 둔다.
+        if (parsed.singleRide !== undefined && parsed.monthlyPass !== undefined) {
           newTransport.singleRide = parsed.singleRide;
-        }
-        if (parsed.monthlyPass) {
           newTransport.monthlyPass = parsed.monthlyPass;
+        } else {
+          warnings.push({
+            cityId,
+            reason: `TTC fare parse failed (singleRide=${parsed.singleRide ?? 'none'}, fareCap=${parsed.fareCap ?? 'none'}), using static fallback`,
+          });
         }
       }
     } catch (err) {

@@ -58,7 +58,7 @@ scripts/refresh/
   ├── ca_statcan.mjs      # 캐나다 식재료 (StatCan 주별 평균 소매가) + 라면·외식·카페 정적 추정치
   ├── ca_translink.mjs    # TransLink fare
   ├── ca_ttc.mjs          # TTC fare
-  ├── ca_stm.mjs          # STM fare
+  ├── ca_stm.mjs          # 몬트리올 fare (ARTM 요금표)
   │
   ├── us_hud.mjs          # 미국 HUD FMR (임차료)
   ├── us_census.mjs       # 미국 Census ACS (median rent)

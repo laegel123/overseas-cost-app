@@ -35,67 +35,91 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-const VALID_FARE_HTML = `
+// 2026-12-11 artm.quebec/en/fare-schedule 구조를 본뜬 픽스처. 행마다 제목 칸 + 가격 칸(일반·할인…)이 있고,
+// 팔지 않는 칸은 금액 대신 아이콘(svg)이다. 같은 페이지에 "All Modes AB"·"Weekly" 행이 섞여 있다.
+function fareRow(title: string, prices: string[]): string {
+  return `
+<tr>
+  <td class="content">
+    <p class="title"><strong>${title}</strong></p>
+    <p>Authorized on the STM’s 747 &#8211; YUL Aéroport Montréal-Trudeau / Centre-ville shuttle</p>
+    <button class="grille-tarifs__dropdown-toggle unstyled">Supports compatibles <svg width="6" height="10"><path d="M5.784 5.495z"/></svg></button>
+    <div class="grille-tarifs__dropdown-content"><p>Standard OPUS card</p></div>
+  </td>
+  ${prices.map((price) => `<td class="price">\n    ${price}                    </td>`).join('\n  ')}
+  <td class="more-infos"><button class="grille-tarifs__dropdown-toggle unstyled">Plus d'informations</button></td>
+</tr>`;
+}
+
+const NOT_SOLD = '<svg width="28" height="29"><path d="M21.7523 8.51746Z"/></svg>';
+
+function buildFareHtml({ single = '$3.75', monthly = '$110.00' }: { single?: string; monthly?: string } = {}): string {
+  return `
 <html>
 <body>
-  <h2>STM Fares</h2>
-  <p>1 trip: $3.75</p>
-  <p>Monthly pass: $94.00</p>
+  <p>Fares in effect starting July 1, 2026</p>
+  <table><tbody>
+    ${fareRow('1-trip, All Modes AB', ['$5.00', '$3.50', '$3.50'])}
+    ${fareRow('1-trip, All Modes A', [single, '$2.75', NOT_SOLD, '$2.75'])}
+    ${fareRow('2-trip, All Modes A', ['$7.00', '$5.00', '$5.00'])}
+    ${fareRow('Weekly, All Modes A', ['$33.25', '$20.00', '$20.00'])}
+    ${fareRow('Monthly, All Modes AB', ['$170.00', '$102.00', '$102.00', '$102.00'])}
+    ${fareRow('Monthly, All Modes A', [monthly, '$66.00', '$66.00', '$66.00'])}
+    ${fareRow('4-month, All Modes', ['$416.00', '$250.00'])}
+  </tbody></table>
 </body>
 </html>
 `;
+}
+
+const VALID_FARE_HTML = buildFareHtml();
 
 describe('parseFareHtml', () => {
-  it('정상 HTML 파싱: 1회권 + 월정기권 (CAD 단위)', () => {
+  it('지금 페이지 구조: 1-trip All Modes A 3.75, Monthly All Modes A 일반 110', () => {
     const fares = parseFareHtml(VALID_FARE_HTML);
     expect(fares.singleRide).toBe(3.75);
-    expect(fares.monthlyPass).toBe(94);
+    expect(fares.monthlyPass).toBe(110);
+  });
+
+  it('All Modes AB 행·할인 요금 칸은 잡지 않는다', () => {
+    const fares = parseFareHtml(VALID_FARE_HTML);
+    expect(fares.singleRide).not.toBe(5);
+    expect(fares.monthlyPass).not.toBe(170);
+    expect(fares.monthlyPass).not.toBe(66);
+  });
+
+  it('요금이 바뀌면 따라간다', () => {
+    const fares = parseFareHtml(buildFareHtml({ single: '$4.00', monthly: '$113.50' }));
+    expect(fares.singleRide).toBe(4);
+    expect(fares.monthlyPass).toBe(113.5);
   });
 
   it('빈 HTML: 빈 객체 반환', () => {
-    const fares = parseFareHtml('');
-    expect(fares.singleRide).toBeUndefined();
+    expect(parseFareHtml('')).toEqual({});
+  });
+
+  it('일반 요금 칸이 금액이 아니면 옆 칸(할인 요금)으로 넘어가지 않는다', () => {
+    const fares = parseFareHtml(buildFareHtml({ monthly: NOT_SOLD }));
+    expect(fares.singleRide).toBe(3.75);
     expect(fares.monthlyPass).toBeUndefined();
   });
 
-  it('다양한 1회권 패턴', () => {
-    const html1 = '<p>Single trip: $3.50</p>';
-    const html2 = '<p>Regular fare: $3.75</p>';
-    const html3 = '<p>3.50 $ par trajet</p>';
-
-    expect(parseFareHtml(html1).singleRide).toBe(3.5);
-    expect(parseFareHtml(html2).singleRide).toBe(3.75);
-    expect(parseFareHtml(html3).singleRide).toBe(3.5);
-  });
-
-  it('다양한 월정기권 패턴', () => {
-    const html1 = '<p>Unlimited monthly: $95.00</p>';
-    const html2 = '<p>OPUS Monthly: $97.00</p>';
-    const html3 = '<p>94.00 $ mensuel</p>';
-
-    expect(parseFareHtml(html1).monthlyPass).toBe(95);
-    expect(parseFareHtml(html2).monthlyPass).toBe(97);
-    expect(parseFareHtml(html3).monthlyPass).toBe(94);
-  });
-
   it('비정상적인 값 무시 (월정기권 > $200)', () => {
-    const html = '<p>Monthly pass: $250.00</p>';
-    const fares = parseFareHtml(html);
+    const fares = parseFareHtml(buildFareHtml({ monthly: '$250.00' }));
     expect(fares.monthlyPass).toBeUndefined();
   });
 });
 
 describe('constants', () => {
-  it('STATIC_FARES 정의', () => {
-    expect(STATIC_FARES.singleRide).toBeGreaterThan(0);
-    expect(STATIC_FARES.monthlyPass).toBeGreaterThan(0);
-    expect(STATIC_FARES.taxiBase).toBeGreaterThan(0);
+  it('STATIC_FARES: 1회 3.75, 월 정기권 110, 택시 3.85', () => {
+    expect(STATIC_FARES).toEqual({ singleRide: 3.75, monthlyPass: 110, taxiBase: 3.85 });
   });
 
   it('SOURCE 정의', () => {
     expect(SOURCE.category).toBe('transport');
-    expect(SOURCE.name).toContain('STM');
-    expect(SOURCE.url).toContain('stm');
+    expect(SOURCE.name).toContain('ARTM');
+    expect(SOURCE.url).toBe('https://www.artm.quebec/en/fare-schedule/');
+    expect(SOURCE.legacyNames).toEqual(['STM (Société de transport de Montréal)']);
   });
 });
 
@@ -120,17 +144,66 @@ describe('refresh (integration)', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   }, 30000);
 
-  it('정상 HTML 응답: 운임 파싱', async () => {
+  it('정상 HTML 응답: ARTM 요금표에서 읽은 값으로 갱신, warnings 없음', async () => {
     fetchSpy.mockResolvedValue({
       ok: true,
       status: 200,
-      text: async () => VALID_FARE_HTML,
+      text: async () => buildFareHtml({ single: '$4.00', monthly: '$113.50' }),
     });
 
     const result = await refreshCaStm({ dryRun: true });
 
     expect(result.source).toBe('ca_stm');
-    expect(result.changes.length).toBeGreaterThan(0);
+    expect(String(fetchSpy.mock.calls[0]?.[0])).toBe('https://www.artm.quebec/en/fare-schedule/');
+    expect(result.warnings).toEqual([]);
+    const byField = Object.fromEntries(result.changes.map((c: RefreshChange) => [c.field, c.newValue]));
+    expect(byField['transport.singleRide']).toBe(4);
+    expect(byField['transport.monthlyPass']).toBe(113.5);
+    expect(byField['transport.taxiBase']).toBe(STATIC_FARES.taxiBase);
+  }, 30000);
+
+  it('파싱 실패 (구조 변경): 정적 fallback + warnings, errors 는 비어 있음', async () => {
+    fetchSpy.mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: async () => '<html><body><p>1 trip: $9.00</p><p>Monthly pass: $94.00</p></body></html>',
+    });
+
+    const result = await refreshCaStm({ dryRun: true });
+
+    expect((result.warnings ?? [])[0]?.reason).toContain('parse failed');
+    expect(result.errors).toEqual([]);
+    const byField = Object.fromEntries(result.changes.map((c: RefreshChange) => [c.field, c.newValue]));
+    expect(byField['transport.singleRide']).toBe(STATIC_FARES.singleRide);
+    expect(byField['transport.monthlyPass']).toBe(STATIC_FARES.monthlyPass);
+  }, 30000);
+
+  it('기존 STM 출처 항목은 ARTM 으로 바뀐다 (중복 없음)', async () => {
+    const existingData = {
+      id: 'montreal',
+      name: { ko: '몬트리올', en: 'Montreal' },
+      country: 'CA',
+      currency: 'CAD',
+      region: 'na',
+      lastUpdated: '2026-05-02',
+      rent: { share: 600, studio: 900, oneBed: 1100, twoBed: 1300 },
+      food: { restaurantMeal: 20, cafe: 5, groceries: { milk1L: 3, eggs12: 4, rice1kg: 4, chicken1kg: 14, bread: 3 } },
+      transport: { monthlyPass: 94, singleRide: 3.75, taxiBase: 3.85 },
+      sources: [{ category: 'transport', name: 'STM (Société de transport de Montréal)', url: 'https://www.stm.info/', accessedAt: '2026-05-02' }],
+    };
+    const montrealPath = path.join(testDir, 'cities', 'montreal.json');
+    fs.writeFileSync(montrealPath, JSON.stringify(existingData));
+    fetchSpy.mockResolvedValue({ ok: true, status: 200, text: async () => VALID_FARE_HTML });
+
+    const result = await refreshCaStm();
+
+    expect(result.changes).toHaveLength(1);
+    expect(result.changes[0]).toMatchObject({ field: 'transport.monthlyPass', oldValue: 94, newValue: 110 });
+    const written = JSON.parse(fs.readFileSync(montrealPath, 'utf-8'));
+    expect(written.transport).toEqual({ monthlyPass: 110, singleRide: 3.75, taxiBase: 3.85 });
+    const transportSources = written.sources.filter((s: { category: string }) => s.category === 'transport');
+    expect(transportSources).toHaveLength(1);
+    expect(transportSources[0].name).toBe(SOURCE.name);
   }, 30000);
 
   it('dryRun=true: 파일 미갱신', async () => {

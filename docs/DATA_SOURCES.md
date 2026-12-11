@@ -207,6 +207,7 @@ CPI 또는 공공 가격조사 데이터에서 매핑. 항목별 매핑은 도�
 - **출처**: TTC fare 공식
 - **URL**: https://www.ttc.ca/Fares-and-passes
 - **자동화**: `ca_ttc.mjs`
+- **방법** (ADR-099): `singleRide` = 요금표 `PRESTO card` 행의 Adult 요금 (현금가 X). `monthlyPass` = **월 요금 상한** = 상한 횟수(페이지 문구에서 읽음) × `singleRide`. 성인 월 정기권은 2026-08-31 폐지, 월 상한제는 2026-09-01 시행. 12개월 약정 정기권은 쓰지 않는다. `taxiBase` 는 정적 값.
 
 ### 학비
 
@@ -235,10 +236,12 @@ CPI 또는 공공 가격조사 데이터에서 매핑. 항목별 매핑은 도�
 - 임차료 방법: Montreal CMA 의 `Apartment structures of six units and over` (6세대 이상 아파트) 평균 임대료 by # bedrooms. `share` 는 `studio × 0.65` 추정 (밴쿠버와 동일 기준 — ADR-078, ADR-059).
 - 식재료·외식: Statistics Canada Table 18-10-0245-01 — **Quebec 주 평균** (밴쿠버와 같은 품목·환산, ADR-098). `ramen`·`restaurantMeal`·`cafe` 는 정적 추정치
 
-### 교통 — STM
+### 교통 — ARTM (STM 지하철·버스)
 
-- **URL**: https://www.stm.info/en/info/fares
+- **출처**: ARTM (Autorité régionale de transport métropolitain) 요금표 — 몬트리올 권역 요금은 ARTM 이 정한다 (ADR-099)
+- **URL**: https://www.artm.quebec/en/fare-schedule/
 - **자동화**: `ca_stm.mjs`
+- **방법**: `monthlyPass` = "Monthly, All Modes A" 일반 요금, `singleRide` = "1-trip, All Modes A" 일반 요금 (Zone A = 몬트리올 섬). 요금표는 매년 7월 1일 기준으로 바뀐다. `taxiBase` 는 정적 값.
 
 ### 학비
 
