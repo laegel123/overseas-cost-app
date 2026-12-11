@@ -3446,7 +3446,7 @@ afterEach(() => {
 - [x] `monthlyFromSevenDayCap`: 7일 상한 × 30/7 소수 둘째 자리 반올림 (35 → 150, 18 → 77.14, ADR-101)
 - [x] `parseMtaFareHtml`: MTA 페이지 발췌 → 3·150, 급행 포함 상한(67)·할인 상한(17.50)·Single-Ride 티켓(3.50) 미사용, 상한 문구 금액이 서로 다르면 미정, 범위 밖 금액 무시, 차단 페이지는 빈 객체
 - [x] `parseLaMetroFareHtml`: LA Metro 상한 페이지 발췌 → 1.75·77.14, 일반 요금 묶음이 없으면 할인 상한(5·6)·EZ Transit Pass(110) 미사용, 1일 상한 미사용, 묶음 금액이 서로 다르면 미정
-- [x] `parseKingCountyFareHtml`: King County Metro 페이지 발췌 → 3·108, 주석 속 Vanpool Pass(99) 미사용, 성인 요금이 바뀌면 그 요금 가치 행, 성인 묶음이 없으면 할인·ORCA LIFT·Access 미사용, 행이 없거나 금액이 서로 다르면 미정
+- [x] `parseKingCountyFareHtml`: King County Metro 페이지 발췌 → 3·108, 주석 속 Vanpool Pass(99) 미사용, 성인 요금이 바뀌면 그 요금 가치 행, 성인 묶음이 없으면 할인·ORCA LIFT·Access 미사용, 행이 없거나 금액이 서로 다르거나 칸이 2개가 아니면 미정
 - [x] 뉴욕·LA·시애틀 refresh: 페이지 발췌에서 3·150 / 1.75·77.14 / 3·108, 문구 불일치·범위 밖이면 정적 값 + warnings, MTA 403 은 정적 값 + warnings
 - [x] 일반 파서 도시(보스턴) refresh: 페이지를 받았는데 값을 못 읽으면 정적 값 + warnings (빈 응답 포함, ADR-101)
 - [x] MTA, LA Metro, SFMTA, King County Metro, MBTA 5개 fare 페이지

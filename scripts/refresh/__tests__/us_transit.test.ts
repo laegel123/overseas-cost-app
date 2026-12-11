@@ -396,6 +396,12 @@ describe('parseKingCountyFareHtml', () => {
     expect(parseKingCountyFareHtml(kingCountyPage(KING_COUNTY_ADULT, kingCountyTable(rows)))).toEqual({ singleRide: 3 });
   });
 
+  it('표에 열이 더해져 행의 칸이 2개가 아니면 monthlyPass 를 정하지 않는다', () => {
+    const table = kingCountyTable(KING_COUNTY_PUGETPASS_ROWS).replace(/<\/td>\n\s*<\/tr>/g, '</td><td>$1.00</td></tr>');
+    expect(table).toContain('<td>$108.00</td><td>$1.00</td></tr>');
+    expect(parseKingCountyFareHtml(kingCountyPage(KING_COUNTY_ADULT, table))).toEqual({ singleRide: 3 });
+  });
+
   it('같은 요금 가치의 행이 서로 다른 금액이면 monthlyPass 를 정하지 않는다', () => {
     const html = kingCountyPage(
       KING_COUNTY_ADULT,
