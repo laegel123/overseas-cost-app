@@ -30,8 +30,8 @@
     }
   },
   "transport": {
-    "monthlyPass": 81,
-    "singleRide": 3,
+    "monthlyPass": 86,
+    "singleRide": 2.85,
     "taxiBase": 3.5
   },
   "tuition": [
@@ -73,7 +73,7 @@
       "category": "transport",
       "name": "SFMTA",
       "url": "https://www.sfmta.com/fares",
-      "accessedAt": "2026-05-03"
+      "accessedAt": "2026-12-11"
     },
     {
       "category": "tuition",

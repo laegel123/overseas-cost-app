@@ -763,7 +763,7 @@
         }
       },
       "transport": {
-        "monthlyPass": 94,
+        "monthlyPass": 110,
         "singleRide": 3.75,
         "taxiBase": 3.85
       },
@@ -791,12 +791,6 @@
       },
       "sources": [
         {
-          "category": "transport",
-          "name": "STM (Société de transport de Montréal)",
-          "url": "https://www.stm.info/",
-          "accessedAt": "2026-05-02"
-        },
-        {
           "category": "tuition",
           "name": "McGill · Concordia · UdeM 공식 국제학생 학비 페이지 (정적 추정치)",
           "url": "https://www.mcgill.ca/student-accounts/tuition-charges",
@@ -818,6 +812,12 @@
           "category": "food",
           "name": "Adapted from Statistics Canada, Table 18-10-0245-01 (주 평균 소매가 · 라면·외식·카페는 정적 추정치)",
           "url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810024501",
+          "accessedAt": "2026-12-11"
+        },
+        {
+          "category": "transport",
+          "name": "ARTM (Autorité régionale de transport métropolitain)",
+          "url": "https://www.artm.quebec/en/fare-schedule/",
           "accessedAt": "2026-12-11"
         }
       ]
@@ -1217,7 +1217,7 @@
       },
       "transport": {
         "monthlyPass": 99,
-        "singleRide": 2.75,
+        "singleRide": 3,
         "taxiBase": 2.6
       },
       "tuition": [
@@ -1254,7 +1254,7 @@
           "category": "transport",
           "name": "King County Metro",
           "url": "https://kingcounty.gov/en/dept/metro/fares-and-payment",
-          "accessedAt": "2026-05-03"
+          "accessedAt": "2026-12-11"
         },
         {
           "category": "tuition",
@@ -1370,8 +1370,8 @@
         }
       },
       "transport": {
-        "monthlyPass": 81,
-        "singleRide": 3,
+        "monthlyPass": 86,
+        "singleRide": 2.85,
         "taxiBase": 3.5
       },
       "tuition": [
@@ -1413,7 +1413,7 @@
           "category": "transport",
           "name": "SFMTA",
           "url": "https://www.sfmta.com/fares",
-          "accessedAt": "2026-05-03"
+          "accessedAt": "2026-12-11"
         },
         {
           "category": "tuition",
@@ -1736,8 +1736,8 @@
         }
       },
       "transport": {
-        "monthlyPass": 156.3,
-        "singleRide": 3.5,
+        "monthlyPass": 155.1,
+        "singleRide": 3.3,
         "taxiBase": 4.75
       },
       "tuition": [
@@ -1767,7 +1767,7 @@
           "category": "transport",
           "name": "TTC (Toronto Transit Commission)",
           "url": "https://www.ttc.ca/",
-          "accessedAt": "2026-05-02"
+          "accessedAt": "2026-12-11"
         },
         {
           "category": "tuition",
