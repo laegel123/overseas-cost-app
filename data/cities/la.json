@@ -30,7 +30,7 @@
     }
   },
   "transport": {
-    "monthlyPass": 100,
+    "monthlyPass": 77.14,
     "singleRide": 1.75,
     "taxiBase": 4.1
   },
@@ -72,8 +72,8 @@
     {
       "category": "transport",
       "name": "LA Metro",
-      "url": "https://www.metro.net/riding/fares/",
-      "accessedAt": "2026-05-03"
+      "url": "https://www.metro.net/fares/fare-capping/",
+      "accessedAt": "2026-12-11"
     },
     {
       "category": "tuition",
