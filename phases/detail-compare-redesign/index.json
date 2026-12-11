@@ -29,7 +29,10 @@
     {
       "step": 3,
       "name": "rent-detail",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-12-11T18:01:45+0900",
+      "completed_at": "2026-12-11T18:25:23+0900",
+      "summary": "월세 상세를 식비·교통 트리에 태웠다 — `DIFF_LIST_CATEGORIES` 에 `rent` 를 더하고, 그 가운데 **고르는 목록**을 `PICK_LIST_CATEGORIES = new Set(['rent'])` 로 갈랐다(`isPickList`). 트리는 하나다: 순서는 `summarizePriceDiffs` 의 정렬을 버리고 `buildSections` 순서(RENT_ROWS 고정)로 되돌리고, 머리 글자는 섹션 라벨('주거 형태') + 오른쪽 '눌러서 선택', 요약 카드는 고른 줄의 `diff` 하나를 말한다. **DiffRow 추가 prop**: `onPress?: () => void` + `selected?: boolean`(둘 다 선택 prop, 미지정 시 종전 렌더). **DiffSummaryCard 추가 prop**: `lead?: string`(기본값 없음 — 식비·교통 호출부가 `lead=\"평균\"` 을 명시로 넘기고 월세는 생략. 기본값 '평균' 은 월세에서 지우는 sentinel 이 필요해 더 복잡했다), `counts?`(옵셔널로 바꿈 — 없으면 칩 없음), `lines?: readonly {label,value}[]`(금액 줄, testID `detail-hero-line-<n>`). `mostExpensive`/`cheapest` 는 required-nullable 그대로라 월세가 `null` 을 넘긴다. **고른 줄 표식**: 배경 tint `bg-light`(#F0F5F9 토큰 — 주황·청록 막대와 섞이지 않는다) + 이름 앞 `✓`(`detail-row-<key>-check`, navy) + `accessibilityState.selected` 3중 인코딩. 새 색 없음. **testID**: `detail-section-주거 형태` → `detail-rent-list`(+`detail-rent-axis`), 행 `-share/-studio/-oneBed/-twoBed` 유지 + `-diff`·`-bar`·`-check` 추가, `-mult`·`detail-hero-footer`(월세)·이모지 박스 소멸. 옛 트리의 `section.selectable` 분기는 도달 불가가 되어 제거(`Section.selectable` 플래그 자체는 `singlePickSection`/`resolveRentChoice` 가 계속 쓴다). **테스트**: 월세 케이스 11건 → 14건으로 교체, 도시끼리 월세 2건 재작성 + 한쪽 결측 1건 신규, 옛 구성 본보기 4건을 rent→visa 로 이동(출처 푸터·환율 부제·도시끼리 부제 2건·도시끼리 출처 묶음), DiffRow +6 / DiffSummaryCard +7. detail 94→100개·전체 2634→2653개 통과. **Maestro `rent-inline-cycle.yaml`**: `detail-rent-list` + 요약 카드 문구 단정(`.*1베드룸 월세는.*` — Maestro 텍스트는 전체 매칭이라 `.*` 필요). **실기 실행 통과**(iPhone 17 Pro dev 빌드) — category-food·category-transport 도 함께 통과(교통은 step 2 의 미검증을 여기서 해소). 다만 Metro 의 파일 워처가 이 워크트리의 변경을 반영하지 않아(캐시된 번들을 계속 서빙) `expo start --clear` 로 재시작한 뒤에야 앱이 새 JS 를 받았다 — GOTCHAS §7 과 별개 함정. AC 의 `grep -n detail-rent-list <화면 파일>` 은 testID 가 `detail-${cat}-list` 템플릿이라(step 2 설계) 리터럴로 잡히지 않는다 — 대신 헤더 주석에 생성되는 리터럴 3개를 적어 뒀고, 실제 존재는 Jest·실기 Maestro 가 보증한다."
     },
     {
       "step": 4,

@@ -37,7 +37,7 @@
 | 설정 unknown 라벨 | "미선택" | "아직 모름 모드" (`PERSONA_LABEL.unknown`) | `src/lib/persona.ts` |
 | 배수 단위 | PRD 산문 "↑1.9배" | 화면 표기 "↑1.9×" (구현 = UI_GUIDE) | `src/lib/format.ts` |
 | 광고 배너 | 디자인 원본 없음 | 홈·비교·상세 하단 anchored adaptive 배너, 로드 전 0 높이, 탭바 인접 border-t (ADR-077) | `AdBanner.native.tsx`, `Screen.tsx` footer |
-| 상세 5개(월세·교통·학비·세금·비자)·비교 화면 표기 | 원 단위 금액 + 퍼센트 차이 + 환율·출처 띠 (§상세·비교 공통 구성, ADR-103) | **부분 구현** — 교통 상세는 새 구성(ADR-103 step 2, 식비와 같은 JSX). 월세·학비·세금·비자 상세와 비교 화면은 아직 만원 표기(`1.2만원 → 2.2만원`)·배수(`↑1.9×`)·이모지 타일·제목 아래 환율 부제의 옛 구성이고 step 3~6 에서 화면별로 구현한다 | `detail/…/[category].tsx` (`DIFF_LIST_CATEGORIES`), `compare/[cityId].tsx`, `phases/detail-compare-redesign/` |
+| 상세 5개(월세·교통·학비·세금·비자)·비교 화면 표기 | 원 단위 금액 + 퍼센트 차이 + 환율·출처 띠 (§상세·비교 공통 구성, ADR-103) | **부분 구현** — 교통(step 2)·월세(step 3) 상세는 새 구성(식비와 같은 JSX). 학비·세금·비자 상세와 비교 화면은 아직 만원 표기(`1.2만원 → 2.2만원`)·배수(`↑1.9×`)·이모지 타일·제목 아래 환율 부제의 옛 구성이고 step 4~6 에서 화면별로 구현한다 | `detail/…/[category].tsx` (`DIFF_LIST_CATEGORIES`), `compare/[cityId].tsx`, `phases/detail-compare-redesign/` |
 
 ## 디자인 원칙
 
@@ -176,9 +176,9 @@ border-radius
 
 ### GroceryRow (Detail 항목 행 — 식비 제외)
 
-> ⚠ **ADR-103 으로 교체 예정** — 범위 안 상세 5개가 `DiffRow` 로 가면 쓰임이 남지 않는다 (교통은 step 2 에서 빠졌고 월세·학비·세금·비자가 남았다. 정리는 step 7).
+> ⚠ **ADR-103 으로 교체 예정** — 범위 안 상세 5개가 `DiffRow` 로 가면 쓰임이 남지 않는다 (교통 step 2·월세 step 3 에서 빠졌고 학비·세금·비자가 남았다. 정리는 step 7).
 >
-> 식비 상세는 ADR-102 부터, 교통 상세는 ADR-103 step 2 부터 `DiffRow` 를 쓴다. GroceryRow 는 지금 빌드의 월세·학비·세금·비자 행이다.
+> 식비 상세는 ADR-102 부터, 교통·월세 상세는 ADR-103 step 2·3 부터 `DiffRow` 를 쓴다. GroceryRow 는 지금 빌드의 학비·세금·비자 행이다.
 
 - 36×36 이모지 박스(hot 시 `#FFE9DC`, 정상 `#F0F5F9`), 13px Manrope 700 품목명, `1.2만 → 2.2만` 11px tiny.
 - 우측 배수 13px Manrope 800.
@@ -186,7 +186,7 @@ border-radius
 ### 식비 상세 (ADR-102)
 
 위에서 아래로: 제목(부제 없음) → 환율 띠 → 요약 카드 → 차이순 목록 → 출처 띠. 금액은 전부 원 단위.
-아래 부품은 교통 상세와 **공용**이다 (ADR-103 step 2 — 같은 JSX).
+아래 부품은 교통·월세 상세와 **공용**이다 (ADR-103 step 2·3 — 같은 JSX).
 
 - **InfoBand** — `bg-light` 띠, 왼쪽 흰 태그("환율"·"출처"). 환율: `1 CAD = ` + 원화 금액만 굵게, 오른쪽 끝 "11월 8일 기준".
   1원 미만 통화는 단위를 키운다(`1,000 VND = 53원`). 출처: 짧은 기관 이름 한 줄("**캐나다 통계청** Statistics Canada" —
@@ -201,9 +201,10 @@ border-radius
 
 > 위 §식비 상세 의 규칙을 **월세·교통·학비·세금·비자 상세 + 비교 화면**(`app/compare/[cityId].tsx`)으로 넓힌 사양.
 > 홈·즐겨찾기·설정·출처·개인정보 화면은 **범위 밖** — 만원 표기(`formatKRW`)·배수(`↑1.9×`) 그대로다. 금액을 내지 않는
-> 비교 탭(`app/(tabs)/compare.tsx`)은 해당 없다. 화면당 step 하나로 바꾸는 중이다 — **구현된 것은 교통 상세(step 2)** 이고,
+> 비교 탭(`app/(tabs)/compare.tsx`)은 해당 없다. 화면당 step 하나로 바꾸는 중이다 — **구현된 것은 교통 상세(step 2)·월세 상세(step 3)** 이고,
 > 아직 "미구현" 표시가 붙은 화면은 §Hero card · §ComparePair · §GroceryRow · §카테고리별 상세 화면 사양 의 옛 구성이다.
-> 어느 상세 카테고리가 새 구성을 쓰는지는 화면 파일의 `DIFF_LIST_CATEGORIES` 가 단일 출처다 (식비·교통).
+> 어느 상세 카테고리가 새 구성을 쓰는지는 화면 파일의 `DIFF_LIST_CATEGORIES` 가 단일 출처다 (식비·교통·월세).
+> 그 가운데 **고르는 목록**(줄을 눌러 비교 기준을 바꾸는 화면)은 `PICK_LIST_CATEGORIES` 가 단일 출처다 (월세).
 
 **공통 규칙** (범위 안 모든 화면)
 
@@ -236,16 +237,28 @@ border-radius
 - testID: `detail-transport-list` / `detail-transport-axis` (즉 `detail-<카테고리>-list`), 행은 `detail-row-monthlyPass`·
   `-singleRide`·`-taxiBase` + `-diff`·`-bar`. 옛 `detail-section-교통 수단`·`detail-hero-footer`·`-mult` 는 없어졌다.
 
-#### 🏠 rent (월세) 상세 — **미구현 — step 3**
+#### 🏠 rent (월세) 상세
 
-눌러서 주거 형태를 고르는 동작(ADR-060 — 전역 단일 선택 `useRentChoiceStore`, 결측은 `resolveRentChoice` fallback)을 유지한다.
+식비·교통과 **같은 JSX** 가 그린다 (`DIFF_LIST_CATEGORIES` 에 `rent` 가 들어 있다). 다른 점은 **고르는 목록**(`PICK_LIST_CATEGORIES`)
+이라는 것뿐이다 — 눌러서 주거 형태를 고르는 동작(ADR-060 — 전역 단일 선택 `useRentChoiceStore`, 결측은 `resolveRentChoice`
+fallback, 선택 기준은 **대상 도시**)을 그대로 유지한다.
 
 - **요약 카드는 "평균" 이 아니라 고른 형태 하나의 차이**다 — 한 사람이 4형태를 동시에 거주하지 않는다(ADR-060).
-  첫 줄은 `{도시} 셰어하우스 월세는 {기준}보다`(고른 형태를 `월세` 앞 수식어로 둬 조사가 흔들리지 않게 한다),
-  큰 글자는 그 형태의 차이(`+66%`), 그 아래 두 도시의 금액 두 줄. 개수 칩과 "가장 비싼/싼 항목" 줄은 그리지 않는다.
+  첫 줄은 `{도시} 셰어하우스 월세는 {기준}보다`(고른 형태를 `월세` 앞 수식어로 둬 조사가 흔들리지 않게 한다 — `topicParticle` 은
+  라벨 `월세` 로 고른다), 큰 글자는 그 형태의 차이(`2.1배`·`+66%`, 앞말 `평균` 없음 = `DiffSummaryCard` 의 `lead` 미지정),
+  그 아래 두 도시의 금액 두 줄(`{기준} 776,667원` / `{도시} 1,605,578원` — `lines`). 개수 칩(`counts` 미지정)과
+  "가장 비싼/싼 항목" 줄(`null`)은 그리지 않는다.
 - **목록은 4개 형태를 모두** 기준선 막대로 보여 주고(셰어하우스 / 원룸·스튜디오 / 1베드룸 / 2베드룸), **고른 줄을 표시**한다.
   줄을 누르면 그 형태가 선택된다(종전의 행 탭 순환 자리). **순서는 고정**(셰어하우스 → 2베드룸, 차이순 아님 — 주인 결정),
-  막대 기준은 공통 규칙 그대로(4개 가운데 차이가 가장 큰 줄이 끝에 닿는다).
+  막대 기준은 공통 규칙 그대로(4개 가운데 차이가 가장 큰 줄이 끝에 닿는다 — `summarizePriceDiffs` 의 `maxAbsPct`).
+- 목록 머리는 `주거 형태` + 오른쪽 `눌러서 선택` (식비의 "차이가 큰 순서" + "N 항목" 자리).
+- **고른 줄 표식은 색만이 아니다** — 배경 tint `bg-light` + 이름 앞 `✓` + `accessibilityState.selected` 3중 인코딩.
+  행 전체를 주황(`bg-orange`, 옛 `GroceryRow` 의 selected)으로 칠하지 않는다 — 주황 막대가 묻힌다.
+- 데이터 규칙은 종전 그대로: 서울 모드는 한쪽이라도 값이 없는 형태의 줄을 생략하고, 도시끼리 모드는 `—` + 차이·막대 없음
+  (고른 형태가 그런 줄이면 요약 카드의 큰 글자와 그쪽 금액 줄도 `—`). 줄이 하나도 없으면 "주거 데이터가 아직 준비되지
+  않았어요." 빈 상태. 미국 도시의 `rent.censusMedian` 은 화면에 내지 않는다.
+- testID: `detail-rent-list` / `detail-rent-axis`, 줄은 `detail-row-share`·`-studio`·`-oneBed`·`-twoBed` + `-diff`·`-bar`·
+  `-check`, 요약 카드 금액 줄은 `detail-hero-line-0`·`-1`. 옛 `detail-section-주거 형태`·`detail-hero-footer`·`-mult` 는 없어졌다.
 
 #### 비교 화면 (`app/compare/[cityId].tsx`) — **미구현 — step 4**
 
@@ -295,14 +308,16 @@ border-radius
 
 ## 카테고리별 상세 화면 사양
 
-> ⚠ 월세·학비·세금·비자 상세는 **ADR-103 으로 교체 예정**이다 (step 3·5·6) — 새 구성은 §상세·비교 공통 구성. 아래는 디자인 원안 + 지금 빌드 기준이다.
-> **교통은 이미 교체됐다** (step 2) — 아래 §🚇 transport (교통) 상세 는 더 이상 지금 빌드가 아니다.
+> ⚠ 학비·세금·비자 상세는 **ADR-103 으로 교체 예정**이다 (step 5·6) — 새 구성은 §상세·비교 공통 구성. 아래는 디자인 원안 + 지금 빌드 기준이다.
+> **교통(step 2)·월세(step 3)는 이미 교체됐다** — 아래 §🏠 rent (월세) 상세 · §🚇 transport (교통) 상세 는 더 이상 지금 빌드가 아니다.
 
 > ⚠ **v1.0 현황:** 아래 hero 라벨·섹션·행 구성은 구현과 다르다. Detail hero 는 카테고리 전용 라벨 대신 `{카테고리} · {선택 항목}` 캡션을 쓰고, rent 는 행 탭 순환(ADR-060), tuition/tax 는 시트 단일 선택(ADR-061)이며, **페르소나 전용 진입 가드는 없다**. tax 는 데이터 부재로 no-data 경로만. (전체 편차: 상단 §v1.0 구현 현황)
 
 식비(food) 외 5개 카테고리. 모두 동일 골격: navy hero(카테고리 합계) → 섹션 라벨 → 항목 행 → 출처. 섹션·행 구성만 카테고리별로 다름.
 
 ### 🏠 rent (월세) 상세
+
+> ⚠ **교체 완료 (ADR-103 step 3)** — 지금 빌드는 §상세·비교 공통 구성 의 §🏠 rent (월세) 상세 다. 아래는 디자인 원안 기록이다.
 
 - **navy hero**: 라벨 "월 임차료 (메디안)", 좌·우값은 페르소나 매핑 (student=share, worker=oneBed). 가운데 배수.
 - **섹션 1**: "주거 형태" — 4행 (RentRow): 셰어 / 원룸·스튜디오 / 1베드룸 / 2베드룸. 각 행: 36×36 아이콘 박스(`house`) + "셰어" 13px M700 + "70만 → 180만" 11px tiny + 우측 배수.

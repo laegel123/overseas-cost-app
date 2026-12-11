@@ -116,6 +116,17 @@ python3 -c "import sys;d=open(sys.argv[1],'rb').read();print(d.find('도시끼�
 Debug 빌드에는 `main.jsbundle` 이 없다. 또 Metro 로그에 `iOS Bundling` 줄이 **한 줄도 없으면**
 앱이 Metro 에서 JS 를 받지 않았다는 뜻이다.
 
+**Metro 가 이 워크트리의 파일 변경을 못 보는 수도 있다** (2026-12-11 detail-compare-redesign step 3):
+Debug 빌드 + 이 워크트리의 Metro 인데도 flow 가 **옛 화면**(예: 새 testID 대신 `detail-section-…`)을
+본다면 워처가 죽은 것이다. 확인법 — 소스 문자열을 잠깐 바꾸고 같은 번들 URL 을 다시 받아 본다:
+
+```bash
+curl -s "http://localhost:8081/node_modules/expo-router/entry.bundle?platform=ios&dev=true&minify=false" \
+  | grep -c '<바꾼 문자열>'   # 0 이면 Metro 가 변경을 못 봤다 (URL 마다 그래프가 따로라 새 URL 은 최신이다)
+```
+
+고치는 법은 Metro 재시작뿐이다: `npx expo start --port 8081 --clear`.
+
 ## 8. takeScreenshot 직후 탭은 유실될 수 있다
 
 `takeScreenshot` 바로 다음 `tapOn` 이 간헐적으로 내비게이션을 놓친다 (동일 시퀀스가 스크린샷 없으면 안정).

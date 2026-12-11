@@ -21,9 +21,13 @@
  *   - 출처는 도시별로 묶어 양쪽 모두 노출 (ADR-076 — 화면에 나온 값의 출처는 화면에).
  * 서울은 항상 왼쪽이다 — 서울이 대상으로 들어오면 서울 모드 주소로 정규화한다.
  *
- * **차이 목록 구성** (`DIFF_LIST_CATEGORIES` — 식비 ADR-102, 교통 ADR-103): 환율 띠 →
- * 요약 카드(평균 차이) → 차이순 한 목록(기준선 막대) → 출처 띠. 금액은 전부 원 단위.
- * 아직 옮기지 않은 카테고리(월세·학비·세금·비자)는 종전 구성 그대로다 (step 3·5·6).
+ * **차이 목록 구성** (`DIFF_LIST_CATEGORIES` — 식비 ADR-102, 교통·월세 ADR-103): 환율 띠 →
+ * 요약 카드 → 한 목록(기준선 막대) → 출처 띠. 금액은 전부 원 단위.
+ * 아직 옮기지 않은 카테고리(학비·세금·비자)는 종전 구성 그대로다 (step 5·6).
+ *
+ * 그 가운데 **고르는 목록** (`PICK_LIST_CATEGORIES` — 월세): 목록 순서가 차이순이 아니라
+ * 고정이고, 줄을 누르면 그 주거 형태가 선택되며(ADR-060), 요약 카드는 평균이 아니라
+ * **고른 형태 하나**의 차이를 말한다.
  *
  * 하단 footer: AdBanner (ready 상태만, ADR-077)
  */
@@ -37,7 +41,10 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useShallow } from 'zustand/react/shallow';
 
 import { AdBanner } from '@/components';
-import { DiffSummaryCard } from '@/components/cards/DiffSummaryCard';
+import {
+  DiffSummaryCard,
+  type DiffSummaryCardProps,
+} from '@/components/cards/DiffSummaryCard';
 import { HeroCard } from '@/components/cards/HeroCard';
 import { DiffRow } from '@/components/DiffRow';
 import { ErrorView } from '@/components/ErrorView';
@@ -107,13 +114,22 @@ function isValidCategory(c: string | undefined): c is SourceCategory {
 }
 
 /**
- * 차이 목록 구성(환율 띠 → 요약 카드 → 차이순 한 목록 → 출처 띠)을 쓰는 카테고리.
- * 식비가 ADR-102 로 먼저 옮겨왔고, ADR-103 이 범위를 넓혀 교통이 더해졌다. 월세·학비·
- * 세금·비자는 아직 옛 구성이라 이 집합에 없다 (step 3·5·6 에서 하나씩 더한다).
+ * 차이 목록 구성(환율 띠 → 요약 카드 → 한 목록 → 출처 띠)을 쓰는 카테고리.
+ * 식비가 ADR-102 로 먼저 옮겨왔고, ADR-103 이 범위를 넓혀 교통·월세가 더해졌다. 학비·
+ * 세금·비자는 아직 옛 구성이라 이 집합에 없다 (step 5·6 에서 하나씩 더한다).
  *
- * 교통은 식비와 구조가 같다 (선택 없는 항목 목록) — 같은 JSX 가 두 카테고리를 그린다.
+ * 세 카테고리를 **같은 JSX** 가 그린다 — 트리를 복제하지 않는다. 그래서 목록·축의 testID 는
+ * `detail-<카테고리>-list` / `-axis` 템플릿이고 리터럴(`detail-food-list`·`detail-transport-list`·
+ * `detail-rent-list`)은 이 파일에 없다 — grep 으로 찾을 때 주의한다.
  */
-const DIFF_LIST_CATEGORIES = new Set<SourceCategory>(['food', 'transport']);
+const DIFF_LIST_CATEGORIES = new Set<SourceCategory>(['food', 'transport', 'rent']);
+
+/**
+ * 차이 목록 가운데 **고르는 목록** — 줄을 누르면 비교 기준이 바뀐다 (월세의 주거 형태,
+ * ADR-060). 식비·교통과 달리 (1) 목록 순서가 고정이고 (2) 고른 줄에 표식이 붙고
+ * (3) 요약 카드가 평균이 아니라 고른 줄 하나를 말한다 (ADR-103).
+ */
+const PICK_LIST_CATEGORIES = new Set<SourceCategory>(['rent']);
 
 type Row = {
   key: string;
@@ -230,6 +246,14 @@ function rowValues(
         ? convertToKRW(cityRaw, city.currency, fx)
         : null,
   };
+}
+
+/**
+ * 차이 목록 구성의 금액 한 토막 — 원 단위 (ADR-103 결정 2). 결측(`null`)은 `—` 로
+ * 적는다 (ADR-089 — 0원으로 꾸미지 않는다).
+ */
+function krwOrMissing(value: number | null | undefined): string {
+  return value === null || value === undefined ? MISSING_VALUE : formatKRWFull(value);
 }
 
 /** 세금 행·선택 줄의 표시 이름 — `연봉 8,000만원 (직접 입력)`. */
@@ -879,9 +903,56 @@ export default function DetailScreen(): React.ReactElement {
   const categoryLabel = CATEGORY_LABEL[cat];
   // ADR-102·ADR-103 — 차이순 한 목록. 묶음(식비의 외식·식재료)을 풀어 한 번에 정렬한다.
   const isDiffList = DIFF_LIST_CATEGORIES.has(cat);
-  const diffSummary = summarizePriceDiffs(
-    isDiffList ? sections.flatMap((s) => s.rows) : [],
-  );
+  // 월세는 고르는 목록 (ADR-060) — 아래에서 순서·요약 카드·줄 탭이 갈린다.
+  const isPickList = PICK_LIST_CATEGORIES.has(cat);
+  const diffRows = isDiffList ? sections.flatMap((s) => s.rows) : [];
+  const diffSummary = summarizePriceDiffs(diffRows);
+  // 고르는 목록의 순서는 **고정**이다 (주인 결정 — 익숙한 크기 순서가 찾기 쉽다).
+  // `summarizePriceDiffs` 에서는 막대 기준(`maxAbsPct`)만 쓰고 정렬 결과는 버린다.
+  const listItems = isPickList
+    ? [...diffSummary.items].sort(
+        (a, b) =>
+          diffRows.findIndex((r) => r.key === a.key) -
+          diffRows.findIndex((r) => r.key === b.key),
+      )
+    : diffSummary.items;
+  // 고른 줄 — 서울 모드·도시끼리 모드 모두 `resolveRentChoice` (대상 도시 기준, ADR-060).
+  const selectedItem =
+    isPickList && selectedRow !== undefined
+      ? listItems.find((item) => item.key === selectedRow.key)
+      : undefined;
+  // 요약 카드의 큰 글자: 식비·교통은 평균, 월세는 고른 형태 하나의 차이 (ADR-103).
+  const summaryDiff = isPickList ? selectedItem?.diff ?? null : diffSummary.average;
+  // 고른 형태는 카테고리 라벨 앞 수식어 — 조사는 라벨("월세") 로 고르므로 흔들리지 않는다.
+  const summarySubject =
+    isPickList && selectedRow !== undefined
+      ? `${selectedRow.name} ${categoryLabel}`
+      : categoryLabel;
+  const summaryParts: Pick<
+    DiffSummaryCardProps,
+    'lead' | 'counts' | 'lines' | 'mostExpensive' | 'cheapest'
+  > = isPickList
+    ? {
+        // 카드가 한 형태만 말하므로 "평균" 앞말·개수 칩·최고/최저 줄은 없다 (ADR-103).
+        lines: [
+          { label: baseCity.name.ko, value: krwOrMissing(selectedRow?.baseVal) },
+          { label: city.name.ko, value: krwOrMissing(selectedRow?.cityVal) },
+        ],
+        mostExpensive: null,
+        cheapest: null,
+      }
+    : {
+        lead: '평균',
+        counts: diffSummary.counts,
+        mostExpensive: diffSummary.mostExpensive && {
+          name: diffSummary.mostExpensive.name,
+          label: diffSummary.mostExpensive.diff.label,
+        },
+        cheapest: diffSummary.cheapest && {
+          name: diffSummary.cheapest.name,
+          label: diffSummary.cheapest.diff.label,
+        },
+      };
   const categorySources = city.sources.filter((s) => s.category === cat);
   // 도시끼리 모드는 양쪽 값을 함께 보여주므로 출처도 도시별로 묶어 둘 다 (ADR-076).
   const baseCategorySources = baseCity.sources.filter((s) => s.category === cat);
@@ -939,67 +1010,74 @@ export default function DetailScreen(): React.ReactElement {
 
         <View className="px-screen-x mt-3">
           <DiffSummaryCard
-            caption={`${city.name.ko} ${categoryLabel}${topicParticle(categoryLabel)} ${
+            caption={`${city.name.ko} ${summarySubject}${topicParticle(categoryLabel)} ${
               baseCity.name.ko
             }${
               // "서울보다 평균 비슷" 은 어색하다 — 비슷할 때만 말을 바꾼다.
-              diffSummary.average?.kind === 'same' ? ' 대비' : '보다'
+              summaryDiff?.kind === 'same' ? ' 대비' : '보다'
             }`}
-            average={diffSummary.average}
-            counts={diffSummary.counts}
-            mostExpensive={
-              diffSummary.mostExpensive && {
-                name: diffSummary.mostExpensive.name,
-                label: diffSummary.mostExpensive.diff.label,
-              }
-            }
-            cheapest={
-              diffSummary.cheapest && {
-                name: diffSummary.cheapest.name,
-                label: diffSummary.cheapest.diff.label,
-              }
-            }
+            average={summaryDiff}
+            {...summaryParts}
             testID="detail-hero"
           />
         </View>
 
         <View className="px-screen-x mt-4" testID={`detail-${cat}-list`}>
           <View className="flex-row items-center justify-between mb-2">
-            <MonoLabel>차이가 큰 순서</MonoLabel>
-            <Tiny color="gray-2">{diffSummary.items.length} 항목</Tiny>
+            {/* 고르는 목록은 차이순이 아니라 묶음 이름 + "눌러서 선택" 이다 (ADR-103). */}
+            <MonoLabel>
+              {isPickList ? singlePickSection?.label ?? '' : '차이가 큰 순서'}
+            </MonoLabel>
+            <Tiny color="gray-2">
+              {isPickList ? '눌러서 선택' : `${listItems.length} 항목`}
+            </Tiny>
           </View>
-          {/* 축 안내 — 두 글자가 DiffRow 의 기준선에서 만난다. 남는 폭을 반씩 나누므로
-              basis 는 DiffRow 의 바깥 열 + 간격 (이름 88 + 10, 가격 72 + 10) 이다. */}
-          <View className="flex-row px-3 mb-1" testID={`detail-${cat}-axis`}>
-            <View className="grow basis-[98px] items-end pr-1.5">
-              <Tiny numberOfLines={1}>{`← ${baseCity.name.ko}보다 쌈`}</Tiny>
+          {listItems.length === 0 ? (
+            // 고르는 목록만 비어 있을 수 있다 (월세 데이터 결측 — 식비·교통은 필수 항목).
+            <View className="bg-light-2 rounded-card p-4">
+              <Small color="gray-2">
+                {singlePickSection?.emptyText ?? '데이터 준비 중'}
+              </Small>
             </View>
-            <View className="grow basis-[82px] items-start pl-1.5">
-              <Tiny numberOfLines={1}>비쌈 →</Tiny>
-            </View>
-          </View>
-          <View className="bg-white rounded-card border border-line overflow-hidden">
-            {diffSummary.items.map((row, idx) => (
-              <DiffRow
-                key={row.key}
-                name={row.name}
-                baseLabel={`${baseCity.name.ko} ${
-                  row.baseVal === null ? MISSING_VALUE : formatKRWFull(row.baseVal)
-                }`}
-                cityPrice={
-                  row.cityVal === null ? MISSING_VALUE : formatKRWFull(row.cityVal)
-                }
-                diff={row.diff}
-                barRatio={
-                  row.diff === null || diffSummary.maxAbsPct === 0
-                    ? 0
-                    : Math.abs(row.diff.pct) / diffSummary.maxAbsPct
-                }
-                isLast={idx === diffSummary.items.length - 1}
-                testID={`detail-row-${row.key}`}
-              />
-            ))}
-          </View>
+          ) : (
+            <>
+              {/* 축 안내 — 두 글자가 DiffRow 의 기준선에서 만난다. 남는 폭을 반씩 나누므로
+                  basis 는 DiffRow 의 바깥 열 + 간격 (이름 88 + 10, 가격 72 + 10) 이다. */}
+              <View className="flex-row px-3 mb-1" testID={`detail-${cat}-axis`}>
+                <View className="grow basis-[98px] items-end pr-1.5">
+                  <Tiny numberOfLines={1}>{`← ${baseCity.name.ko}보다 쌈`}</Tiny>
+                </View>
+                <View className="grow basis-[82px] items-start pl-1.5">
+                  <Tiny numberOfLines={1}>비쌈 →</Tiny>
+                </View>
+              </View>
+              <View className="bg-white rounded-card border border-line overflow-hidden">
+                {listItems.map((row, idx) => (
+                  <DiffRow
+                    key={row.key}
+                    name={row.name}
+                    baseLabel={`${baseCity.name.ko} ${krwOrMissing(row.baseVal)}`}
+                    cityPrice={krwOrMissing(row.cityVal)}
+                    diff={row.diff}
+                    barRatio={
+                      row.diff === null || diffSummary.maxAbsPct === 0
+                        ? 0
+                        : Math.abs(row.diff.pct) / diffSummary.maxAbsPct
+                    }
+                    isLast={idx === listItems.length - 1}
+                    {...(isPickList
+                      ? {
+                          // ADR-060 — 선택은 전역 단일 store (비교 화면·홈이 같이 읽는다).
+                          onPress: () => setRentChoice(row.key as RentChoice),
+                          selected: row.key === selectedRow?.key,
+                        }
+                      : {})}
+                    testID={`detail-row-${row.key}`}
+                  />
+                ))}
+              </View>
+            </>
+          )}
         </View>
 
         <View className="px-screen-x mt-3">
@@ -1118,28 +1196,22 @@ export default function DetailScreen(): React.ReactElement {
                       ? null
                       : computeMultiplier(row.baseVal, row.cityVal);
                   // 도시끼리 모드의 학비·세금 행은 선택 줄이 따로 있어 행 자체는
-                  // 탭 대상이 아니다 (어느 도시의 시트인지 모호).
+                  // 탭 대상이 아니다 (어느 도시의 시트인지 모호). 월세의 인라인 선택은
+                  // 새 구성(`PICK_LIST_CATEGORIES`)으로 옮겨가 이 트리에 남지 않았다.
                   const isSheetPick =
                     section.pickerKind !== undefined &&
                     section.pickerCities === undefined;
-                  const isSinglePick = section.selectable === true || isSheetPick;
                   const isSelected =
-                    isSinglePick && selectedRow !== undefined && row.key === selectedRow.key;
+                    isSheetPick && selectedRow !== undefined && row.key === selectedRow.key;
                   // GroceryRow 가 자체 px-3 을 가짐 — selected 배경이 카드 좌우
                   // 모서리까지 닿게 하기 위해 wrapping padding 제거.
                   // exactOptionalPropertyTypes: onPress 는 단일 선택일 때만 spread.
-                  const singlePickProps =
-                    section.selectable === true
-                      ? {
-                          onPress: () => setRentChoice(row.key as RentChoice),
-                          selected: isSelected,
-                        }
-                      : isSheetPick
-                        ? {
-                            onPress: () => setSheetCityId(cityId ?? null),
-                            selected: isSelected,
-                          }
-                        : {};
+                  const singlePickProps = isSheetPick
+                    ? {
+                        onPress: () => setSheetCityId(cityId ?? null),
+                        selected: isSelected,
+                      }
+                    : {};
                   return (
                     <GroceryRow
                       key={row.key}

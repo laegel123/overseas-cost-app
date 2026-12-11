@@ -1,5 +1,7 @@
-# UC(ADR-060): 월세 상세는 행을 탭해 4 주거형태(셰어/원룸/1베드/2베드)를 단일 선택.
-# 선택이 hero 캡션('월세 · {형태}')에 즉시 반영. 서울·밴쿠버 모두 4행 데이터 보유 → 결정적.
+# UC(ADR-060): 월세 상세는 줄을 탭해 4 주거형태(셰어/원룸/1베드/2베드)를 단일 선택.
+# 선택이 요약 카드 문구('{도시} {형태} 월세는 {기준}보다')에 즉시 반영 (ADR-103 step 3).
+# 서울·밴쿠버 모두 4행 데이터 보유 → 결정적.
+# Maestro 텍스트 단정은 전체 매칭이라 앞뒤를 `.*` 로 감싼다 (GOTCHAS 참고).
 appId: com.laegel.overseascostapp
 tags:
   - detail
@@ -9,12 +11,12 @@ tags:
 - tapOn:
     id: 'compare-pair-rent'
 - assertVisible:
-    id: 'detail-section-주거 형태'
-# 1베드룸 선택 → hero 캡션 반영
+    id: 'detail-rent-list'
+# 1베드룸 선택 → 요약 카드 문구 반영
 - tapOn:
     id: 'detail-row-oneBed'
-- assertVisible: '월세 · 1베드룸'
-# 셰어하우스로 변경 → hero 캡션 반영
+- assertVisible: '.*1베드룸 월세는.*'
+# 셰어하우스로 변경 → 요약 카드 문구 반영
 - tapOn:
     id: 'detail-row-share'
-- assertVisible: '월세 · 셰어하우스'
+- assertVisible: '.*셰어하우스 월세는.*'

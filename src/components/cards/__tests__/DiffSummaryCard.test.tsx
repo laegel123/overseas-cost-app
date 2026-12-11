@@ -4,6 +4,7 @@ import { DiffSummaryCard, type DiffSummaryCardProps } from '../DiffSummaryCard';
 
 const defaultProps: DiffSummaryCardProps = {
   caption: '밴쿠버 식비는 서울보다',
+  lead: '평균',
   average: { kind: 'up', label: '+24%' },
   counts: { up: 6, same: 3, down: 1 },
   mostExpensive: { name: '식당 한 끼', label: '2.1배' },
@@ -79,5 +80,78 @@ describe('DiffSummaryCard', () => {
   it('남색 카드 (bg-navy)', () => {
     renderCard();
     expect(screen.getByTestId('card').props.className).toContain('bg-navy');
+  });
+
+  it('금액 줄 (lines) 미지정 → 그리지 않는다 (식비·교통 — 단가 합계 없음)', () => {
+    renderCard();
+    expect(screen.queryByTestId('card-line-0')).toBeNull();
+  });
+
+  // ADR-103 — 월세 요약 카드: 한 형태만 말하므로 앞말("평균")·개수 칩이 없고
+  // 큰 글자 아래 두 도시의 금액 줄이 붙는다.
+  describe('한 항목만 말하는 카드 (월세)', () => {
+    const pickProps: DiffSummaryCardProps = {
+      caption: '밴쿠버 원룸·스튜디오 월세는 서울보다',
+      average: { kind: 'up', label: '2.1배' },
+      lines: [
+        { label: '서울', value: '776,667원' },
+        { label: '밴쿠버', value: '1,605,578원' },
+      ],
+      mostExpensive: null,
+      cheapest: null,
+      testID: 'card',
+    };
+
+    it('앞말 없음 — 큰 글자가 차이 하나뿐', () => {
+      render(<DiffSummaryCard {...pickProps} />);
+      const average = screen.getByTestId('card-average');
+      expect(within(average).getByText('2.1배')).toBeTruthy();
+      expect(within(average).queryByText('평균')).toBeNull();
+    });
+
+    it('금액 줄 2개 — 라벨 + 금액', () => {
+      render(<DiffSummaryCard {...pickProps} />);
+      const first = screen.getByTestId('card-line-0');
+      expect(within(first).getByText('서울')).toBeTruthy();
+      expect(within(first).getByText('776,667원')).toBeTruthy();
+      const second = screen.getByTestId('card-line-1');
+      expect(within(second).getByText('밴쿠버')).toBeTruthy();
+      expect(within(second).getByText('1,605,578원')).toBeTruthy();
+    });
+
+    it('개수 칩 없음 (counts 미지정)', () => {
+      render(<DiffSummaryCard {...pickProps} />);
+      expect(screen.queryByTestId('card-chip-up')).toBeNull();
+      expect(screen.queryByTestId('card-chip-same')).toBeNull();
+      expect(screen.queryByTestId('card-chip-down')).toBeNull();
+    });
+
+    it('가장 비싼/싼 항목 줄 없음', () => {
+      render(<DiffSummaryCard {...pickProps} />);
+      expect(screen.queryByTestId('card-most-expensive')).toBeNull();
+      expect(screen.queryByTestId('card-cheapest')).toBeNull();
+    });
+
+    it('비교 불가(average=null) → 큰 글자 `—` + 금액 줄은 그대로', () => {
+      render(
+        <DiffSummaryCard
+          {...pickProps}
+          average={null}
+          lines={[
+            { label: '밴쿠버', value: '—' },
+            { label: '도쿄', value: '585,000원' },
+          ]}
+        />,
+      );
+      expect(within(screen.getByTestId('card-average')).getByText('—')).toBeTruthy();
+      expect(within(screen.getByTestId('card-line-0')).getByText('—')).toBeTruthy();
+    });
+
+    it('testID 생략 → 금액 줄에도 testID 없음', () => {
+      const { testID: _omit, ...noTestID } = pickProps;
+      render(<DiffSummaryCard {...noTestID} />);
+      expect(screen.queryByTestId('card-line-0')).toBeNull();
+      expect(screen.getByText('776,667원')).toBeTruthy();
+    });
   });
 });

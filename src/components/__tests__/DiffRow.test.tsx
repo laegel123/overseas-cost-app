@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import { DiffRow, type DiffRowProps } from '../DiffRow';
 
@@ -95,5 +95,60 @@ describe('DiffRow', () => {
   it('isLast 미지정 → bottom border', () => {
     renderRow();
     expect(screen.getByTestId('row').props.className).toContain('border-b');
+  });
+
+  // ADR-103 — 고르는 목록(월세)만 쓰는 선택 prop. 넘기지 않으면 렌더가 종전과 같다.
+  describe('고르는 목록 (onPress · selected)', () => {
+    it('onPress 미지정 → 일반 View (Pressable 아님) + 선택 표식 없음', () => {
+      renderRow();
+      const row = screen.getByTestId('row');
+      expect(row.props.accessibilityRole).toBeUndefined();
+      expect(row.props.accessibilityState).toBeUndefined();
+      expect(row.props.className).not.toContain('bg-light');
+      expect(screen.queryByTestId('row-check')).toBeNull();
+    });
+
+    it('onPress → Pressable (role=button) + 탭 시 호출', () => {
+      const onPress = jest.fn();
+      renderRow({ onPress });
+      const row = screen.getByTestId('row');
+      expect(row.props.accessibilityRole).toBe('button');
+      fireEvent.press(row);
+      expect(onPress).toHaveBeenCalledTimes(1);
+    });
+
+    it('selected → 배경 tint(bg-light) + 체크 표시 + accessibilityState.selected', () => {
+      renderRow({ onPress: jest.fn(), selected: true });
+      const row = screen.getByTestId('row');
+      expect(row.props.className).toContain('bg-light');
+      // 막대의 주황·청록과 섞이지 않는 중성 배경 — 행 전체를 주황으로 칠하지 않는다.
+      expect(row.props.className).not.toContain('bg-orange');
+      expect(row.props.accessibilityState).toEqual({ selected: true });
+      expect(within(row).getByTestId('row-check').props.children).toBe('✓');
+      // 이름은 그대로 (체크가 이름 앞에 붙는다)
+      expect(within(row).getByText('식당 한 끼')).toBeTruthy();
+    });
+
+    it('selected=false → 표식 없음 + accessibilityState.selected=false', () => {
+      renderRow({ onPress: jest.fn() });
+      const row = screen.getByTestId('row');
+      expect(row.props.className).not.toContain('bg-light');
+      expect(row.props.accessibilityState).toEqual({ selected: false });
+      expect(screen.queryByTestId('row-check')).toBeNull();
+    });
+
+    it('접근성 라벨은 선택 여부와 무관하게 같다 (selected 는 state 로 전한다)', () => {
+      renderRow({ onPress: jest.fn(), selected: true });
+      expect(screen.getByTestId('row').props.accessibilityLabel).toBe(
+        '식당 한 끼, 서울 10,000원, 21,000원, 2.1배',
+      );
+    });
+
+    it('testID 생략 → 체크 표시에도 testID 없음', () => {
+      const { testID: _omit, ...noTestID } = defaultProps;
+      render(<DiffRow {...noTestID} onPress={jest.fn()} selected />);
+      expect(screen.queryByTestId('row-check')).toBeNull();
+      expect(screen.getByText('✓')).toBeTruthy();
+    });
   });
 });

@@ -297,105 +297,187 @@ describe('DetailScreen', () => {
     });
   });
 
-  describe('rent 카테고리', () => {
-    it('주거 형태 섹션 mount', async () => {
-      setupMocks({ category: 'rent' });
+  describe('rent 카테고리 (ADR-103 — 고르는 차이 목록)', () => {
+    // fx CAD=980 · 서울 모드. 서울 35만/65만/120만/180만 vs 밴쿠버 93.1만/176.4만/
+    // 225.4만/333.2만 → 셰어 166% (2.7배) · 원룸 171.4% (2.7배) · 1베드 +88% · 2베드 +85%.
+    // 합산 hero 는 의미가 없어 (한 사람이 4 형태 동시 거주 X) 요약 카드가 **고른 형태
+    // 하나**를 말한다. 기본 선택 = 'share' (ADR-060), 줄 탭으로 교체.
+    async function renderRent(overrides?: Parameters<typeof setupMocks>[0]) {
+      setupMocks({ category: 'rent', ...overrides });
       render(<DetailScreen />);
       await flush();
-      expect(screen.getByTestId('detail-section-주거 형태')).toBeTruthy();
+    }
+
+    it('옛 구성(섹션 묶음·이모지 타일·배수·hero footer)은 없고 한 목록에 4 항목', async () => {
+      await renderRent();
+      expect(screen.queryByTestId('detail-section-주거 형태')).toBeNull();
+      expect(screen.queryByTestId('detail-hero-footer')).toBeNull();
+      expect(screen.queryByTestId('detail-row-share-mult')).toBeNull();
+      expect(screen.queryByTestId('detail-row-share-emoji-box')).toBeNull();
+
+      const list = screen.getByTestId('detail-rent-list');
+      expect(within(list).getAllByTestId(/^detail-row-[A-Za-z0-9]+$/)).toHaveLength(4);
+      expect(within(list).getByText('주거 형태'.toUpperCase())).toBeTruthy();
+      expect(within(list).getByText('눌러서 선택')).toBeTruthy();
+      expect(within(list).queryByText('차이가 큰 순서'.toUpperCase())).toBeNull();
+      // 월세 화면에 만원 표기가 남지 않는다 (ADR-103 결정 2).
+      expect(within(screen.getByTestId('detail-screen')).queryByText(/만원/)).toBeNull();
     });
 
-    // fx CAD=980 + fixture: share 35만 vs 93.1만 / oneBed 120만 vs 225.4만.
-    // hero 합산 모드는 의미가 없어 (한 사람이 4 형태 동시 거주 X) "선택된 행
-    // 1 개 기준" 으로 비교. 기본 선택 = 'share' (셰어하우스), 행 탭으로 교체.
+    it('순서는 차이순이 아니라 고정 — 셰어 → 원룸 → 1베드 → 2베드 (주인 결정)', async () => {
+      await renderRent();
+      const ids = within(screen.getByTestId('detail-rent-list'))
+        .getAllByTestId(/^detail-row-[A-Za-z0-9]+$/)
+        .map((node) => node.props.testID);
+      expect(ids).toEqual([
+        'detail-row-share',
+        'detail-row-studio',
+        'detail-row-oneBed',
+        'detail-row-twoBed',
+      ]);
+    });
 
-    it('기본 선택 = 셰어하우스 → hero 좌·우값이 share 값과 일치', async () => {
-      setupMocks({ category: 'rent' });
-      render(<DetailScreen />);
-      await flush();
+    it('행 — "서울 350,000원" + 도시 금액 원 단위 + 차이 표기 · 막대', async () => {
+      await renderRent();
 
+      const share = screen.getByTestId('detail-row-share');
+      expect(within(share).getByText('셰어하우스')).toBeTruthy();
+      expect(within(share).getByText('서울 350,000원')).toBeTruthy();
+      expect(within(share).getByText('931,000원')).toBeTruthy();
+      expect(screen.getByTestId('detail-row-share-diff').props.children).toBe('2.7배');
+
+      expect(
+        within(screen.getByTestId('detail-row-oneBed')).getByText('서울 1,200,000원'),
+      ).toBeTruthy();
+      expect(
+        within(screen.getByTestId('detail-row-oneBed')).getByText('2,254,000원'),
+      ).toBeTruthy();
+      expect(screen.getByTestId('detail-row-oneBed-diff').props.children).toBe('+88%');
+      expect(screen.getByTestId('detail-row-twoBed-diff').props.children).toBe('+85%');
+
+      // 막대 — 4개 가운데 차이가 가장 큰 원룸(171.4%)이 끝에 닿는다 (정렬은 안 하지만
+      // 길이 기준은 식비와 같은 maxAbsPct).
+      expect(screen.getByTestId('detail-row-studio-bar').props.style).toMatchObject({
+        width: '100%',
+      });
+      expect(screen.getByTestId('detail-row-studio-bar').props.className).toContain(
+        'bg-orange',
+      );
+      expect(
+        parseFloat(screen.getByTestId('detail-row-share-bar').props.style.width),
+      ).toBeCloseTo(96.9, 1);
+      expect(
+        parseFloat(screen.getByTestId('detail-row-oneBed-bar').props.style.width),
+      ).toBeCloseTo(51.25, 2);
+    });
+
+    it('축 안내 — "← 서울보다 쌈" / "비쌈 →"', async () => {
+      await renderRent();
+      const axis = screen.getByTestId('detail-rent-axis');
+      expect(within(axis).getByText('← 서울보다 쌈')).toBeTruthy();
+      expect(within(axis).getByText('비쌈 →')).toBeTruthy();
+    });
+
+    it('요약 카드 — 고른 형태 하나의 차이 + 두 금액, "평균"·개수 칩·최고/최저 없음', async () => {
+      await renderRent();
       const hero = screen.getByTestId('detail-hero');
-      expect(within(hero).getByText('35만원')).toBeTruthy();
-      expect(within(hero).getByText('93.1만원')).toBeTruthy();
-      expect(within(hero).getByText(/셰어하우스/)).toBeTruthy();
+      expect(within(hero).getByText('밴쿠버 셰어하우스 월세는 서울보다')).toBeTruthy();
+      const average = screen.getByTestId('detail-hero-average');
+      expect(within(average).getByText('2.7배')).toBeTruthy();
+      expect(within(average).queryByText('평균')).toBeNull();
+
+      expect(within(screen.getByTestId('detail-hero-line-0')).getByText('서울')).toBeTruthy();
+      expect(
+        within(screen.getByTestId('detail-hero-line-0')).getByText('350,000원'),
+      ).toBeTruthy();
+      expect(
+        within(screen.getByTestId('detail-hero-line-1')).getByText('밴쿠버'),
+      ).toBeTruthy();
+      expect(
+        within(screen.getByTestId('detail-hero-line-1')).getByText('931,000원'),
+      ).toBeTruthy();
+
+      expect(screen.queryByTestId('detail-hero-chip-up')).toBeNull();
+      expect(screen.queryByTestId('detail-hero-most-expensive')).toBeNull();
+      expect(screen.queryByTestId('detail-hero-cheapest')).toBeNull();
     });
 
-    it('hero footer — "선택한 항목 기준 (탭으로 변경)"', async () => {
-      setupMocks({ category: 'rent' });
-      render(<DetailScreen />);
-      await flush();
+    it('고른 줄 표식 — 배경 tint + 체크 표시 + accessibilityState.selected (색만 아님)', async () => {
+      await renderRent();
 
-      const footer = screen.getByTestId('detail-hero-footer');
-      expect(within(footer).getByText('선택한 항목 기준 (탭으로 변경)')).toBeTruthy();
+      const share = screen.getByTestId('detail-row-share');
+      expect(share.props.className).toContain('bg-light');
+      expect(share.props.accessibilityState).toEqual({ selected: true });
+      expect(screen.getByTestId('detail-row-share-check').props.children).toBe('✓');
+
+      for (const key of ['studio', 'oneBed', 'twoBed']) {
+        const row = screen.getByTestId(`detail-row-${key}`);
+        expect(row.props.className).not.toContain('bg-light');
+        expect(row.props.accessibilityState).toEqual({ selected: false });
+        expect(screen.queryByTestId(`detail-row-${key}-check`)).toBeNull();
+      }
+      // 행 전체를 주황으로 칠하지 않는다 — 주황 막대가 묻힌다 (ADR-103).
+      expect(share.props.className).not.toContain('bg-orange');
     });
 
-    it('selected 시각 (bg-orange) 은 기본 share 행에만 적용 (사용자 피드백 2026-05-06)', async () => {
-      setupMocks({ category: 'rent' });
-      render(<DetailScreen />);
-      await flush();
-
-      expect(screen.getByTestId('detail-row-share').props.className).toContain('bg-orange');
-      expect(screen.getByTestId('detail-row-studio').props.className).not.toContain('bg-orange');
-      expect(screen.getByTestId('detail-row-oneBed').props.className).not.toContain('bg-orange');
-      expect(screen.getByTestId('detail-row-twoBed').props.className).not.toContain('bg-orange');
-    });
-
-    it('1베드룸 행 탭 → hero 값/캡션이 oneBed 로 갱신 + selected 강조 이동', async () => {
-      setupMocks({ category: 'rent' });
-      render(<DetailScreen />);
-      await flush();
+    it('1베드룸 줄 탭 → 요약 카드 문구·차이·금액이 oneBed 로 갱신 + 표식 이동', async () => {
+      await renderRent();
 
       await act(async () => {
         fireEvent.press(screen.getByTestId('detail-row-oneBed'));
       });
 
       const hero = screen.getByTestId('detail-hero');
-      expect(within(hero).getByText('120만원')).toBeTruthy();
-      expect(within(hero).getByText('225.4만원')).toBeTruthy();
-      expect(within(hero).getByText(/1베드룸/)).toBeTruthy();
+      expect(within(hero).getByText('밴쿠버 1베드룸 월세는 서울보다')).toBeTruthy();
+      expect(within(screen.getByTestId('detail-hero-average')).getByText('+88%')).toBeTruthy();
+      expect(
+        within(screen.getByTestId('detail-hero-line-0')).getByText('1,200,000원'),
+      ).toBeTruthy();
+      expect(
+        within(screen.getByTestId('detail-hero-line-1')).getByText('2,254,000원'),
+      ).toBeTruthy();
 
-      // selected 강조 이동 — share 에는 없고 oneBed 에 있어야 함
-      expect(screen.getByTestId('detail-row-share').props.className).not.toContain('bg-orange');
-      expect(screen.getByTestId('detail-row-oneBed').props.className).toContain('bg-orange');
+      expect(screen.getByTestId('detail-row-share').props.className).not.toContain('bg-light');
+      expect(screen.getByTestId('detail-row-oneBed').props.className).toContain('bg-light');
+      expect(screen.queryByTestId('detail-row-share-check')).toBeNull();
+      expect(screen.getByTestId('detail-row-oneBed-check')).toBeTruthy();
+      // 목록 순서는 선택과 무관하게 고정이다.
+      expect(
+        within(screen.getByTestId('detail-rent-list'))
+          .getAllByTestId(/^detail-row-[A-Za-z0-9]+$/)
+          .map((node) => node.props.testID)[0],
+      ).toBe('detail-row-share');
     });
 
     // PR #24 review 이슈 1 — Detail 의 selectedRow fallback 이 resolveRentChoice
     // 정책 (share → studio → oneBed → twoBed) 을 따르는지. 단순 rows[0] fallback
     // 이면 RENT_ROWS 정의 순서가 달라질 때 silently 어긋날 수 있다.
-    it('store=oneBed + city.oneBed=null → resolveRentChoice fallback 으로 share 선택 강조', async () => {
+    it('store=oneBed + city.oneBed=null → resolveRentChoice fallback 으로 share 선택', async () => {
       useRentChoiceStore.getState().setRentChoice('oneBed');
-      const cityWithNoOneBed = {
-        ...vancouverValid,
-        rent: { ...vancouverValid.rent, oneBed: null },
-      };
-      setupMocks({ category: 'rent', city: cityWithNoOneBed });
-      render(<DetailScreen />);
-      await flush();
+      await renderRent({
+        city: { ...vancouverValid, rent: { ...vancouverValid.rent, oneBed: null } },
+      });
 
-      const hero = screen.getByTestId('detail-hero');
-      expect(within(hero).getByText('35만원')).toBeTruthy();
-      expect(within(hero).getByText('93.1만원')).toBeTruthy();
-      expect(screen.getByTestId('detail-row-share').props.className).toContain('bg-orange');
-      // oneBed 행은 cRaw null 로 rows 에서 제외 (selectableSection.rows 빌드 단계)
+      expect(
+        within(screen.getByTestId('detail-hero')).getByText('밴쿠버 셰어하우스 월세는 서울보다'),
+      ).toBeTruthy();
+      expect(screen.getByTestId('detail-row-share').props.className).toContain('bg-light');
+      // oneBed 행은 cityVal null 로 rows 에서 제외 (서울 모드 — rowValues 정책)
       expect(screen.queryByTestId('detail-row-oneBed')).toBeNull();
     });
 
-    it('store 에 oneBed 가 미리 박혀 있으면 hero 가 oneBed 기준으로 mount (영속화 — ADR-060)', async () => {
+    it('store 에 oneBed 가 미리 박혀 있으면 oneBed 기준으로 mount (영속화 — ADR-060)', async () => {
       useRentChoiceStore.getState().setRentChoice('oneBed');
-      setupMocks({ category: 'rent' });
-      render(<DetailScreen />);
-      await flush();
+      await renderRent();
 
-      const hero = screen.getByTestId('detail-hero');
-      expect(within(hero).getByText('120만원')).toBeTruthy();
-      expect(within(hero).getByText('225.4만원')).toBeTruthy();
-      expect(screen.getByTestId('detail-row-oneBed').props.className).toContain('bg-orange');
+      expect(
+        within(screen.getByTestId('detail-hero')).getByText('밴쿠버 1베드룸 월세는 서울보다'),
+      ).toBeTruthy();
+      expect(screen.getByTestId('detail-row-oneBed').props.className).toContain('bg-light');
     });
 
     it('탭으로 바꾼 선택은 store 에 반영된다 (Compare 화면 연동의 단일 출처)', async () => {
-      setupMocks({ category: 'rent' });
-      render(<DetailScreen />);
-      await flush();
+      await renderRent();
 
       expect(useRentChoiceStore.getState().rentChoice).toBe('share');
 
@@ -406,19 +488,64 @@ describe('DetailScreen', () => {
       expect(useRentChoiceStore.getState().rentChoice).toBe('twoBed');
     });
 
-    it('rent 행은 Pressable (accessibilityRole=button), food 행은 일반 View', async () => {
-      setupMocks({ category: 'rent' });
-      const { unmount } = render(<DetailScreen />);
-      await flush();
-      const rentRow = screen.getByTestId('detail-row-share');
-      expect(rentRow.props.accessibilityRole).toBe('button');
-      unmount();
+    it('rent 줄은 Pressable (accessibilityRole=button), food 줄은 일반 View', async () => {
+      await renderRent();
+      expect(screen.getByTestId('detail-row-share').props.accessibilityRole).toBe('button');
+      screen.unmount();
 
       setupMocks({ category: 'food' });
       render(<DetailScreen />);
       await flush();
-      const foodRow = screen.getByTestId('detail-row-restaurantMeal');
-      expect(foodRow.props.accessibilityRole).toBeUndefined();
+      expect(
+        screen.getByTestId('detail-row-restaurantMeal').props.accessibilityRole,
+      ).toBeUndefined();
+    });
+
+    it('제목 아래 부제 없음 — 환율은 띠로, 출처는 기관 이름 띠로', async () => {
+      await renderRent();
+      const topbar = screen.getByTestId('detail-topbar');
+      expect(within(topbar).getByText('월세 · 밴쿠버')).toBeTruthy();
+      expect(within(topbar).queryByText(/CAD/)).toBeNull();
+
+      expect(collectTexts(screen.toJSON()).join('')).toContain('1 CAD = 980원');
+      expect(screen.getByTestId('detail-rate-date').props.children).toBe('4월 30일 기준');
+      // rent 출처 = vancouver fixture 의 'CMHC Rental Market Survey'. 호스트가
+      // `AGENCY_BY_HOST` 에 없어 줄인 이름 경로로 표시된다 (실데이터 월세 출처 호스트는
+      // 전부 표에 있다 — §9.3.3).
+      expect(
+        within(screen.getByTestId('detail-source-0')).getByText('CMHC Rental Market Survey'),
+      ).toBeTruthy();
+      expect(screen.getByTestId('detail-sources-date').props.children).toBe('4월 30일 갱신');
+      expect(screen.queryByText(/출처 \d+개/)).toBeNull();
+    });
+
+    it('주거 데이터가 하나도 없으면 빈 상태 문구 (요약 카드는 `—`)', async () => {
+      await renderRent({
+        city: {
+          ...vancouverValid,
+          rent: { share: null, studio: null, oneBed: null, twoBed: null },
+        },
+      });
+
+      expect(
+        within(screen.getByTestId('detail-rent-list')).getByText(
+          '주거 데이터가 아직 준비되지 않았어요.',
+        ),
+      ).toBeTruthy();
+      expect(screen.queryByTestId('detail-row-share')).toBeNull();
+      expect(screen.queryByTestId('detail-rent-axis')).toBeNull();
+      const hero = screen.getByTestId('detail-hero');
+      expect(within(hero).getByText('밴쿠버 월세는 서울보다')).toBeTruthy();
+      expect(within(screen.getByTestId('detail-hero-average')).getByText('—')).toBeTruthy();
+    });
+
+    it('광고 footer 는 그대로 (ADR-077 — ready 화면)', async () => {
+      useAdsStore.setState({ status: 'ready', canRequestAds: true });
+      await renderRent();
+      expect(screen.getByTestId('ad-banner')).toBeTruthy();
+      await act(async () => {
+        useAdsStore.getState().reset();
+      });
     });
   });
 
@@ -825,9 +952,10 @@ describe('DetailScreen', () => {
       ).toBeTruthy();
     });
 
-    it('옛 구성 카테고리(월세) 출처 푸터는 종전 그대로: 헤더(N개 + 갱신 MM-DD) + 출처 목록', async () => {
-      // 교통은 ADR-103 step 2 로 띠 구성으로 옮겨갔다 — 옛 푸터의 본보기는 월세다.
-      setupMocks({ category: 'rent' });
+    it('옛 구성 카테고리(비자) 출처 푸터는 종전 그대로: 헤더(N개 + 갱신 MM-DD) + 출처 목록', async () => {
+      // 교통은 ADR-103 step 2, 월세는 step 3 으로 띠 구성으로 옮겨갔다 — 옛 푸터의
+      // 본보기는 비자다 (학비·세금·비자가 step 5·6 까지 옛 구성으로 남는다).
+      setupMocks({ category: 'visa' });
       render(<DetailScreen />);
       await flush();
 
@@ -837,8 +965,8 @@ describe('DetailScreen', () => {
       expect(screen.getByTestId('detail-source-0')).toBeTruthy();
     });
 
-    it('옛 구성 카테고리(월세)는 제목 아래 환율 부제 유지 (ADR-103 step 3 전)', async () => {
-      setupMocks({ category: 'rent' });
+    it('옛 구성 카테고리(비자)는 제목 아래 환율 부제 유지 (ADR-103 step 6 전)', async () => {
+      setupMocks({ category: 'visa' });
       render(<DetailScreen />);
       await flush();
       expect(
@@ -1060,8 +1188,10 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
       expect(within(hero).queryByText('서울')).toBeNull();
     });
 
+    // 부제는 옛 구성 카테고리에만 남는다 (ADR-103 — 새 구성은 환율 띠). 월세가
+    // step 3 으로 옮겨가 본보기를 비자로 바꿨다.
     it('부제 = 두 도시 통화 모두 한 줄 (기준 → 대상 순)', async () => {
-      setupPairMocks({ category: 'rent' });
+      setupPairMocks({ category: 'visa' });
       render(<DetailScreen />);
       await flush();
 
@@ -1073,7 +1203,7 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
     });
 
     it('부제 — 두 도시 통화가 같으면 한 번만', async () => {
-      setupPairMocks({ category: 'rent', city: { ...tokyoValid, currency: 'CAD' } });
+      setupPairMocks({ category: 'visa', city: { ...tokyoValid, currency: 'CAD' } });
       render(<DetailScreen />);
       await flush();
 
@@ -1149,20 +1279,45 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
       expect(counted).toBe(9);
     });
 
-    it('rent 행 — 기본 선택(share) hero 가 양쪽 share 값, 배수 ↓0.6×', async () => {
+    it('rent 행 (ADR-103) — 밴쿠버 931,000원 → 도쿄 585,000원 (−37%), 고정 순서 4행', async () => {
       setupPairMocks({ category: 'rent' });
       render(<DetailScreen />);
       await flush();
 
-      const row = screen.getByTestId('detail-row-share');
-      expect(within(row).getByText('93.1만원 → 58.5만원')).toBeTruthy();
+      const share = screen.getByTestId('detail-row-share');
+      expect(within(share).getByText('밴쿠버 931,000원')).toBeTruthy();
+      expect(within(share).getByText('585,000원')).toBeTruthy();
+      expect(screen.getByTestId('detail-row-share-diff').props.children).toBe('−37%');
+      expect(screen.getByTestId('detail-row-studio-diff').props.children).toBe('−57%');
+
+      // 순서는 차이순이 아니라 고정 (도시끼리 모드도 같다)
+      expect(
+        within(screen.getByTestId('detail-rent-list'))
+          .getAllByTestId(/^detail-row-[A-Za-z0-9]+$/)
+          .map((node) => node.props.testID),
+      ).toEqual([
+        'detail-row-share',
+        'detail-row-studio',
+        'detail-row-oneBed',
+        'detail-row-twoBed',
+      ]);
+
       const hero = screen.getByTestId('detail-hero');
-      expect(within(hero).getByText('93.1만원')).toBeTruthy();
-      expect(within(hero).getByText('58.5만원')).toBeTruthy();
-      expect(within(hero).getByText('↓0.6×')).toBeTruthy();
+      expect(within(hero).getByText('도쿄 셰어하우스 월세는 밴쿠버보다')).toBeTruthy();
+      expect(within(screen.getByTestId('detail-hero-average')).getByText('−37%')).toBeTruthy();
+      expect(
+        within(screen.getByTestId('detail-hero-line-0')).getByText('931,000원'),
+      ).toBeTruthy();
+      expect(
+        within(screen.getByTestId('detail-hero-line-1')).getByText('585,000원'),
+      ).toBeTruthy();
+      expect(
+        within(screen.getByTestId('detail-rent-axis')).getByText('← 밴쿠버보다 쌈'),
+      ).toBeTruthy();
+      expect(within(screen.getByTestId('detail-screen')).queryByText(/서울/)).toBeNull();
     });
 
-    it('기준·대상을 맞바꾸면 배수가 뒤집힌다 (base=tokyo, city=vancouver)', async () => {
+    it('rent (ADR-103) — 기준·대상을 맞바꾸면 차이가 뒤집힌다 (base=tokyo)', async () => {
       setupPairMocks({
         baseId: 'tokyo',
         cityId: 'vancouver',
@@ -1173,9 +1328,35 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
       render(<DetailScreen />);
       await flush();
 
-      const row = screen.getByTestId('detail-row-share');
-      expect(within(row).getByText('58.5만원 → 93.1만원')).toBeTruthy();
-      expect(within(row).getByTestId('detail-row-share-mult').props.children).toBe('↑1.6×');
+      const share = screen.getByTestId('detail-row-share');
+      expect(within(share).getByText('도쿄 585,000원')).toBeTruthy();
+      expect(within(share).getByText('931,000원')).toBeTruthy();
+      expect(screen.getByTestId('detail-row-share-diff').props.children).toBe('+59%');
+    });
+
+    it('rent (ADR-103) — 한쪽만 결측이면 `—` + 차이·막대 없음, 고른 줄이면 요약도 `—`', async () => {
+      // 밴쿠버(기준)에만 셰어하우스가 없는 조합 — 선택은 대상 도시 기준이라 share 가
+      // 그대로 고른 줄이 된다 (ADR-060 — resolveRentChoice(city.rent, …)).
+      setupPairMocks({
+        category: 'rent',
+        base: { ...vancouverValid, rent: { ...vancouverValid.rent, share: null } },
+      });
+      render(<DetailScreen />);
+      await flush();
+
+      const share = screen.getByTestId('detail-row-share');
+      expect(within(share).getByText('밴쿠버 —')).toBeTruthy();
+      expect(within(share).getByText('585,000원')).toBeTruthy();
+      expect(within(share).queryByText(/^0원$/)).toBeNull();
+      expect(screen.queryByTestId('detail-row-share-diff')).toBeNull();
+      expect(screen.queryByTestId('detail-row-share-bar')).toBeNull();
+
+      // 고른 줄이 비교 불가 → 요약 카드의 큰 글자와 그쪽 금액 줄이 `—`
+      expect(within(screen.getByTestId('detail-hero-average')).getByText('—')).toBeTruthy();
+      expect(within(screen.getByTestId('detail-hero-line-0')).getByText('—')).toBeTruthy();
+      expect(
+        within(screen.getByTestId('detail-hero-line-1')).getByText('585,000원'),
+      ).toBeTruthy();
     });
 
     it('transport 행 (ADR-103) — 밴쿠버 102,900원 → 95,400원 (−7%), taxiBase 는 +31%', async () => {
@@ -1462,9 +1643,10 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
   });
 
   describe('출처 (ADR-076 — 양쪽 도시 묶음)', () => {
-    it('도시별 묶음 2개 + 개수는 합 (옛 구성 — rent: 밴쿠버 1 + 도쿄 1)', async () => {
-      // 교통은 ADR-103 step 2 로 띠 구성으로 옮겨갔다 — 옛 푸터의 본보기는 월세다.
-      setupPairMocks({ category: 'rent' });
+    it('도시별 묶음 2개 + 개수는 합 (옛 구성 — visa: 밴쿠버 1 + 도쿄 1)', async () => {
+      // 교통은 ADR-103 step 2, 월세는 step 3 으로 띠 구성으로 옮겨갔다 — 옛 푸터의
+      // 본보기는 비자다.
+      setupPairMocks({ category: 'visa' });
       render(<DetailScreen />);
       await flush();
 

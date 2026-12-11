@@ -1915,7 +1915,7 @@ disabled + showChevron + rightText. design/README §5 (Settings).
 
 - [x] px-3 가 행 className 에 항상 포함 (selected 무관) — 호출부의 wrapping padding 제거
 
-### 9.20.0a `src/components/DiffRow.tsx` (ADR-102)
+### 9.20.0a `src/components/DiffRow.tsx` (ADR-102 → ADR-103)
 
 - [x] 이름 · 기준 도시 가격 · 대상 도시 가격 · 차이 표기 렌더
 - [x] 비쌈 → 주황 막대 + 주황 글자 / 쌈 → 청록 / 비슷 → 회색 고정 폭 표시
@@ -1925,19 +1925,37 @@ disabled + showChevron + rightText. design/README §5 (Settings).
 - [x] 글자는 한 줄 + `adjustsFontSizeToFit` (금액을 잘라내지 않는다)
 - [x] `isLast` bottom border
 
+**고르는 목록 prop (ADR-103 step 3 — 월세 전용, 둘 다 선택 prop):**
+
+- [x] `onPress` 미지정 → 일반 View (role·state 없음) + 선택 표식 없음 = 종전 렌더 (식비·교통 불변)
+- [x] `onPress` → Pressable (`accessibilityRole='button'`) + 탭 시 호출
+- [x] `selected` → 배경 tint `bg-light` + 이름 앞 `✓` (`<testID>-check`) + `accessibilityState.selected` (행 전체 `bg-orange` 아님)
+- [x] `selected=false` → 표식 없음 + `accessibilityState.selected=false`
+- [x] 접근성 라벨은 선택 여부와 무관 (선택은 state 로 전한다)
+- [x] `testID` 생략 → 체크 표시에도 testID 없음
+
 ### 9.20.0b `src/components/InfoBand.tsx` (ADR-102)
 
 - [x] 태그 + 본문 렌더
 - [x] `right` 요소 렌더
 - [x] 회색 띠 배경 (bg-light)
 
-### 9.20.0c `src/components/cards/DiffSummaryCard.tsx` (ADR-102)
+### 9.20.0c `src/components/cards/DiffSummaryCard.tsx` (ADR-102 → ADR-103)
 
-- [x] 문구 + 평균 렌더
-- [x] 평균 색 — 비쌈 orange / 쌈 teal-light / 비슷 white, `average=null` → "—"
+- [x] 문구 + 앞말(`lead='평균'`) + 큰 글자 렌더
+- [x] 큰 글자 색 — 비쌈 orange / 쌈 teal-light / 비슷 white, `average=null` → "—"
 - [x] 비쌈·비슷·쌈 개수 칩
 - [x] 가장 비싼 항목 · 가장 싼 항목 — `null` 이면 그 줄 없음
 - [x] 남색 카드 (bg-navy)
+- [x] `lines` 미지정 → 금액 줄 없음 (식비·교통 — 단가 합계를 내지 않는다)
+
+**한 항목만 말하는 카드 (ADR-103 step 3 — 월세. `lead`·`counts` 미지정 + `lines`):**
+
+- [x] 앞말 없음 — 큰 글자가 차이 하나뿐
+- [x] 금액 줄 2개 (`<testID>-line-<n>`) — 라벨 + 금액
+- [x] 개수 칩 없음 / 가장 비싼·싼 항목 줄 없음
+- [x] `average=null` → 큰 글자 `—`, 금액 줄은 그대로 (`—` 포함)
+- [x] `testID` 생략 → 금액 줄에도 testID 없음
 
 ### 9.20.0d `src/components/RateBand.tsx` (ADR-103 — 환율 띠 공용 부품)
 
@@ -2365,9 +2383,10 @@ screens phase step 1 구현 — v1.0 1차 타겟 food + 다른 카테고리는 �
 
 **food 카테고리 (v1.0 우선):**
 
-> ADR-102 로 식비가, ADR-103 step 2 로 교통이 **차이 목록 구성**으로 바뀌었다 (환율 띠 → 요약 카드 → 차이순 한 목록 → 출처 띠).
-> 어느 카테고리가 이 구성을 쓰는지는 화면 파일의 `DIFF_LIST_CATEGORIES` 가 단일 출처다. 종전의 합계 hero·섹션 묶음·
-> `↑2.1×` 배수·"출처 N개" 헤더 케이스는 두 카테고리에서 없어졌고, 아직 옛 구성인 월세·학비·세금·비자에서 그대로 검증한다.
+> ADR-102 로 식비가, ADR-103 step 2·3 으로 교통·월세가 **차이 목록 구성**으로 바뀌었다 (환율 띠 → 요약 카드 → 한 목록 → 출처 띠).
+> 어느 카테고리가 이 구성을 쓰는지는 화면 파일의 `DIFF_LIST_CATEGORIES` 가, 그 가운데 고르는 목록은 `PICK_LIST_CATEGORIES`
+> 가 단일 출처다. 종전의 합계 hero·섹션 묶음·`↑2.1×` 배수·"출처 N개" 헤더 케이스는 세 카테고리에서 없어졌고, 아직 옛
+> 구성인 학비·세금·비자에서 그대로 검증한다 (옛 푸터·환율 부제의 본보기는 **비자**다).
 
 - [x] 외식·식재료 묶음 없이 한 목록에 10 항목 (`detail-food-list`), "차이가 큰 순서" + "10 항목"
 - [x] 차이가 큰 순서(비싼 것부터) 정렬
@@ -2383,32 +2402,38 @@ screens phase step 1 구현 — v1.0 1차 타겟 food + 다른 카테고리는 �
 - [x] 출처 띠: 긴 출처 문자열도 기관 이름만 (표 번호·"Adapted from"·추정치 문구 없음), 표에 없는 기관은 줄인 이름
 - [x] 환율 띠: 1원 미만 통화는 "1,000 VND = 53원"
 - [x] 출처 0건 → 띠 안에 "출처 정보가 없어요"
-- [x] 옛 구성 카테고리(월세): 출처 푸터(출처 N개 / 갱신 MM-DD)·환율 부제 종전 그대로 — ADR-103 step 2 로 교통이 띠로 옮겨가 본보기를 월세로 바꿨다
+- [x] 옛 구성 카테고리(비자): 출처 푸터(출처 N개 / 갱신 MM-DD)·환율 부제 종전 그대로 — ADR-103 step 2·3 으로 교통·월세가 띠로 옮겨가 본보기를 비자로 바꿨다
 - [x] 도시끼리 모드: 환율 띠에 두 통화(같으면 한 번), "도쿄 식비는 밴쿠버보다", "← 밴쿠버보다 쌈", 행 "밴쿠버 21,560원", 출처 묶음 2개
 - [x] 도시끼리 모드: 한쪽만 결측인 항목은 `—` + 차이·막대 없음 + 맨 뒤 + 개수 제외
 - [ ] "출처 보기" 링크: 외부 브라우저 열림 (v1.x)
 
-**rent 카테고리 (단일 선택 모드 — 합산 의미 없어 "선택된 행 1 개 기준" 비교, ADR-060):**
+**rent 카테고리 (ADR-103 step 3 — 식비·교통과 같은 JSX + **고르는 목록**. 합산은 의미가 없어 요약 카드가 "고른 형태 하나" 를 말한다, ADR-060):**
 
-- [x] navy hero: 선택된 행 좌·우값 + caption "{카테고리} · {행 이름}"
-- [x] 기본 선택 = 'share' (셰어하우스) — hero 좌·우값이 share 값과 일치
-- [x] hero footer = "선택한 항목 기준 (탭으로 변경)"
-- [x] selected 시각 (bg-orange) 은 기본 share 행에만 적용 (사용자 피드백 2026-05-06)
-- [x] 다른 행 (oneBed) 탭 → hero 값/캡션 갱신 + selected 강조 이동
-- [x] rent 행은 Pressable (accessibilityRole='button')
-- [x] 섹션 "주거 형태" — 데이터 있는 행 (share/studio/oneBed/twoBed 순)
-- [x] 각 행 hot 규칙 정확 (`isHot(mult)` 단일 함수)
-- [ ] 섹션 2 "정착 비용" 보증금 행 (v1.x)
-- [x] 보증금 데이터 부재 시 섹션 미표시
-- [x] store 에 oneBed 가 미리 박혀 있으면 hero 가 oneBed 기준으로 mount (영속화)
+- [x] 옛 구성 없음: `detail-section-주거 형태`·`detail-hero-footer`·`detail-row-<key>-mult`·이모지 박스 부재
+- [x] 한 목록에 4 항목 (`detail-rent-list`), 머리 "주거 형태" + "눌러서 선택" ("차이가 큰 순서" 아님), 화면 어디에도 "만원" 없음
+- [x] 순서는 차이순이 아니라 **고정** — 셰어하우스 → 원룸·스튜디오 → 1베드룸 → 2베드룸 (주인 결정 2026-12-11), 선택을 바꿔도 불변
+- [x] 행 — "서울 350,000원" + "931,000원" / "2.7배", 1베드룸 "+88%", 2베드룸 "+85%"
+- [x] 막대 — 차이가 가장 큰 원룸 100%(주황), 셰어 96.9%, 1베드 51.25% (`maxAbsPct` 기준, 정렬 결과는 미사용)
+- [x] 축 안내 "← 서울보다 쌈" / "비쌈 →" (`detail-rent-axis`)
+- [x] 요약 카드 — "밴쿠버 셰어하우스 월세는 서울보다" + 큰 글자 "2.7배" (앞말 "평균" 없음) + 금액 2줄(`detail-hero-line-0`·`-1`), 개수 칩·가장 비싼/싼 항목 줄 없음
+- [x] 고른 줄 표식 = 배경 tint `bg-light` + `✓`(`detail-row-<key>-check`) + `accessibilityState.selected` (색만 아님, `bg-orange` 아님)
+- [x] 다른 줄(oneBed) 탭 → 요약 카드 문구·차이·금액 갱신 + 표식 이동 (목록 순서는 불변)
+- [x] rent 줄은 Pressable (accessibilityRole='button'), food 줄은 일반 View
+- [x] 기본 선택 = 'share' (셰어하우스) / store 에 oneBed 가 미리 박혀 있으면 oneBed 기준으로 mount (영속화)
 - [x] 탭으로 바꾼 선택은 useRentChoiceStore 에 반영된다 (Compare 화면 연동의 단일 출처)
-- [x] store=oneBed + city.oneBed=null → resolveRentChoice fallback 으로 share 선택 강조 (PR #24 review 이슈 1 — Compare 와 동일 정책)
+- [x] store=oneBed + city.oneBed=null → resolveRentChoice fallback 으로 share 선택 (PR #24 review 이슈 1 — Compare 와 동일 정책), oneBed 줄은 생략
+- [x] 제목 아래 부제 없음, 환율 띠 "1 CAD = 980원" + "4월 30일 기준", 출처 띠 + "4월 30일 갱신" ("출처 N개" 없음). fixture 의 CMHC URL 은 `AGENCY_BY_HOST` 에 없어 줄인 이름 경로 (실데이터 월세 호스트는 전부 표에 있다 — §9.3.3)
+- [x] 4 형태 모두 결측 → 목록 자리에 "주거 데이터가 아직 준비되지 않았어요." + 축 안내 없음 + 요약 카드 큰 글자 `—`
+- [x] 광고 footer 는 ready 화면에 그대로 (ADR-077)
+- [x] 도시끼리 모드: 행 "밴쿠버 931,000원" → "585,000원" / "−37%", 고정 순서, "도쿄 셰어하우스 월세는 밴쿠버보다", "← 밴쿠버보다 쌈", 기준·대상 맞바꾸면 "+59%"
+- [x] 도시끼리 모드: 한쪽만 결측이면 `—` + 차이·막대 없음, 그 줄이 고른 줄이면 요약 카드 큰 글자·그쪽 금액 줄도 `—`
+- [ ] 섹션 2 "정착 비용" 보증금 행 (v1.x)
+- [x] 보증금 데이터는 화면에 내지 않는다 (미국 `rent.censusMedian` 도 동일)
 - [ ] 페르소나 기반 default 선택 (학생: share, 직장인: studio 등) — v1.x 페르소나 분기 후속
 
-**합계 모드 (rent 외 카테고리):**
+**고르는 목록이 아닌 카테고리:**
 
-- [x] food — hero footer "항목 단가 합" (기존 합계 모드 유지)
-- [x] food — selected 강조 (bg-orange) 미적용 + 행 일반 View (selectable 아님)
+- [x] food — 고른 줄 강조(`bg-light`·`✓`) 미적용 + 행 일반 View (`PICK_LIST_CATEGORIES` 밖)
 
 **transport 카테고리 (ADR-103 step 2 — 식비와 같은 차이 목록 구성, 같은 JSX):**
 
@@ -4673,8 +4698,8 @@ Maestro 로 자동화하지 않는다 (§18-A.1). dev build(테스트 광고 단
 **05-detail**
 
 - [x] `category-food` — 식비 상세: 외식/식재료 섹션 + 출처 + 뒤로
-- [ ] `category-transport` — 교통 상세 (ADR-103 step 2): Compare 교통 카드 → `detail-hero` + "평균" + `detail-rate` + `detail-transport-list` + `detail-row-monthlyPass` + `detail-sources` → 뒤로 Compare 복귀. **문법만 확인(`maestro check-syntax`), 실기 미검증** — 시뮬레이터의 dev 빌드가 Metro 를 다른 워크트리(`food-compare-ui`, ADR-102 시점)에서 받고 있어 이 브랜치 코드가 아니다 (GOTCHAS §7)
-- [x] `rent-inline-cycle` — 월세 행 탭으로 주거형태 단일 선택(hero 반영, ADR-060)
+- [x] `category-transport` — 교통 상세 (ADR-103 step 2): Compare 교통 카드 → `detail-hero` + "평균" + `detail-rate` + `detail-transport-list` + `detail-row-monthlyPass` + `detail-sources` → 뒤로 Compare 복귀 (step 3 에서 실기 통과)
+- [x] `rent-inline-cycle` — 월세 상세 (ADR-103 step 3): `detail-rent-list` → 줄 탭으로 주거형태 단일 선택, 요약 카드 문구 반영(`.*1베드룸 월세는.*` → `.*셰어하우스 월세는.*`, ADR-060). Maestro 텍스트 단정은 전체 매칭이라 앞뒤 `.*` 필요
 - [x] `tuition-sheet` — 학교 시트: preset(UBC/SFU/BCIT) + 직접 입력 (ADR-061; 저장은 조건부 재탭)
 - [x] `tax-nodata` — deep link 진입 → 세금 데이터 없음 검증. **시트 본문 텍스트는 접근성 미노출로 backdrop 오픈만 검증** (딥링크 의존)
 - [x] `sources` — 상세 하단 '출처 N개' 표기
