@@ -11,6 +11,9 @@
  * 열 폭 (이름 88 / 막대 flex / 가격 72, 간격 10) 은 식비 상세의 축 안내 줄
  * (`detail-food-axis`) 과 맞물린다 — 바꾸면 그쪽 `basis-[…]` 도 함께 바꾼다.
  *
+ * 열 폭이 고정이라 글자는 한 줄 + `adjustsFontSizeToFit` — 시스템 글꼴을 키우거나 기준
+ * 도시 이름이 길어도 금액을 잘라내지 않고 줄여서 보여준다.
+ *
  * `diff=null` 은 한쪽 값이 결측인 도시끼리 비교 (ADR-089) — 막대와 차이 표기를
  * 그리지 않는다. 값 자리에는 호출부가 `—` 를 넘긴다.
  */
@@ -71,10 +74,12 @@ export function DiffRow({
       testID={testID}
     >
       <View className="w-[88px]">
-        <Small color="navy" numberOfLines={1} className="font-manrope-bold">
+        <Small color="navy" numberOfLines={1} adjustsFontSizeToFit className="font-manrope-bold">
           {name}
         </Small>
-        <Tiny numberOfLines={1}>{baseLabel}</Tiny>
+        <Tiny numberOfLines={1} adjustsFontSizeToFit>
+          {baseLabel}
+        </Tiny>
       </View>
 
       {/* 막대 — 좌우 절반씩, 가운데가 기준 도시 가격 */}
@@ -112,13 +117,13 @@ export function DiffRow({
       </View>
 
       <View className="w-[72px] items-end">
-        <Small color="navy" numberOfLines={1} className="font-manrope-extrabold">
+        <Small color="navy" numberOfLines={1} adjustsFontSizeToFit className="font-manrope-extrabold">
           {cityPrice}
         </Small>
         {diff !== null && (
           <Tiny
             color={DIFF_COLOR[diff.kind]}
-            numberOfLines={1}
+            numberOfLines={1} adjustsFontSizeToFit
             className="font-manrope-bold"
             {...(testID !== undefined ? { testID: `${testID}-diff` } : {})}
           >

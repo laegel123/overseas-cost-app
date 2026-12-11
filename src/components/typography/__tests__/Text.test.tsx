@@ -136,6 +136,19 @@ describe('Text 8 variant', () => {
 
   // ─── numberOfLines / style passthrough ───────────────────────────────────
   describe('passthrough props', () => {
+    it('adjustsFontSizeToFit 전달 (ADR-102), 미지정이면 prop 없음', () => {
+      render(
+        <>
+          <Body numberOfLines={1} adjustsFontSizeToFit testID="t-fit">
+            x
+          </Body>
+          <Body testID="t-nofit">x</Body>
+        </>,
+      );
+      expect(screen.getByTestId('t-fit').props.adjustsFontSizeToFit).toBe(true);
+      expect(screen.getByTestId('t-nofit').props.adjustsFontSizeToFit).toBeUndefined();
+    });
+
     it('numberOfLines={1} 적용 (RN Text 가 ellipsis 처리)', () => {
       render(
         <Body numberOfLines={1} testID="t-1">

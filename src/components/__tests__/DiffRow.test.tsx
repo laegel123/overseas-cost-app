@@ -78,6 +78,15 @@ describe('DiffRow', () => {
     );
   });
 
+  it('글자는 한 줄 + 폭에 맞춰 축소 — 금액을 잘라내지 않는다', () => {
+    renderRow();
+    for (const text of ['식당 한 끼', '서울 10,000원', '21,000원', '2.1배']) {
+      const node = screen.getByText(text);
+      expect(node.props.numberOfLines).toBe(1);
+      expect(node.props.adjustsFontSizeToFit).toBe(true);
+    }
+  });
+
   it('isLast → bottom border 없음', () => {
     renderRow({ isLast: true });
     expect(screen.getByTestId('row').props.className).not.toContain('border-b');

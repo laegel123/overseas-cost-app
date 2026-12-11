@@ -945,6 +945,8 @@ export default function DetailScreen(): React.ReactElement {
         <View className="px-screen-x mt-3">
           <DiffSummaryCard
             caption={`${city.name.ko} ${categoryLabel}는 ${baseCity.name.ko}${
+              // 조사 "는" 은 받침 없는 "식비" 전용이다 — 이 트리를 다른 카테고리("월세")로
+              // 넓히면 은/는 을 골라야 한다.
               // "서울보다 평균 비슷" 은 어색하다 — 비슷할 때만 말을 바꾼다.
               foodSummary.average?.kind === 'same' ? ' 대비' : '보다'
             }`}

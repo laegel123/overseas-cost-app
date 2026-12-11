@@ -31,6 +31,11 @@ export type TextProps = {
   children: React.ReactNode;
   color?: TextColor;
   numberOfLines?: number;
+  /**
+   * 폭이 고정된 칸에서 글자가 넘치면 잘라내는 대신 줄인다 (`numberOfLines` 와 함께 쓴다).
+   * 시스템 글꼴을 키워도 금액이 `21,5…` 로 잘리지 않게 한다 (ADR-102). 웹은 무시.
+   */
+  adjustsFontSizeToFit?: boolean;
   style?: StyleProp<TextStyle>;
   className?: string;
   accessibilityRole?: 'header' | 'text';
@@ -130,6 +135,7 @@ function makeVariant(variant: Variant) {
     children,
     color,
     numberOfLines,
+    adjustsFontSizeToFit,
     style,
     className,
     accessibilityRole,
@@ -151,6 +157,7 @@ function makeVariant(variant: Variant) {
         className={composedClassName}
         accessibilityRole={role}
         numberOfLines={numberOfLines}
+        {...(adjustsFontSizeToFit !== undefined ? { adjustsFontSizeToFit } : {})}
         // iOS 기본 줄바꿈은 한글을 음절 단위로 끊는다 ("비/교해") — 어절 단위로 고정. Android 는 무시.
         lineBreakStrategyIOS="hangul-word"
         style={style}

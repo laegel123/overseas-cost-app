@@ -1893,6 +1893,7 @@ disabled + showChevron + rightText. design/README §5 (Settings).
 - [x] `barRatio` → 한쪽 폭 대비 퍼센트, 범위 밖 clamp, 비슷이면 미사용
 - [x] `diff=null` → 막대·차이 표기 없음
 - [x] 접근성 라벨 (이름·양쪽 가격·차이)
+- [x] 글자는 한 줄 + `adjustsFontSizeToFit` (금액을 잘라내지 않는다)
 - [x] `isLast` bottom border
 
 ### 9.20.0b `src/components/InfoBand.tsx` (ADR-102)
