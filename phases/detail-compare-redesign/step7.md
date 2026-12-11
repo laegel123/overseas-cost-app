@@ -7,7 +7,7 @@
 ## 읽어야 할 파일
 
 - `CLAUDE.md`
-- `phases/detail-compare-redesign/index.json` — step 1~6 의 summary 전부(각 step 이 남긴 "아직 남은 사용처", "실기 미검증" 표기, 서울 0원 결정 상태)
+- `phases/detail-compare-redesign/index.json` — step 1~6 의 summary 전부(각 step 이 남긴 "아직 남은 사용처", "실기 미검증" 표기)
 - 이 phase 의 ADR (`docs/adr/103-*.md`)
 - `app/detail/[cityId]/[category].tsx`, `app/compare/[cityId].tsx`
 - `src/components/index.ts`, `src/lib/index.ts`, `src/lib/format.ts`
@@ -27,7 +27,7 @@
 
 **지우지 않는 것**: `formatKRW`, `formatMultiplier`, `computeMultiplier`, `getMultColor`, `isHot` — 홈·즐겨찾기(`FavCard`·`RecentRow`·`homeTotals`)와 선택 시트가 계속 쓴다(범위 밖 화면은 만원·배수 표기 그대로다).
 
-step 6 이 서울 0원 결정 미정으로 실행되지 않았거나(비자가 옛 구성으로 남음) 안 C 로 끝났으면 `GroceryRow`·`HeroCard` 는 아직 쓰인다 — 지우지 않는다.
+step 6 이 끝나지 않아 비자가 옛 구성으로 남아 있으면 `GroceryRow`·`HeroCard` 는 아직 쓰인다 — 지우지 않는다.
 
 ### 2. Maestro
 
@@ -38,10 +38,10 @@ step 6 이 서울 0원 결정 미정으로 실행되지 않았거나(비자가 �
 
 ### 3. 문서
 
-- `docs/UI_GUIDE.md`: "미구현 — step N" 표기가 남아 있지 않게 한다(서울 0원 미정으로 남은 화면만 예외 — "주인 결정 대기" 로 표기). 옛 "Hero card"·"GroceryRow" 절은 부품을 지웠으면 "삭제됨 (ADR-103)" 로 줄이고, 편차표의 이 phase 행을 "구현 완료" 로 고친다. 홈·즐겨찾기는 만원·배수 표기가 남는다는 점을 한 줄 적는다.
+- `docs/UI_GUIDE.md`: "미구현 — step N" 표기가 남아 있지 않게 한다. 옛 "Hero card"·"GroceryRow" 절은 부품을 지웠으면 "삭제됨 (ADR-103)" 로 줄이고, 편차표의 이 phase 행을 "구현 완료" 로 고친다. 홈·즐겨찾기는 만원·배수 표기가 남는다는 점을 한 줄 적는다.
 - `docs/TESTING.md`: 지운 모듈의 인벤토리 절을 "삭제됨" 으로 바꾸고, §18-A.3 인벤토리가 실제 flow 파일 목록과 맞는지 확인한다.
 - `docs/ARCHITECTURE.md`: 컴포넌트 트리에 `RateBand`·`SourceBand`·`AmountRow` 가 있고 지운 부품이 없는지 맞춘다.
-- 이 phase 의 ADR: "결과" 절을 실제 산출물(신규·변경·삭제 파일, testID 변화)로 채우고, "미정" 절에 아직 남은 것이 있으면 그대로 둔다.
+- 이 phase 의 ADR: "결과" 절을 실제 산출물(신규·변경·삭제 파일, testID 변화)로 채우고, 결정 본문은 고치지 않는다.
 - `CLAUDE.md`: 아키텍처 규칙에 한 줄 — 상세·비교 화면의 금액은 원 단위(`formatKRWFull`), 차이 표기는 `priceDiff` 단일 출처, 홈·즐겨찾기는 범위 밖(ADR-103). Hot 규칙 문장은 뜻이 그대로라 고치지 않는다.
 
 ## Acceptance Criteria
@@ -76,7 +76,7 @@ grep -rn "GroceryRow\|HeroCard" app/ src/ | wc -l    # 0
 1. 위 AC 커맨드를 실행한다.
 2. 체크리스트: 화면 렌더 무변경(화면 테스트의 단정을 고치지 않고 통과), 지운 것마다 사용처 0 확인, 홈·즐겨찾기·설정·출처 화면 무변경, 문서와 코드가 어긋나지 않음.
 3. `phases/detail-compare-redesign/index.json` 의 step 7 업데이트:
-   - 성공 → `"status": "completed"`, `"summary": "지운 파일·함수·토큰 목록, 지우지 못하고 남긴 것과 이유, 고친 Maestro flow, 실기 미검증 flow 목록, 남은 미정 항목"`
+   - 성공 → `"status": "completed"`, `"summary": "지운 파일·함수·토큰 목록, 지우지 못하고 남긴 것과 이유, 고친 Maestro flow, 실기 미검증 flow 목록"`
    - 3회 시도 후 실패 → `"status": "error"`, `"error_message": "…"`
    - 사용자 개입 필요 → `"status": "blocked"`, `"blocked_reason": "…"` 후 즉시 중단
 
@@ -87,4 +87,3 @@ grep -rn "GroceryRow\|HeroCard" app/ src/ | wc -l    # 0
 - 홈·즐겨찾기·설정·출처 화면과 `FavCard`·`RecentRow`·`homeTotals` 를 바꾸지 마라. 이유: 범위 밖이다.
 - 화면 테스트(`app/detail/__tests__`, `app/compare/__tests__`)의 단정을 고치지 마라. 이유: "렌더 무변경" 의 증거다. 지운 부품의 테스트 파일은 함께 지운다.
 - `data/cities/*.json` 을 고치지 마라. 이유: ADR-032.
-- 미정으로 남은 화면(서울 0원)을 임의로 구현하지 마라. 이유: 주인 결정 사항이다.

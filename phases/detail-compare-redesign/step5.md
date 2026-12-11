@@ -16,7 +16,7 @@
 ## 읽어야 할 파일
 
 - `CLAUDE.md`
-- `docs/adr/061-*.md`, `docs/adr/089-compare-tab-city-pair.md`, `docs/adr/102-food-detail-diff-list.md`, 이 phase 의 ADR (`docs/adr/103-*.md` — "미정" 절)
+- `docs/adr/061-*.md`, `docs/adr/089-compare-tab-city-pair.md`, `docs/adr/102-food-detail-diff-list.md`, 이 phase 의 ADR (`docs/adr/103-*.md`)
 - `docs/UI_GUIDE.md` — "상세·비교 공통 구성 (ADR-103)", 학비·세금 상세 절, "도시끼리 모드" 절
 - `app/detail/[cityId]/[category].tsx` — 전체. 옛 구성 트리(이제 학비·세금·비자만 씀), `buildSections` 의 tuition·tax 분기, `pickerCities`, `sheetCityId`/`sheetTarget`, 시트 렌더부
 - `src/components/TuitionChoiceSheet.tsx`, `src/components/TaxChoiceSheet.tsx` (+ 테스트) — 시트의 `mode`('list' | 'custom') 초기값이 어떻게 정해지는지
@@ -90,11 +90,11 @@
 
   - 행 testID: `detail-row-tuition-<school>` (지금 서울 모드 행의 key 규칙 `tuition-<school>` 과 같다), 막대 `-bar`.
 
-#### 직접 입력과 기존 선택 시트 (안 — 주인 확인 전이므로 아래 기본안으로 구현하고 summary 에 그대로 적는다)
+#### 직접 입력과 기존 선택 시트 (주인 결정, 2026-12-11)
 
 지금은 "학교 변경 / 직접 입력 →" 줄이 시트를 열고, 시트 안에 학교 목록 + "직접 입력" 행이 있다. 학교 고르기가 화면 목록으로 나오면 시트의 학교 목록은 서울 기준 화면에서 겹친다.
 
-**기본안**:
+정해진 방식:
 
 - 목록 맨 아래에 "직접 입력" 줄을 둔다(금액 순서와 무관하게 항상 맨 아래). testID 는 지금 시트를 여는 줄의 `detail-picker-change-tuition` 을 그대로 쓴다.
 - 이 줄을 누르면 **기존 `TuitionChoiceSheet` 가 입력 모드로 바로 열린다.** 시트에 선택 prop 하나(`initialMode?: 'list' | 'custom'`)를 더하는 것까지 허용한다 — 넘기지 않으면 지금 동작과 같아야 한다(도시끼리 모드는 넘기지 않는다). 시트의 학교 목록·저장·지우기 동작은 고치지 않는다.
@@ -144,7 +144,7 @@
 
 ### 4. 비교 화면의 학비 카드
 
-step 4 는 서울 모드의 학비·비자 카드를 임시로 종전 뜻("서울 0원" + "신규")으로 남겼다. 비교 화면에서 이 카드를 어떻게 보일지는 **아직 주인이 정하지 않았다.** 이 step 에서 비교 화면(`app/compare/`, `ComparePair`)은 건드리지 않는다.
+비교 화면 서울 모드의 학비 카드는 step 4 에서 이미 정해진 모양(왼쪽 작은 글자 "서울 기준 0원", 오른쪽 금액만)으로 구현됐다. 이 step 에서 비교 화면(`app/compare/`, `ComparePair`)은 건드리지 않는다.
 
 ### 5. 옛 구성 트리
 
@@ -164,7 +164,7 @@ step 4 는 서울 모드의 학비·비자 카드를 임시로 종전 뜻("서�
   - `city-pair-tuition.yaml` — "학비 · 선택 항목" 단정을 새 요약 카드 문구로, `detail-row-tuition-pair-mult` 의 `↑1.3×`·`↑1.9×` 를 `detail-row-tuition-pair-diff` 의 `+33%`·`+88%` 로(UBC 45000 / SFU 32000 / U of T 60000 CAD — 두 도시 모두 CAD 라 환율과 무관. 구현 뒤 실제 표기를 계산해 맞춘다).
   - `tax-nodata.yaml` — 문구·testID 가 유지되므로 손대지 않아도 통과해야 한다.
   - `maestro check-syntax` 통과. 실기 실행은 dev(Debug) 빌드가 떠 있을 때만(`.maestro/GOTCHAS.md` §7) — 아니면 summary 에 "실기 미검증". Debug 빌드를 새로 만들지 마라.
-- `docs/TESTING.md` 인벤토리에 `AmountRow` 항목 추가(**누락 = step 미완**), §9.25·§18-A.3 갱신. `docs/UI_GUIDE.md` 학비·세금·도시끼리 절을 새 구성으로 고치고 "미구현 — step 5" 표기를 뗀다. 이 phase 의 ADR "미정" 절에서 학비·세금을 빼고 "결정" 에 서울 기준 구성(그 도시 학교끼리, 금액 크기 막대, 퍼센트 없음 — 주인 결정 2026-12-11)을 적는다. 비자와 비교 화면 카드는 미정으로 남긴다.
+- `docs/TESTING.md` 인벤토리에 `AmountRow` 항목 추가(**누락 = step 미완**), §9.25·§18-A.3 갱신. `docs/UI_GUIDE.md` 학비·세금·도시끼리 절을 새 구성으로 고치고 "미구현 — step 5" 표기를 뗀다. 이 phase 의 ADR 은 이미 이 구성을 결정으로 담고 있다 — 구현하며 달라진 세부(부품 이름, testID)만 "결과" 절에 더한다.
 
 ## Acceptance Criteria
 
@@ -183,21 +183,21 @@ git diff --stat -- data/ src/store/ app/compare/ src/components/ComparePair.tsx 
 ## 주인이 확인할 화면
 
 - **홈 → 밴쿠버 → 학비**: 시안 B안과 같은지 — 요약 카드 "밴쿠버 학비 · UBC / 월 …원 / 연 …원 · 서울 기준은 0원으로 봅니다", 학교 3곳이 비싼 순서, 막대가 왼쪽에서 시작하고 UBC 가 가득 참, 퍼센트·기준선 없음.
-- 같은 화면에서 **SFU 줄을 눌러** 요약 카드와 강조가 바뀌는지. 뒤로 가서 비교 화면 학비 카드 금액이 SFU 로 바뀌는지(카드 모양은 아직 임시 "서울 0원 … 신규").
+- 같은 화면에서 **SFU 줄을 눌러** 요약 카드와 강조가 바뀌는지. 뒤로 가서 비교 화면 학비 카드 금액이 SFU 로 바뀌는지(카드는 "서울 기준 0원" + 금액만).
 - **"직접 입력" 줄**: 누르면 입력 시트가 바로 뜨는지, 금액을 저장하면 그 줄이 강조되고 금액·막대가 생기는지, 학교 줄을 누르면 되돌아가는지.
 - **홈 → 도쿄 → 학비**: 긴 일본어 학교 이름(東京大学 등)이 좁은 이름 열에서 어떻게 보이는지.
 - **비교 탭 → 밴쿠버 vs 토론토 → 학비**: 식비 규칙 — 요약 카드 차이, 도시별 선택 줄 2개, 비교 행 1개. 밴쿠버만 SFU 로 바꿔 차이가 바뀌고 토론토 선택은 그대로인지.
 - **세금**: 비교 화면에 세금 카드가 없어 화면에서 들어갈 길이 없다. 주소로 연다: `xcrun simctl openurl booted "overseascost://detail/vancouver/tax"` (`.maestro/flows/05-detail/tax-nodata.yaml` 의 `openLink` 와 같은 주소). "세금 데이터가 아직 준비되지 않았어요" 빈 상태가 새 띠들과 어울리는지.
 - 식비·교통·월세 상세: 그대로인지. 비자 상세: 옛 구성 그대로인지.
 
-판단이 갈릴 수 있어 눈으로 봐 달라고 할 곳: "직접 입력" 줄의 위치와 동작(기본안으로 구현), 금액 크기 막대의 색, 학교 이름 표기(데이터의 `school` 그대로 — 시안의 "UBC 학부" 같은 과정 표기는 붙이지 않음).
+판단이 갈릴 수 있어 눈으로 봐 달라고 할 곳: 금액 크기 막대의 색. ("직접 입력" 줄의 방식과 학교 이름을 데이터의 `school` 그대로 쓰는 것은 주인이 정한 것이다.)
 
 ## 검증 절차
 
 1. 위 AC 커맨드를 실행한다.
 2. 체크리스트: 서울 기준 화면에 퍼센트·기준선 막대가 없음, 금액 막대에 주황·청록을 쓰지 않음, store 무수정, 시트는 선택 prop 하나 외 무수정, 도시별 선택값이 섞이지 않음, 결측을 0원으로 표시하지 않음(도시끼리), 식비·교통·월세 화면 불변, 비자·비교 화면 무변경, 광고 위치 불변.
 3. `phases/detail-compare-redesign/index.json` 의 step 5 업데이트:
-   - 성공 → `"status": "completed"`, `"summary": "서울 기준 구성의 구현 방식(요약 카드를 넓혔는지 새로 만들었는지, AmountRow 시그니처, 막대 색 토큰), 직접 입력 처리(시트에 더한 prop), 도시끼리 구성, 지운 옛 구성 코드, 바꾼 Maestro flow 와 실기 실행 여부, 비교 화면 학비 카드는 임시 상태로 남음"`
+   - 성공 → `"status": "completed"`, `"summary": "서울 기준 구성의 구현 방식(요약 카드를 넓혔는지 새로 만들었는지, AmountRow 시그니처, 막대 색 토큰), 직접 입력 처리(시트에 더한 prop), 도시끼리 구성, 지운 옛 구성 코드, 바꾼 Maestro flow 와 실기 실행 여부"`
    - 3회 시도 후 실패 → `"status": "error"`, `"error_message": "…"`
    - 사용자 개입 필요 → `"status": "blocked"`, `"blocked_reason": "…"` 후 즉시 중단
 
@@ -208,6 +208,6 @@ git diff --stat -- data/ src/store/ app/compare/ src/components/ComparePair.tsx 
 - `src/store/` 를 수정하지 마라. 이유: 비교 화면·홈이 같은 store 를 읽는다.
 - 두 선택 시트는 `initialMode` 선택 prop 외에 고치지 마라. 이유: 도시끼리 모드가 지금 동작 그대로 쓴다.
 - 세금 데이터를 채우거나 `data/cities/*.json` 을 고치지 마라. 이유: ADR-032.
-- 비교 화면과 비자 상세를 바꾸지 마라. 이유: 비교 화면의 서울 0원 카드와 비자의 서울 기준 화면은 아직 주인이 정하지 않았다.
+- 비교 화면과 비자 상세를 바꾸지 마라. 이유: 비교 화면은 step 4 에서 끝났고, 비자는 step 6 의 일이다.
 - 기존 testID(`detail-picker-city-*`, `detail-picker-change-*`, `detail-picker-empty-*`, `detail-row-tuition-pair`, `detail-tuition-sheet*`, `detail-tax-sheet*`)를 바꾸지 마라. 이유: Maestro flow 3개가 의존한다.
 - 식비·교통·월세 화면의 렌더를 바꾸지 마라. 이유: 이미 주인이 확인한 화면이다.
