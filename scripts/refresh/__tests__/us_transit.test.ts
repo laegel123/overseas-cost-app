@@ -8,6 +8,7 @@ import * as os from 'node:os';
 
 import refreshUsTransit, {
   parseFareHtml,
+  parseSfmtaFareHtml,
   CITY_CONFIGS,
   SOURCE,
 } from '../us_transit.mjs';
@@ -44,6 +45,155 @@ const VALID_FARE_HTML = `
 </body>
 </html>
 `;
+
+// SFMTA 요금 페이지(https://www.sfmta.com/getting-around/muni/fares, 2026-12-11) 구조를 본뜬 픽스처.
+// 상품마다 <article>, 그 안에 결제 수단별 fare-title · fare-price · fare-help 묶음.
+type SfmtaFare = { title: string; price: string; help?: string };
+
+function sfmtaArticle(heading: string, teaser: string, fares: SfmtaFare[]): string {
+  const items = fares
+    .map(
+      (fare) => `
+          <div class="field__item">  <div class="paragraph paragraph--type--fare paragraph--view-mode--full">
+          <div lang="en" class="field--type-string field--name-field-fare-title">
+    <div class="field__items">
+          <div lang="en" class="notranslate field__item"><span class="fare-title">${fare.title}</span>
+</div>
+      </div>
+</div><div lang="en" class="field--type-string field--name-field-fare-price">
+    <div class="field__items">
+          <div lang="en" class="notranslate field__item"><span class="fare-price">${fare.price}</span>
+</div>
+      </div>
+</div>${
+        fare.help === undefined
+          ? ''
+          : `<div lang="en" class="field--type-string field--name-field-help-text">
+    <div class="field__items">
+          <div lang="en" class="notranslate field__item"><span class="fare-help">${fare.help}</span>
+</div>
+      </div>
+</div>`
+      }
+      </div>
+</div>`,
+    )
+    .join('');
+  return `
+    <div class="views-row">
+<article class="node--published node node--type-fares node--view-mode-grid clearfix">
+  <span lang="en" class="notranslate title"><h2><a href="/fares/x" hreflang="en">${heading}</a></h2></span><div lang="en" class="field--type-string-long field--name-field-teaser-text">
+    <div class="field__items">
+          <div lang="en" class="notranslate field__item">${teaser}</div>
+      </div>
+</div><div lang="en" class="field--type-entity-reference-revisions field--name-field-fare">
+    <div class="field__items">${items}
+      </div>
+</div>
+</article>
+  </div>`;
+}
+
+const SFMTA_SINGLE_ADULT = sfmtaArticle(
+  'Single Ride - Adult (ages 19-64)',
+  'Adult single ride fare on Muni vehicles, good for 120 minutes of travel',
+  [
+    { title: 'MuniMobile / Clipper® / Credit/Debit', price: '$2.85' },
+    { title: 'Cash/Metro Ticket Machine', price: '$3.00' },
+  ],
+);
+const SFMTA_MONTHLY_ADULT = sfmtaArticle(
+  'Monthly - Adult (ages 19-64)',
+  'Unlimited access to all Muni vehicles for a calendar month',
+  [
+    { title: 'Clipper®', price: '$86', help: '&quot;M&quot; Pass: Muni (includes Cable Car)' },
+    { title: 'Clipper®', price: '$104', help: '&quot;A&quot; Pass: Muni (includes Cable Car) + BART within SF' },
+  ],
+);
+const SFMTA_OTHER_PRODUCTS = [
+  sfmtaArticle('Single Ride - Discount', 'Discounted single ride fares for seniors and people with disabilities', [
+    { title: 'MuniMobile/Clipper®', price: '$1.40' },
+    { title: 'Cash/Metro Ticket Machine', price: '$1.50' },
+  ]),
+  sfmtaArticle('Monthly - Discount', 'Discounted unlimited monthly pass for eligible riders', [
+    { title: 'Clipper®', price: '$43.00' },
+  ]),
+  sfmtaArticle('Lifeline Pass', 'Monthly pass for qualified customers on a limited income', [
+    { title: 'Lifeline ID Card', price: '$43.00' },
+  ]),
+  sfmtaArticle('Visitor Passports', 'Unlimited rides on Muni, Muni Metro, historic streetcars, and cable cars', [
+    { title: 'MuniMobile / Clipper®', price: '$15.00', help: '1-Day' },
+    { title: 'MuniMobile / Clipper®', price: '$47.00', help: '7-Day' },
+  ]),
+].join('');
+
+function sfmtaPage(...articles: string[]): string {
+  return `<html><body><h3><b>Fare Options</b></h3><div class="view-content">${articles.join('')}</div></body></html>`;
+}
+
+const SFMTA_FARE_HTML = sfmtaPage(SFMTA_SINGLE_ADULT, SFMTA_MONTHLY_ADULT, SFMTA_OTHER_PRODUCTS);
+
+describe('parseSfmtaFareHtml', () => {
+  it('성인 "M" Pass 와 성인 Clipper 1회 요금을 읽는다', () => {
+    expect(parseSfmtaFareHtml(SFMTA_FARE_HTML)).toEqual({ singleRide: 2.85, monthlyPass: 86 });
+  });
+
+  it('상품 순서가 바뀌어도 같은 값을 읽는다', () => {
+    const html = sfmtaPage(SFMTA_OTHER_PRODUCTS, SFMTA_MONTHLY_ADULT, SFMTA_SINGLE_ADULT);
+    expect(parseSfmtaFareHtml(html)).toEqual({ singleRide: 2.85, monthlyPass: 86 });
+  });
+
+  it('성인 상품이 없으면 할인·Lifeline·Visitor Passport 요금을 대신 읽지 않는다', () => {
+    expect(parseSfmtaFareHtml(sfmtaPage(SFMTA_OTHER_PRODUCTS))).toEqual({});
+  });
+
+  it('"M" Pass 가 없으면 "A" Pass 를 월 정기권으로 읽지 않는다', () => {
+    const onlyAPass = sfmtaArticle('Monthly - Adult (ages 19-64)', 'Unlimited access', [
+      { title: 'Clipper®', price: '$104', help: '&quot;A&quot; Pass: Muni (includes Cable Car) + BART within SF' },
+    ]);
+    expect(parseSfmtaFareHtml(sfmtaPage(SFMTA_SINGLE_ADULT, onlyAPass)).monthlyPass).toBeUndefined();
+  });
+
+  it('성인 1회 요금에 Clipper 요금이 없으면 현금가를 읽지 않는다', () => {
+    const cashOnly = sfmtaArticle('Single Ride - Adult (ages 19-64)', 'Adult single ride fare', [
+      { title: 'Cash/Metro Ticket Machine', price: '$3.00' },
+    ]);
+    expect(parseSfmtaFareHtml(sfmtaPage(cashOnly, SFMTA_MONTHLY_ADULT)).singleRide).toBeUndefined();
+  });
+
+  it('같은 상품이 두 번 렌더링돼도 금액이 같으면 읽는다', () => {
+    const html = sfmtaPage(SFMTA_SINGLE_ADULT, SFMTA_MONTHLY_ADULT, SFMTA_SINGLE_ADULT, SFMTA_MONTHLY_ADULT);
+    expect(parseSfmtaFareHtml(html)).toEqual({ singleRide: 2.85, monthlyPass: 86 });
+  });
+
+  it('같은 제목의 상품이 서로 다른 금액이면 읽지 않는다', () => {
+    const otherMPass = sfmtaArticle('Monthly - Adult (ages 19-64)', 'Unlimited access', [
+      { title: 'Clipper®', price: '$90', help: '&quot;M&quot; Pass: Muni (includes Cable Car)' },
+    ]);
+    const html = sfmtaPage(SFMTA_SINGLE_ADULT, SFMTA_MONTHLY_ADULT, otherMPass);
+    expect(parseSfmtaFareHtml(html)).toEqual({ singleRide: 2.85 });
+  });
+
+  it('"M" Pass 의 따옴표가 둥근 따옴표여도 읽는다', () => {
+    for (const help of ['&ldquo;M&rdquo; Pass: Muni', '“M” Monthly Pass']) {
+      const article = sfmtaArticle('Monthly - Adult (ages 19-64)', 'Unlimited access', [
+        { title: 'Clipper®', price: '$86', help },
+      ]);
+      expect(parseSfmtaFareHtml(sfmtaPage(article)).monthlyPass).toBe(86);
+    }
+  });
+
+  it('금액이 범위를 벗어나면 읽지 않는다', () => {
+    const odd = sfmtaArticle('Monthly - Adult (ages 19-64)', 'Unlimited access', [
+      { title: 'Clipper®', price: '$860', help: '&quot;M&quot; Pass: Muni (includes Cable Car)' },
+    ]);
+    expect(parseSfmtaFareHtml(sfmtaPage(odd)).monthlyPass).toBeUndefined();
+  });
+
+  it('빈 HTML: 빈 객체 반환', () => {
+    expect(parseSfmtaFareHtml('')).toEqual({});
+  });
+});
 
 describe('parseFareHtml', () => {
   it('저소득층 정기권(Lifeline)을 일반 월 정기권으로 읽지 않는다', () => {
@@ -130,6 +280,10 @@ describe('constants', () => {
     expect(CITY_CONFIGS.boston.agency).toBe('MBTA');
   });
 
+  it('샌프란시스코 정적 값: 성인 "M" Pass 86, Clipper 1회 요금 2.85 (ADR-100)', () => {
+    expect(CITY_CONFIGS.sf.staticFares).toEqual({ singleRide: 2.85, monthlyPass: 86, taxiBase: 3.5 });
+  });
+
   it('SOURCE 정의', () => {
     expect(SOURCE.category).toBe('transport');
     expect(SOURCE.name).toContain('MTA');
@@ -171,6 +325,29 @@ describe('refresh (integration)', () => {
 
     expect(result.source).toBe('us_transit');
     expect(result.changes.length).toBeGreaterThan(0);
+  }, 30000);
+
+  it('샌프란시스코: SFMTA 페이지에서 성인 요금을 읽는다 (할인 정기권 43 아님)', async () => {
+    fetchSpy.mockResolvedValue({ ok: true, status: 200, text: async () => SFMTA_FARE_HTML });
+
+    const result = await refreshUsTransit({ dryRun: true, cities: ['sf'] });
+
+    const newValue = (field: string) => result.changes.find((c: RefreshChange) => c.field === field)?.newValue;
+    expect(newValue('transport.monthlyPass')).toBe(86);
+    expect(newValue('transport.singleRide')).toBe(2.85);
+    expect(result.warnings).toEqual([]);
+  }, 30000);
+
+  it('샌프란시스코: 페이지를 받았는데 값을 못 읽으면 정적 값 + warnings', async () => {
+    fetchSpy.mockResolvedValue({ ok: true, status: 200, text: async () => sfmtaPage(SFMTA_OTHER_PRODUCTS) });
+
+    const result = await refreshUsTransit({ dryRun: true, cities: ['sf'] });
+
+    const newValue = (field: string) => result.changes.find((c: RefreshChange) => c.field === field)?.newValue;
+    expect(newValue('transport.monthlyPass')).toBe(CITY_CONFIGS.sf.staticFares.monthlyPass);
+    expect(newValue('transport.singleRide')).toBe(CITY_CONFIGS.sf.staticFares.singleRide);
+    expect((result.warnings ?? [])[0]?.reason).toContain('SFMTA fare parse failed');
+    expect(result.errors).toEqual([]);
   }, 30000);
 
   it('dryRun=true: 파일 미갱신', async () => {

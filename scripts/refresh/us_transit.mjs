@@ -6,7 +6,7 @@
  * 출처: 각 도시 공식 교통공사 페이지
  * - NYC: MTA (https://new.mta.info/fares)
  * - LA: LA Metro (https://www.metro.net/riding/fares/)
- * - SF: SFMTA (https://www.sfmta.com/fares)
+ * - SF: SFMTA (https://www.sfmta.com/fares) — 전용 파서 `parseSfmtaFareHtml` (ADR-100)
  * - Seattle: King County Metro (https://kingcounty.gov/en/dept/metro/fares-and-payment)
  * - Boston: MBTA (https://www.mbta.com/fares)
  *
@@ -56,9 +56,10 @@ export const CITY_CONFIGS = {
     region: 'na',
     fareUrl: 'https://www.sfmta.com/fares',
     agency: 'SFMTA',
+    parse: parseSfmtaFareHtml,
     staticFares: {
-      singleRide: 3.00,
-      monthlyPass: 81.00,
+      singleRide: 2.85,
+      monthlyPass: 86.00,
       taxiBase: 3.50,
     },
   },
@@ -141,6 +142,80 @@ export function parseFareHtml(html, agency) {
   return fares;
 }
 
+// SFMTA 요금 페이지는 상품마다 <article> 하나다. 제목은 <h2>, 그 안에 결제 수단별로
+// fare-title(결제 수단) · fare-price(금액) · fare-help(상품 설명) 묶음이 이어진다.
+const SFMTA_ARTICLE_PATTERN = /<article\b[\s\S]*?<\/article>/gi;
+const SFMTA_HEADING_PATTERN = /<h2[^>]*>([\s\S]*?)<\/h2>/i;
+const SFMTA_FARE_TITLE_OPEN = '<span class="fare-title">';
+const SFMTA_FARE_PRICE_PATTERN = /<span class="fare-price">\s*\$(\d+(?:\.\d+)?)\s*<\/span>/i;
+const SFMTA_FARE_HELP_PATTERN = /<span class="fare-help">([^<]*)<\/span>/i;
+const SFMTA_SINGLE_ADULT_HEADING = /^Single Ride\s*-\s*Adult\b/i;
+const SFMTA_MONTHLY_ADULT_HEADING = /^Monthly\s*-\s*Adult\b/i;
+// "M" Pass = Muni 전용 성인 월 정기권. "A" Pass(Muni + 시내 BART)는 다른 상품이다.
+const SFMTA_M_PASS_PATTERN = /["“]M["”]\s*(?:Monthly\s*)?Pass/i;
+
+/**
+ * 제목이 `headingPattern` 에 맞는 상품(같은 제목이 여럿이면 모두)의 요금 묶음 목록.
+ * @param {string} html
+ * @param {RegExp} headingPattern
+ * @returns {{title: string, price?: number, help: string}[]}
+ */
+function sfmtaFareItems(html, headingPattern) {
+  const items = [];
+  for (const [article] of html.matchAll(SFMTA_ARTICLE_PATTERN)) {
+    const heading = SFMTA_HEADING_PATTERN.exec(article);
+    if (!heading || !headingPattern.test(heading[1].replace(/<[^>]+>/g, '').trim())) continue;
+    for (const chunk of article.split(SFMTA_FARE_TITLE_OPEN).slice(1)) {
+      const price = SFMTA_FARE_PRICE_PATTERN.exec(chunk);
+      items.push({
+        title: chunk.slice(0, chunk.indexOf('<')),
+        price: price ? parseFloat(price[1]) : undefined,
+        help: (SFMTA_FARE_HELP_PATTERN.exec(chunk)?.[1] ?? '').replace(/&quot;|&ldquo;|&rdquo;/g, '"'),
+      });
+    }
+  }
+  return items;
+}
+
+/**
+ * 묶음들의 금액이 모두 같은 하나의 값이면 그 값. 없거나 서로 다르면 undefined (어느 쪽이 맞는지 알 수 없다).
+ * @param {{price?: number}[]} items
+ * @returns {number | undefined}
+ */
+function sfmtaSinglePrice(items) {
+  const prices = new Set(items.map((item) => item.price));
+  return prices.size === 1 ? [...prices][0] : undefined;
+}
+
+/**
+ * SFMTA 요금 페이지 파싱 (ADR-100).
+ *  - singleRide = "Single Ride - Adult" 상품의 Clipper 요금 (현금가 아님).
+ *  - monthlyPass = "Monthly - Adult" 상품의 "M" Pass 요금. 할인(Monthly - Discount)·Lifeline·"A" Pass 는 읽지 않는다.
+ * 조건에 맞는 묶음의 금액이 하나로 정해질 때만 값을 채운다 (같은 상품이 중복 렌더링돼도 금액이 같으면 읽는다).
+ *
+ * @param {string} html
+ * @returns {{singleRide?: number, monthlyPass?: number}}
+ */
+export function parseSfmtaFareHtml(html) {
+  const fares = {};
+
+  const single = sfmtaSinglePrice(
+    sfmtaFareItems(html, SFMTA_SINGLE_ADULT_HEADING).filter((item) => /Clipper/i.test(item.title)),
+  );
+  if (single > 0.5 && single < 10) {
+    fares.singleRide = single;
+  }
+
+  const monthly = sfmtaSinglePrice(
+    sfmtaFareItems(html, SFMTA_MONTHLY_ADULT_HEADING).filter((item) => SFMTA_M_PASS_PATTERN.test(item.help)),
+  );
+  if (monthly > 30 && monthly < 300) {
+    fares.monthlyPass = monthly;
+  }
+
+  return fares;
+}
+
 export const SOURCE = {
   category: 'transport',
   name: 'US Transit Agencies (MTA/LA Metro/SFMTA/King County Metro/MBTA)',
@@ -179,7 +254,7 @@ export default async function refresh(opts = {}) {
         const response = await fetchWithRetry(config.fareUrl, { timeoutMs: FETCH_TIMEOUT_MS });
         const html = await response.text();
         if (html && html.length > 0) {
-          const parsed = parseFareHtml(html, config.agency);
+          const parsed = config.parse ? config.parse(html) : parseFareHtml(html, config.agency);
           // dryRun 시 파싱 결과 노출 — 정규식이 "Save $2.90 with EasyPay" 같은 할인 문구를
           // false-positive 매칭하는 케이스 디버깅 용도.
           if (opts.dryRun) {
@@ -192,6 +267,13 @@ export default async function refresh(opts = {}) {
           }
           if (parsed.monthlyPass) {
             newTransport.monthlyPass = parsed.monthlyPass;
+          }
+          // 전용 파서가 있는 도시는 페이지를 받고도 값을 못 읽으면 알린다 (그 필드는 정적 값).
+          if (config.parse && (!parsed.singleRide || !parsed.monthlyPass)) {
+            warnings.push({
+              cityId,
+              reason: `${config.agency} fare parse failed (singleRide=${parsed.singleRide ?? 'none'}, monthlyPass=${parsed.monthlyPass ?? 'none'}), using static fallback`,
+            });
           }
         }
       } catch (err) {

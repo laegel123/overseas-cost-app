@@ -346,8 +346,9 @@ CPI 또는 공공 가격조사 데이터에서 매핑. 항목별 매핑은 도�
 
 ### 교통 — SFMTA
 
-- URL: https://www.sfmta.com/fares
-- 자동화: `us_transit.mjs`
+- URL: https://www.sfmta.com/fares (→ https://www.sfmta.com/getting-around/muni/fares)
+- 자동화: `us_transit.mjs` — 전용 파서 `parseSfmtaFareHtml` (ADR-100)
+- 방법: `monthlyPass` = "Monthly - Adult" 상품의 **"M" Pass**(Muni 전용, 지금 86). `singleRide` = "Single Ride - Adult" 상품의 **Clipper 요금**(지금 2.85, 현금가 3.00 X). Monthly - Discount·Lifeline(43)·"A" Pass(104)·Visitor Passport 는 쓰지 않는다. 페이지는 받았는데 값을 못 읽으면 정적 값 + warnings.
 
 ### 학비
 
