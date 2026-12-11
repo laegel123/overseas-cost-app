@@ -863,13 +863,27 @@ PR #17 review 이슈 2 — 이전 compare 화면 로컬 정의가 Infinity 반�
 - [x] 경계값 (0.999 / 0.5 / 0.95 / 0.094 / 0.1 / 0.00012)
 - [x] 0·음수·NaN·Infinity → throw
 
-### 9.3.3 `src/lib/sourceAgency.ts` (ADR-102 — 식비 출처 띠의 기관 이름)
+### 9.3.3 `src/lib/sourceAgency.ts` (ADR-102 → ADR-103 — 상세 출처 띠의 기관 이름)
 
 - [x] URL 호스트로 기관을 찾는다 (긴 출처 문자열 미사용)
 - [x] 하위 도메인·대문자·포트·http 동일, 끝만 같은 다른 호스트는 미대응
 - [x] 표에 없는 출처 → 줄인 이름만 (`en=null`), http(s) 가 아닌 URL 도 throw 없음
 - [x] `resolveSourceAgencies` — 같은 기관 한 번만, 순서 유지, 빈 목록
 - [x] **실데이터 21개 도시의 식비 출처가 모두 표에 있다** (도시별 기대 이름 고정)
+- [x] 겹치는 도메인은 **가장 구체적인(긴) 일치**가 이긴다 — `www.ons.gov.uk` 영국 통계청 /
+      `tfl.gov.uk` 런던 교통공사 / `www.gov.uk` 영국 정부, 표 선언 순서 무관 (ADR-103)
+- [x] **실데이터 21개 도시의 월세·교통·비자 출처가 모두 표에 있다** (도시별 기대 이름 고정,
+      `en` 이 null 이 아님 — 서울 비자는 출처 자체가 없다)
+- [x] **학비 출처는 표에 없다** — 모든 대학 출처가 `en=null` + 줄인 이름에 괄호 없음 (ADR-103)
+
+### 9.3.4 `src/lib/josa.ts` (ADR-103 — 요약 카드 첫 줄의 조사)
+
+`topicParticle(word)` — 마지막 글자의 받침 유무로 '은'/'는'.
+
+- [x] 6개 카테고리 라벨 — 월세·식비·학비 `는` / 교통·세금·비자/정착 `은`
+- [x] `CATEGORY_LABEL` 전체가 둘 중 하나를 돌려준다 (라벨이 늘어도 빠뜨리지 않는다)
+- [x] 받침 있는/없는 낱말 (합계·서울·도쿄·파리·암스테르담·몬트리올)
+- [x] 한글 음절로 끝나지 않으면 `InvariantError` — 빈 문자열·영문·숫자·한글+영문·자모·이모지
 
 ### 9.3.1 `src/lib/homeTotals.ts` (ADR-056, persona-removal step 3)
 
@@ -1924,6 +1938,37 @@ disabled + showChevron + rightText. design/README §5 (Settings).
 - [x] 비쌈·비슷·쌈 개수 칩
 - [x] 가장 비싼 항목 · 가장 싼 항목 — `null` 이면 그 줄 없음
 - [x] 남색 카드 (bg-navy)
+
+### 9.20.0d `src/components/RateBand.tsx` (ADR-103 — 환율 띠 공용 부품)
+
+식비 상세(ADR-102)의 환율 띠를 상세·비교 공용 부품으로 꺼낸 것. 표시할 통화는 호출부가
+정한다 (순서·중복 제거·KRW 제외). testID — 띠 `<testID>` / 통화 줄 `<testID>-<통화>` /
+날짜 `<testID>-date`.
+
+- [x] 통화 1개 — "환율" 태그 + `1 CAD = 962원` + 오른쪽 "11월 8일 기준"
+- [x] 원화 금액만 굵게
+- [x] 통화 2개 — 호출부가 넘긴 순서대로 줄을 나눈다 (도시끼리 모드)
+- [x] 1원 미만 통화 → 기준 단위 확대 (`1,000 VND = 53원`, `scaleRateUnit`)
+- [x] 환율 결측 → `1 XXX = ?원` (삼키지 않는다)
+- [x] `lastSync=null` → "기준일 ?"
+- [x] 통화 0개 → 띠와 날짜만
+- [x] `testID` 생략 → 하위 testID 없음
+
+### 9.20.0e `src/components/SourceBand.tsx` (ADR-103 — 출처 띠 공용 부품)
+
+식비 상세(ADR-102)의 출처 띠 + 기관 줄 렌더를 공용 부품으로 꺼낸 것. 묶음은 호출부가
+만든다 — 서울 모드 1개(소제목 없음) / 도시끼리 모드 2개(도시 이름 소제목, ADR-076).
+testID — 띠 `<testID>` / 묶음 `<testID>-city-<도시 id>` / 날짜 `<testID>-date` /
+기관 줄 `<rowTestID>-<n>` (묶음 이름을 그리면 `<rowTestID>-<도시 id>-<n>`).
+
+- [x] 묶음 1개 — 소제목 없이 기관 한글 이름(굵게) + 영문(옅게) 한 줄 + "11월 8일 갱신"
+- [x] 긴 출처 문자열 미사용 — 표 번호·머리말·추정치 안내 없음, `›` 없음
+- [x] 묶음 2개 + `showGroupNames` → 도시 이름 소제목 + 도시별 testID
+- [x] 출처 0건 → 그 묶음만 "출처 정보가 없어요" / 묶음 1개면 띠 안에 안내
+- [x] 같은 기관을 가리키는 출처 2건 → 줄 1개 (중복 제거)
+- [x] 표에 없는 출처 → 줄인 이름만 (영문 없음)
+- [x] `lastSync=null` → "갱신일 ?"
+- [x] `testID`·`rowTestID` 생략 → 하위 testID 없음
 
 ### 9.20.1 `src/components/ErrorView.tsx` (app-shell phase step 3)
 

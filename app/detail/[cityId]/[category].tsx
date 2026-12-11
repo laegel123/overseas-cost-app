@@ -42,8 +42,9 @@ import { HeroCard } from '@/components/cards/HeroCard';
 import { DiffRow } from '@/components/DiffRow';
 import { ErrorView } from '@/components/ErrorView';
 import { GroceryRow } from '@/components/GroceryRow';
-import { InfoBand } from '@/components/InfoBand';
+import { RateBand } from '@/components/RateBand';
 import { Screen } from '@/components/Screen';
+import { SourceBand } from '@/components/SourceBand';
 import { TaxChoiceSheet } from '@/components/TaxChoiceSheet';
 import { TopBar } from '@/components/TopBar';
 import { TuitionChoiceSheet } from '@/components/TuitionChoiceSheet';
@@ -56,15 +57,13 @@ import {
   fetchExchangeRates,
   formatKRW,
   formatKRWFull,
-  formatMonthDay,
   formatMultiplier,
   formatShortDate,
   getCity,
   getLastSync,
   loadAllCities,
-  resolveSourceAgencies,
-  scaleRateUnit,
   summarizePriceDiffs,
+  topicParticle,
 } from '@/lib';
 import {
   resolveRentChoice,
@@ -76,12 +75,7 @@ import {
 } from '@/store';
 import type { RentChoice, TaxChoice, TuitionChoice } from '@/store';
 import { colors } from '@/theme/tokens';
-import type {
-  CityCostData,
-  CitySource,
-  ExchangeRates,
-  SourceCategory,
-} from '@/types/city';
+import type { CityCostData, ExchangeRates, SourceCategory } from '@/types/city';
 
 /** 서울은 항상 기준(왼쪽)이다 (ADR-089). `?base=` 기본값이자 서울 모드 판정 기준. */
 const SEOUL_ID = 'seoul';
@@ -617,52 +611,14 @@ function sumSections(sections: Section[]): {
  * 부제의 환율 한 토막 — `1 CAD = 980원`. 환율 결측은 `?` 로 가시화 (삼키지 않는다).
  * Compare 화면(`app/compare/[cityId].tsx`) 에 같은 함수가 있다 — 화면 로컬 표기
  * 규칙이라 lib 으로 올리지 않았다.
+ *
+ * 옛 구성(식비 아닌 5개 카테고리)의 제목 아래 부제 전용이다. 새 구성의 환율 띠는
+ * `RateBand` 가 `scaleRateUnit` 으로 1원 미만 통화의 단위를 키운다 (ADR-102·ADR-103).
  */
 function formatRateLabel(currency: string, fx: ExchangeRates): string {
   const rate = fx[currency];
   const rateDisplay = rate !== undefined ? Math.round(rate) : '?';
   return `1 ${currency} = ${rateDisplay}원`;
-}
-
-/**
- * 식비 환율 띠의 두 토막 (ADR-102) — `1,000 VND` / `53원`. 원화 쪽만 굵게 그린다.
- * 위 `formatRateLabel` 과 달리 1원 미만 통화는 기준 단위를 키운다 (`scaleRateUnit`).
- * 다른 카테고리의 부제는 `formatRateLabel` 을 그대로 쓴다 — 표기를 바꾸지 않는다.
- */
-function formatRateBand(
-  currency: string,
-  fx: ExchangeRates,
-): { unit: string; krw: string } {
-  const rate = fx[currency];
-  if (rate === undefined) return { unit: `1 ${currency}`, krw: '?원' };
-  const scaled = scaleRateUnit(rate);
-  return {
-    unit: `${scaled.unit.toLocaleString('ko-KR')} ${currency}`,
-    krw: `${scaled.krw.toLocaleString('ko-KR')}원`,
-  };
-}
-
-/**
- * 식비 출처 띠의 기관 줄 (ADR-102) — 짧은 한글 이름(굵게) + 영문 이름(옅게), 한 줄.
- * 표 번호·라이선스 머리말·추정치 안내는 내지 않는다. 전체 표기는 출처 화면
- * (`/sources/[cityId]`) 에 그대로 있다.
- */
-function renderAgencies(
-  sources: readonly CitySource[],
-  testIDPrefix: string,
-): React.ReactElement[] {
-  return resolveSourceAgencies(sources).map((agency, idx) => (
-    <Small
-      key={agency.ko}
-      color="navy"
-      numberOfLines={1}
-      className="font-manrope-bold"
-      testID={`${testIDPrefix}-${idx}`}
-    >
-      {agency.ko}
-      {agency.en !== null && <Small color="gray-2">{` ${agency.en}`}</Small>}
-    </Small>
-  ));
 }
 
 type DetailData = {
@@ -922,9 +878,10 @@ export default function DetailScreen(): React.ReactElement {
   const sourceCount = isCityPair
     ? baseCategorySources.length + categorySources.length
     : categorySources.length;
+  const citySourceGroup = { id: cityId as string, name: city.name.ko, sources: categorySources };
   const sourceGroups = [
     { id: baseId, name: baseCity.name.ko, sources: baseCategorySources },
-    { id: cityId as string, name: city.name.ko, sources: categorySources },
+    citySourceGroup,
   ];
 
   // hero caption / footer — 단일 선택 모드에선 "{카테고리} · {선택 행 이름}" + 안내 문구.
@@ -962,34 +919,19 @@ export default function DetailScreen(): React.ReactElement {
         <TopBar title={title} titleVariant="h3" onBack={handleBack} testID="detail-topbar" />
 
         <View className="px-screen-x mt-1">
-          <InfoBand
-            tag="환율"
-            right={
-              <Tiny testID="detail-rate-date">
-                {lastSync ? `${formatMonthDay(lastSync)} 기준` : '기준일 ?'}
-              </Tiny>
-            }
+          <RateBand
+            currencies={subtitleCurrencies}
+            fx={fx}
+            lastSync={lastSync}
             testID="detail-rate"
-          >
-            {subtitleCurrencies.map((c) => {
-              const rate = formatRateBand(c, fx);
-              return (
-                <Small key={c} color="gray" testID={`detail-rate-${c}`}>
-                  {`${rate.unit} = `}
-                  <Small color="navy" className="font-manrope-bold">
-                    {rate.krw}
-                  </Small>
-                </Small>
-              );
-            })}
-          </InfoBand>
+          />
         </View>
 
         <View className="px-screen-x mt-3">
           <DiffSummaryCard
-            caption={`${city.name.ko} ${categoryLabel}는 ${baseCity.name.ko}${
-              // 조사 "는" 은 받침 없는 "식비" 전용이다 — 이 트리를 다른 카테고리("월세")로
-              // 넓히면 은/는 을 골라야 한다.
+            caption={`${city.name.ko} ${categoryLabel}${topicParticle(categoryLabel)} ${
+              baseCity.name.ko
+            }${
               // "서울보다 평균 비슷" 은 어색하다 — 비슷할 때만 말을 바꾼다.
               foodSummary.average?.kind === 'same' ? ' 대비' : '보다'
             }`}
@@ -1051,30 +993,14 @@ export default function DetailScreen(): React.ReactElement {
         </View>
 
         <View className="px-screen-x mt-3">
-          <InfoBand tag="출처" testID="detail-sources">
-            {isCityPair ? (
-              // ADR-076 — 왼쪽 값도 실제 통계값이므로 양쪽 출처를 도시별로 묶어 노출.
-              sourceGroups.map((group) => (
-                <View key={group.id} testID={`detail-sources-city-${group.id}`}>
-                  <Tiny color="gray-2" className="font-manrope-bold">
-                    {group.name}
-                  </Tiny>
-                  {group.sources.length === 0 ? (
-                    <Small color="gray-2">출처 정보가 없어요</Small>
-                  ) : (
-                    renderAgencies(group.sources, `detail-source-${group.id}`)
-                  )}
-                </View>
-              ))
-            ) : sourceCount === 0 ? (
-              <Small color="gray-2">출처 정보가 없어요</Small>
-            ) : (
-              renderAgencies(categorySources, 'detail-source')
-            )}
-            <Tiny testID="detail-sources-date">
-              {lastSync ? `${formatMonthDay(lastSync)} 갱신` : '갱신일 ?'}
-            </Tiny>
-          </InfoBand>
+          {/* ADR-076 — 도시끼리 모드는 왼쪽 값도 실제 통계값이므로 양쪽 출처를 도시별로 묶어 노출. */}
+          <SourceBand
+            groups={isCityPair ? sourceGroups : [citySourceGroup]}
+            showGroupNames={isCityPair}
+            lastSync={lastSync}
+            testID="detail-sources"
+            rowTestID="detail-source"
+          />
         </View>
 
         <View className="h-6" />

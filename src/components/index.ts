@@ -32,6 +32,12 @@ export type { DiffRowProps } from './DiffRow';
 export { InfoBand } from './InfoBand';
 export type { InfoBandProps } from './InfoBand';
 
+export { RateBand } from './RateBand';
+export type { RateBandProps } from './RateBand';
+
+export { SourceBand } from './SourceBand';
+export type { SourceBandGroup, SourceBandProps } from './SourceBand';
+
 export { ComparePair } from './ComparePair';
 export type { ComparePairProps } from './ComparePair';
 

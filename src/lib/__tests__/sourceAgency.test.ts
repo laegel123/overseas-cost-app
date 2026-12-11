@@ -1,5 +1,5 @@
 /**
- * docs/TESTING.md §9.3.3 — 출처 → 짧은 기관 이름 (ADR-102).
+ * docs/TESTING.md §9.3.3 — 출처 → 짧은 기관 이름 (ADR-102 → ADR-103).
  */
 
 import seedJson from '../../../data/seed/all.json';
@@ -26,6 +26,24 @@ describe('resolveSourceAgency', () => {
     expect(resolveSourceAgency({ name: 'Fake', url: 'https://notbls.gov/' })).toEqual({
       ko: 'Fake',
       en: null,
+    });
+  });
+
+  describe('겹치는 도메인 — 가장 구체적인(긴) 일치가 이긴다 (ADR-103)', () => {
+    it.each([
+      ['https://www.ons.gov.uk/economy/inflationandpriceindices', '영국 통계청'],
+      ['https://tfl.gov.uk/fares/', '런던 교통공사'],
+      ['https://www.gov.uk/government/publications/visa-regulations-revised-table', '영국 정부'],
+    ])('%s → %s', (url, ko) => {
+      expect(resolveSourceAgency({ name: 'x', url }).ko).toBe(ko);
+    });
+
+    it('표의 선언 순서에 기대지 않는다 — `gov.uk` 가 먼저 와도 결과가 같다', () => {
+      // `AGENCY_BY_HOST` 는 `gov.uk` 를 `ons.gov.uk`·`tfl.gov.uk` 보다 뒤에 두지만,
+      // 판정은 순서가 아니라 일치한 도메인의 길이로 한다.
+      expect(resolveSourceAgency({ name: 'x', url: 'https://www.ons.gov.uk/' }).en).toBe(
+        'Office for National Statistics',
+      );
     });
   });
 
@@ -106,5 +124,137 @@ describe('실데이터 — 21개 도시의 식비 출처는 모두 표에 있다
     expect(agencies.map((a) => a.ko)).toEqual(EXPECTED[id]);
     // 표에 있는 기관만 영문 이름을 갖는다 — null 이면 줄인-이름 fallback 으로 빠진 것.
     for (const agency of agencies) expect(agency.en).not.toBeNull();
+  });
+});
+
+describe('실데이터 — 21개 도시의 월세·교통·비자 출처는 모두 표에 있다 (ADR-103)', () => {
+  type Expected = { rent: string[]; transport: string[]; visa: string[] };
+
+  // 서울 비자는 데이터에 출처가 없다 (한국 거주 기준 — 비자 비용이 0원, ADR-089).
+  // 도쿄·오사카가 `tokyometro.jp`, 시드니·멜버른이 `transportnsw.info` 를 함께 쓰므로
+  // 이름도 두 기관을 묶어 적는다 (ADR-103 — 도시 id 로 갈라 한 기관만 내지 않는다).
+  const EXPECTED: Record<string, Expected> = {
+    seoul: { rent: ['국토교통부'], transport: ['서울교통공사'], visa: [] },
+    vancouver: { rent: ['캐나다 통계청'], transport: ['트랜스링크'], visa: ['캐나다 이민부'] },
+    toronto: { rent: ['캐나다 통계청'], transport: ['토론토 교통공사'], visa: ['캐나다 이민부'] },
+    montreal: {
+      rent: ['캐나다 통계청'],
+      transport: ['몬트리올 광역교통청'],
+      visa: ['캐나다 이민부'],
+    },
+    nyc: {
+      rent: ['미국 주택도시개발부', '미국 인구조사국'],
+      transport: ['뉴욕 교통공사'],
+      visa: ['미국 국무부'],
+    },
+    la: {
+      rent: ['미국 주택도시개발부', '미국 인구조사국'],
+      transport: ['LA 메트로'],
+      visa: ['미국 국무부'],
+    },
+    sf: {
+      rent: ['미국 주택도시개발부', '미국 인구조사국'],
+      transport: ['샌프란시스코 교통국'],
+      visa: ['미국 국무부'],
+    },
+    seattle: {
+      rent: ['미국 주택도시개발부', '미국 인구조사국'],
+      transport: ['킹카운티 메트로'],
+      visa: ['미국 국무부'],
+    },
+    boston: {
+      rent: ['미국 주택도시개발부', '미국 인구조사국'],
+      transport: ['보스턴 교통공사'],
+      visa: ['미국 국무부'],
+    },
+    london: { rent: ['영국 통계청'], transport: ['런던 교통공사'], visa: ['영국 정부'] },
+    berlin: {
+      rent: ['독일 연방통계청'],
+      transport: ['베를린 교통공사'],
+      visa: ['독일 연방이주난민청'],
+    },
+    munich: {
+      rent: ['독일 연방통계청'],
+      transport: ['뮌헨 교통연합'],
+      visa: ['독일 연방이주난민청'],
+    },
+    paris: { rent: ['프랑스 통계청'], transport: ['파리 교통공사'], visa: ['프랑스 비자청'] },
+    amsterdam: {
+      rent: ['네덜란드 통계청'],
+      transport: ['암스테르담 교통공사'],
+      visa: ['네덜란드 이민귀화청'],
+    },
+    tokyo: {
+      rent: ['일본 총무성 통계국'],
+      transport: ['도쿄메트로 · 오사카메트로'],
+      visa: ['일본 외무성'],
+    },
+    osaka: {
+      rent: ['일본 총무성 통계국'],
+      transport: ['도쿄메트로 · 오사카메트로'],
+      visa: ['일본 외무성'],
+    },
+    singapore: {
+      rent: ['싱가포르 통계청'],
+      transport: ['싱가포르 육상교통청'],
+      visa: ['싱가포르 이민검문청'],
+    },
+    hochiminh: {
+      rent: ['베트남 통계총국'],
+      transport: ['호치민시'],
+      visa: ['베트남 출입국관리국'],
+    },
+    sydney: {
+      rent: ['호주 통계청'],
+      transport: ['NSW 교통국 · 빅토리아 PTV'],
+      visa: ['호주 내무부'],
+    },
+    melbourne: {
+      rent: ['호주 통계청'],
+      transport: ['NSW 교통국 · 빅토리아 PTV'],
+      visa: ['호주 내무부'],
+    },
+    dubai: {
+      rent: ['두바이 통계센터'],
+      transport: ['두바이 도로교통청'],
+      visa: ['UAE 정부 포털'],
+    },
+  };
+
+  const cities = Object.values(seedJson.cities);
+
+  it('기대 표가 시드의 모든 도시를 덮는다', () => {
+    expect(cities.map((c) => c.id).sort()).toEqual(Object.keys(EXPECTED).sort());
+  });
+
+  it.each(cities.map((c) => [c.id, c] as const))('%s', (id, city) => {
+    const expected = EXPECTED[id];
+    expect(expected).toBeDefined();
+    for (const category of ['rent', 'transport', 'visa'] as const) {
+      const agencies = resolveSourceAgencies(city.sources.filter((s) => s.category === category));
+      expect(agencies.map((a) => a.ko)).toEqual(expected?.[category]);
+      // 표에 있는 기관만 영문 이름을 갖는다 — null 이면 줄인-이름 fallback 으로 빠진 것.
+      for (const agency of agencies) expect(agency.en).not.toBeNull();
+    }
+  });
+});
+
+describe('실데이터 — 학비 출처는 표에 넣지 않는다 (ADR-103)', () => {
+  // 한 출처가 학교 2~3곳을 묶어 가리키는데 URL 은 그중 한 곳뿐이라, 호스트로 찾으면
+  // 한 학교만 출처인 것처럼 보인다. 줄인 이름 경로로 낸다.
+  const tuitionSources = Object.values(seedJson.cities).flatMap((c) =>
+    c.sources.filter((s) => s.category === 'tuition'),
+  );
+
+  it('학비 출처가 시드에 있다 (빈 배열을 통과시키지 않는다)', () => {
+    expect(tuitionSources.length).toBeGreaterThan(0);
+  });
+
+  it.each(tuitionSources.map((s) => [s.url, s] as const))('%s', (_url, source) => {
+    const agency = resolveSourceAgency(source);
+    expect(agency.en).toBeNull();
+    // 줄인 이름 — 괄호(라이선스·추정치 안내)가 남지 않는다.
+    expect(agency.ko).not.toMatch(/[()]/);
+    expect(agency.ko.length).toBeGreaterThan(0);
   });
 });

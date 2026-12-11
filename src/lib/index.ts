@@ -34,6 +34,7 @@ export {
   scaleRateUnit,
 } from './format';
 export { computeCityTotal, multFromTotals } from './homeTotals';
+export { topicParticle } from './josa';
 export type { DiffKind, PriceDiff, PriceDiffItem, PriceDiffSummary } from './priceDiff';
 export { DIFF_SIMILAR_PCT, priceDiff, summarizePriceDiffs } from './priceDiff';
 export type { PrivacyBlock, PrivacyPolicy, PrivacySection } from './privacyPolicy';
