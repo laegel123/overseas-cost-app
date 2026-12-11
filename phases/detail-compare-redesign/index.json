@@ -21,7 +21,10 @@
     {
       "step": 2,
       "name": "transport-detail",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-12-11T17:45:34+0900",
+      "completed_at": "2026-12-11T17:55:25+0900",
+      "summary": "교통 상세를 식비 트리에 태웠다 — 분기는 화면 파일의 `DIFF_LIST_CATEGORIES = new Set(['food','transport'])` + `isDiffList = DIFF_LIST_CATEGORIES.has(cat)` 한 곳이고 (옛 `isFood`/`foodSummary` → `isDiffList`/`diffSummary` 로 개명), 트리를 복제하지 않아 같은 JSX 가 두 카테고리를 그린다. testID 는 목록·축을 `detail-${cat}-list`/`-axis` 로 템플릿화 — 식비는 `detail-food-list`·`detail-food-axis` 그대로이고 교통은 `detail-transport-list`·`detail-transport-axis` 가 새로 생겼다. 행 `detail-row-monthlyPass`·`-singleRide`·`-taxiBase` 유지 + `-diff`·`-bar` 추가, `-mult`·`detail-section-교통 수단`·`detail-hero-footer`(교통) 소멸. `buildSections` 의 transport 분기와 `Row.emoji` 는 손대지 않았다(월세·학비·세금·비자가 계속 쓴다 — 정리는 step 7). 테스트: 바꾼 케이스 4건(교통 옛 구성 1건 → 새 구성 9건으로 교체, 도시끼리 교통 행 1건 재작성 + 환율·출처 묶음 1건 신규, '옛 구성 카테고리' 본보기 2건 transport→rent, 도시끼리 출처 묶음 1건 transport→rent), detail 테스트 85→94개 전부 통과·`detail-food-list` 단정 수 4개 불변·전체 2634개 통과. Maestro `category-transport.yaml` 신규(교통은 Compare 3번째 카드라 탭 전 scrollUntilVisible 추가) — `maestro check-syntax` OK 지만 **실기 미검증**: 시뮬레이터 dev(Debug) 빌드는 떠 있으나 Metro 가 다른 워크트리(`food-compare-ui`, ADR-102 커밋)를 서비스 중이어서 이 브랜치 코드가 아니다(GOTCHAS §7). 행 이름은 `DiffRow` 이름 열 88pt·Small 12px 기준으로 가장 긴 '대중교통 정기권'(7글자 ≈ 87pt)이 폭에 딱 걸려 `adjustsFontSizeToFit` 이 살짝 줄일 수 있다 — 열 폭·이름 문자열은 지시대로 그대로 두었고 실기 확인은 주인 몫."
     },
     {
       "step": 3,

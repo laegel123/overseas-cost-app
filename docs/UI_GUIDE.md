@@ -37,7 +37,7 @@
 | 설정 unknown 라벨 | "미선택" | "아직 모름 모드" (`PERSONA_LABEL.unknown`) | `src/lib/persona.ts` |
 | 배수 단위 | PRD 산문 "↑1.9배" | 화면 표기 "↑1.9×" (구현 = UI_GUIDE) | `src/lib/format.ts` |
 | 광고 배너 | 디자인 원본 없음 | 홈·비교·상세 하단 anchored adaptive 배너, 로드 전 0 높이, 탭바 인접 border-t (ADR-077) | `AdBanner.native.tsx`, `Screen.tsx` footer |
-| 상세 5개(월세·교통·학비·세금·비자)·비교 화면 표기 | 원 단위 금액 + 퍼센트 차이 + 환율·출처 띠 (§상세·비교 공통 구성, ADR-103) | **아직 미구현** — 만원 표기(`1.2만원 → 2.2만원`)·배수(`↑1.9×`)·이모지 타일·제목 아래 환율 부제의 옛 구성. 식비 상세만 새 구성(ADR-102). step 2~6 에서 화면별로 구현한다 | `detail/…/[category].tsx`, `compare/[cityId].tsx`, `phases/detail-compare-redesign/` |
+| 상세 5개(월세·교통·학비·세금·비자)·비교 화면 표기 | 원 단위 금액 + 퍼센트 차이 + 환율·출처 띠 (§상세·비교 공통 구성, ADR-103) | **부분 구현** — 교통 상세는 새 구성(ADR-103 step 2, 식비와 같은 JSX). 월세·학비·세금·비자 상세와 비교 화면은 아직 만원 표기(`1.2만원 → 2.2만원`)·배수(`↑1.9×`)·이모지 타일·제목 아래 환율 부제의 옛 구성이고 step 3~6 에서 화면별로 구현한다 | `detail/…/[category].tsx` (`DIFF_LIST_CATEGORIES`), `compare/[cityId].tsx`, `phases/detail-compare-redesign/` |
 
 ## 디자인 원칙
 
@@ -176,9 +176,9 @@ border-radius
 
 ### GroceryRow (Detail 항목 행 — 식비 제외)
 
-> ⚠ **ADR-103 으로 교체 예정** — 범위 안 상세 5개가 `DiffRow` 로 가면 쓰임이 남지 않는다 (step 2~6, 정리는 step 7).
+> ⚠ **ADR-103 으로 교체 예정** — 범위 안 상세 5개가 `DiffRow` 로 가면 쓰임이 남지 않는다 (교통은 step 2 에서 빠졌고 월세·학비·세금·비자가 남았다. 정리는 step 7).
 >
-> 식비 상세는 ADR-102 부터 `DiffRow` 를 쓴다. GroceryRow 는 지금 빌드의 월세·교통·학비·세금·비자 행이다.
+> 식비 상세는 ADR-102 부터, 교통 상세는 ADR-103 step 2 부터 `DiffRow` 를 쓴다. GroceryRow 는 지금 빌드의 월세·학비·세금·비자 행이다.
 
 - 36×36 이모지 박스(hot 시 `#FFE9DC`, 정상 `#F0F5F9`), 13px Manrope 700 품목명, `1.2만 → 2.2만` 11px tiny.
 - 우측 배수 13px Manrope 800.
@@ -186,6 +186,7 @@ border-radius
 ### 식비 상세 (ADR-102)
 
 위에서 아래로: 제목(부제 없음) → 환율 띠 → 요약 카드 → 차이순 목록 → 출처 띠. 금액은 전부 원 단위.
+아래 부품은 교통 상세와 **공용**이다 (ADR-103 step 2 — 같은 JSX).
 
 - **InfoBand** — `bg-light` 띠, 왼쪽 흰 태그("환율"·"출처"). 환율: `1 CAD = ` + 원화 금액만 굵게, 오른쪽 끝 "11월 8일 기준".
   1원 미만 통화는 단위를 키운다(`1,000 VND = 53원`). 출처: 짧은 기관 이름 한 줄("**캐나다 통계청** Statistics Canada" —
@@ -200,8 +201,9 @@ border-radius
 
 > 위 §식비 상세 의 규칙을 **월세·교통·학비·세금·비자 상세 + 비교 화면**(`app/compare/[cityId].tsx`)으로 넓힌 사양.
 > 홈·즐겨찾기·설정·출처·개인정보 화면은 **범위 밖** — 만원 표기(`formatKRW`)·배수(`↑1.9×`) 그대로다. 금액을 내지 않는
-> 비교 탭(`app/(tabs)/compare.tsx`)은 해당 없다. 아래 각 화면 사양은 **아직 구현되지 않았다** — 지금 빌드는 §Hero card ·
-> §ComparePair · §GroceryRow · §카테고리별 상세 화면 사양 의 옛 구성이고, 화면당 step 하나로 바꾼다.
+> 비교 탭(`app/(tabs)/compare.tsx`)은 해당 없다. 화면당 step 하나로 바꾸는 중이다 — **구현된 것은 교통 상세(step 2)** 이고,
+> 아직 "미구현" 표시가 붙은 화면은 §Hero card · §ComparePair · §GroceryRow · §카테고리별 상세 화면 사양 의 옛 구성이다.
+> 어느 상세 카테고리가 새 구성을 쓰는지는 화면 파일의 `DIFF_LIST_CATEGORIES` 가 단일 출처다 (식비·교통).
 
 **공통 규칙** (범위 안 모든 화면)
 
@@ -222,11 +224,17 @@ border-radius
   `월세`·`식비`·`학비` → **는**. ADR-102 는 받침 없는 "식비" 전용으로 `는` 을 박아 두었으므로, 넓힐 때 라벨별 조사를
   한 자리에서 정한다(`CATEGORY_LABEL` 과 같은 자리). 평균이 "비슷" 이면 `{기준} 대비` 로 바꾸는 규칙은 식비와 같다.
 
-#### 🚇 transport (교통) 상세 — **미구현 — step 2**
+#### 🚇 transport (교통) 상세
 
-식비와 같은 구성: 제목(부제 없음) → 환율 띠 → `DiffSummaryCard`(평균 차이) → 차이순 한 목록(`DiffRow`, 기준선 막대) → 출처 띠.
-목록은 3행(대중교통 정기권 / 1회권 / 택시 기본요금)이고 묶음 라벨이 없다. 요약 카드의 "가장 비싼 항목·가장 싼 항목" 줄은
-식비와 같은 조건(`'up'`·`'down'` 항목이 있을 때만).
+식비와 **같은 JSX** 가 그린다 (화면 파일의 `DIFF_LIST_CATEGORIES` 에 `food`·`transport` 두 카테고리가 들어 있고, 트리를 복제하지
+않는다): 제목(부제 없음) → 환율 띠 → `DiffSummaryCard`(평균 차이) → 차이순 한 목록(`DiffRow`, 기준선 막대) → 출처 띠 → 광고 footer.
+
+- 목록은 3행(대중교통 정기권 / 1회권 / 택시 기본요금)이고 묶음 라벨이 없다. 행 이름은 `TRANSPORT_ROWS` 의 문자열 그대로이고
+  `DiffRow` 의 이름 열(88 고정 + `adjustsFontSizeToFit`)에서 긴 이름("대중교통 정기권")은 글자가 줄어 들어간다.
+- 요약 카드 첫 줄은 `{도시} 교통은 {기준}보다` (조사는 `topicParticle` — `교통`은 받침이 있어 `은`), "가장 비싼 항목·가장 싼
+  항목" 줄은 식비와 같은 조건(`'up'`·`'down'` 항목이 있을 때만).
+- testID: `detail-transport-list` / `detail-transport-axis` (즉 `detail-<카테고리>-list`), 행은 `detail-row-monthlyPass`·
+  `-singleRide`·`-taxiBase` + `-diff`·`-bar`. 옛 `detail-section-교통 수단`·`detail-hero-footer`·`-mult` 는 없어졌다.
 
 #### 🏠 rent (월세) 상세 — **미구현 — step 3**
 
@@ -287,7 +295,8 @@ border-radius
 
 ## 카테고리별 상세 화면 사양
 
-> ⚠ 월세·교통·학비·세금·비자 상세는 **ADR-103 으로 교체 예정**이다 (step 2~6) — 새 구성은 §상세·비교 공통 구성. 아래는 디자인 원안 + 지금 빌드 기준이다.
+> ⚠ 월세·학비·세금·비자 상세는 **ADR-103 으로 교체 예정**이다 (step 3·5·6) — 새 구성은 §상세·비교 공통 구성. 아래는 디자인 원안 + 지금 빌드 기준이다.
+> **교통은 이미 교체됐다** (step 2) — 아래 §🚇 transport (교통) 상세 는 더 이상 지금 빌드가 아니다.
 
 > ⚠ **v1.0 현황:** 아래 hero 라벨·섹션·행 구성은 구현과 다르다. Detail hero 는 카테고리 전용 라벨 대신 `{카테고리} · {선택 항목}` 캡션을 쓰고, rent 는 행 탭 순환(ADR-060), tuition/tax 는 시트 단일 선택(ADR-061)이며, **페르소나 전용 진입 가드는 없다**. tax 는 데이터 부재로 no-data 경로만. (전체 편차: 상단 §v1.0 구현 현황)
 
@@ -301,6 +310,8 @@ border-radius
 - **출처**: footer 동일 패턴.
 
 ### 🚇 transport (교통) 상세
+
+> ⚠ **교체 완료 (ADR-103 step 2)** — 지금 빌드는 §상세·비교 공통 구성 의 §🚇 transport (교통) 상세 다. 아래는 디자인 원안 기록이다.
 
 - **navy hero**: 라벨 "월 교통비 (정기권)". 페르소나 무관.
 - **섹션 1**: "정기권·1회권" — 2행: 월정기권 / 1회권.

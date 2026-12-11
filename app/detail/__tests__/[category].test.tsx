@@ -422,14 +422,147 @@ describe('DetailScreen', () => {
     });
   });
 
-  describe('transport 카테고리', () => {
-    it('교통 수단 섹션 mount + 3 row', async () => {
-      setupMocks({ category: 'transport' });
+  describe('transport 카테고리 (ADR-103 — 식비와 같은 차이 목록 구성)', () => {
+    // fixture (CAD 980 · 서울 모드): 정기권 65,000 → 102,900 (+58%) ·
+    // 1회권 1,400 → 3,087 (2.2배) · 택시 기본요금 4,800 → 3,430 (−29%)
+    async function renderTransport(overrides?: Parameters<typeof setupMocks>[0]) {
+      setupMocks({ category: 'transport', ...overrides });
       render(<DetailScreen />);
       await flush();
-      expect(screen.getByTestId('detail-row-monthlyPass')).toBeTruthy();
-      expect(screen.getByTestId('detail-row-singleRide')).toBeTruthy();
-      expect(screen.getByTestId('detail-row-taxiBase')).toBeTruthy();
+    }
+
+    it('옛 구성(섹션 묶음·이모지 타일·배수)은 없고 한 목록에 3 항목', async () => {
+      await renderTransport();
+      expect(screen.queryByTestId('detail-section-교통 수단')).toBeNull();
+      expect(screen.queryByTestId('detail-hero-footer')).toBeNull();
+      expect(screen.queryByTestId('detail-row-monthlyPass-mult')).toBeNull();
+      expect(screen.queryByTestId('detail-row-monthlyPass-emoji-box')).toBeNull();
+
+      const list = screen.getByTestId('detail-transport-list');
+      expect(within(list).getAllByTestId(/^detail-row-[A-Za-z0-9]+$/)).toHaveLength(3);
+      expect(within(list).getByText('차이가 큰 순서'.toUpperCase())).toBeTruthy();
+      expect(within(list).getByText('3 항목')).toBeTruthy();
+      // 교통 화면에 만원 표기가 남지 않는다 (ADR-103 결정 2).
+      expect(within(screen.getByTestId('detail-screen')).queryByText(/만원/)).toBeNull();
+    });
+
+    it('차이가 큰 순서 (비싼 것부터) 로 정렬', async () => {
+      await renderTransport();
+      const ids = within(screen.getByTestId('detail-transport-list'))
+        .getAllByTestId(/^detail-row-[A-Za-z0-9]+$/)
+        .map((node) => node.props.testID);
+      expect(ids).toEqual([
+        'detail-row-singleRide',
+        'detail-row-monthlyPass',
+        'detail-row-taxiBase',
+      ]);
+    });
+
+    it('행 — "서울 65,000원" + 도시 가격 원 단위 + 차이 표기 · 막대', async () => {
+      await renderTransport();
+
+      const pass = screen.getByTestId('detail-row-monthlyPass');
+      expect(within(pass).getByText('서울 65,000원')).toBeTruthy();
+      expect(within(pass).getByText('대중교통 정기권')).toBeTruthy();
+      expect(within(pass).getByText('102,900원')).toBeTruthy();
+      expect(screen.getByTestId('detail-row-monthlyPass-diff').props.children).toBe('+58%');
+
+      const single = screen.getByTestId('detail-row-singleRide');
+      expect(within(single).getByText('서울 1,400원')).toBeTruthy();
+      expect(within(single).getByText('3,087원')).toBeTruthy();
+      // 2배 이상 → 배수 표기 (`isHot` 판정, ADR-102 결정 2)
+      expect(screen.getByTestId('detail-row-singleRide-diff').props.children).toBe('2.2배');
+
+      const taxi = screen.getByTestId('detail-row-taxiBase');
+      expect(within(taxi).getByText('서울 4,800원')).toBeTruthy();
+      expect(within(taxi).getByText('3,430원')).toBeTruthy();
+      expect(screen.getByTestId('detail-row-taxiBase-diff').props.children).toBe('−29%');
+
+      // 막대 — 가장 큰 차이(1회권 120.5%)가 끝에 닿고, 싼 항목은 청록·비싼 항목은 주황
+      const top = screen.getByTestId('detail-row-singleRide-bar');
+      expect(top.props.style).toMatchObject({ width: '100%' });
+      expect(top.props.className).toContain('bg-orange');
+      const taxiBar = screen.getByTestId('detail-row-taxiBase-bar');
+      expect(taxiBar.props.className).toContain('bg-teal');
+      expect(parseFloat(taxiBar.props.style.width)).toBeCloseTo(23.7, 1);
+    });
+
+    it('축 안내 — "← 서울보다 쌈" / "비쌈 →"', async () => {
+      await renderTransport();
+      const axis = screen.getByTestId('detail-transport-axis');
+      expect(within(axis).getByText('← 서울보다 쌈')).toBeTruthy();
+      expect(within(axis).getByText('비쌈 →')).toBeTruthy();
+    });
+
+    it('요약 카드 — "밴쿠버 교통은 서울보다" (조사 `은`) · 평균 · 개수 칩 · 가장 비싼/싼 항목', async () => {
+      await renderTransport();
+      const hero = screen.getByTestId('detail-hero');
+      expect(within(hero).getByText('밴쿠버 교통은 서울보다')).toBeTruthy();
+      // 평균 = (120.5 + 58.31 − 28.54) ÷ 3 = 50.09
+      expect(within(screen.getByTestId('detail-hero-average')).getByText('+50%')).toBeTruthy();
+      expect(within(hero).getByText('비쌈 2')).toBeTruthy();
+      expect(within(hero).getByText('비슷 0')).toBeTruthy();
+      expect(within(hero).getByText('쌈 1')).toBeTruthy();
+      expect(within(hero).getByText('1회권 2.2배')).toBeTruthy();
+      expect(within(hero).getByText('택시 기본요금 −29%')).toBeTruthy();
+    });
+
+    it('제목 아래 부제 없음 — 환율은 띠로: "1 CAD = 980원" + "4월 30일 기준"', async () => {
+      await renderTransport();
+      const topbar = screen.getByTestId('detail-topbar');
+      expect(within(topbar).getByText('교통 · 밴쿠버')).toBeTruthy();
+      expect(within(topbar).queryByText(/CAD/)).toBeNull();
+
+      const rate = screen.getByTestId('detail-rate');
+      expect(within(rate).getByText('환율')).toBeTruthy();
+      expect(collectTexts(screen.toJSON()).join('')).toContain('1 CAD = 980원');
+      expect(screen.getByTestId('detail-rate-date').props.children).toBe('4월 30일 기준');
+    });
+
+    it('출처 띠 — 기관 한글 이름(굵게)·영문(옅게), "출처 N개" 헤더 없음', async () => {
+      await renderTransport();
+      const band = screen.getByTestId('detail-sources');
+      expect(within(band).getByText('출처')).toBeTruthy();
+      // transport 출처 = vancouver fixture 의 'TransLink' (translink.ca)
+      expect(collectTexts(screen.toJSON()).join('')).toContain('트랜스링크 TransLink');
+      expect(screen.getByTestId('detail-source-0').props.className).toContain(
+        'font-manrope-bold',
+      );
+      expect(screen.getByTestId('detail-sources-date').props.children).toBe('4월 30일 갱신');
+      expect(within(band).queryByText(/출처 \d+개/)).toBeNull();
+      expect(within(band).queryByText(/›/)).toBeNull();
+    });
+
+    it('환율 띠 — 1원 미만 통화는 단위를 키운다: "1,000 VND = 53원"', async () => {
+      // 동 단위 요금 — CAD fixture 값을 그대로 쓰면 원화 환산이 0원이 된다.
+      const toDong = (cad: number) => cad * 20_000;
+      const { transport } = vancouverValid;
+      await renderTransport({
+        city: {
+          ...vancouverValid,
+          currency: 'VND',
+          transport: {
+            monthlyPass: toDong(transport.monthlyPass),
+            singleRide: toDong(transport.singleRide),
+            taxiBase: toDong(transport.taxiBase),
+          },
+        },
+        fx: { ...defaultFx, VND: 0.053 } as typeof defaultFx,
+      });
+      expect(collectTexts(screen.toJSON()).join('')).toContain('1,000 VND = 53원');
+      expect(within(screen.getByTestId('detail-rate')).getByText('53원')).toBeTruthy();
+    });
+
+    it('광고 footer 는 그대로 (ADR-077 — ready 화면)', async () => {
+      useAdsStore.setState({ status: 'ready', canRequestAds: true });
+      await renderTransport();
+      expect(screen.getByTestId('detail-screen')).toBeTruthy();
+      expect(screen.getByTestId('ad-banner')).toBeTruthy();
+      // 마운트된 상태에서 store 를 되돌리면 리렌더가 나므로 act 안에서 되돌린다
+      // (다른 광고 describe 들은 afterEach 에서 되돌려 act 경고를 남긴다).
+      await act(async () => {
+        useAdsStore.getState().reset();
+      });
     });
   });
 
@@ -692,8 +825,9 @@ describe('DetailScreen', () => {
       ).toBeTruthy();
     });
 
-    it('food 외 카테고리 출처 푸터는 종전 그대로: 헤더(N개 + 갱신 MM-DD) + 출처 목록', async () => {
-      setupMocks({ category: 'transport' });
+    it('옛 구성 카테고리(월세) 출처 푸터는 종전 그대로: 헤더(N개 + 갱신 MM-DD) + 출처 목록', async () => {
+      // 교통은 ADR-103 step 2 로 띠 구성으로 옮겨갔다 — 옛 푸터의 본보기는 월세다.
+      setupMocks({ category: 'rent' });
       render(<DetailScreen />);
       await flush();
 
@@ -703,8 +837,8 @@ describe('DetailScreen', () => {
       expect(screen.getByTestId('detail-source-0')).toBeTruthy();
     });
 
-    it('food 외 카테고리는 제목 아래 환율 부제 유지 (ADR-102 범위 밖)', async () => {
-      setupMocks({ category: 'transport' });
+    it('옛 구성 카테고리(월세)는 제목 아래 환율 부제 유지 (ADR-103 step 3 전)', async () => {
+      setupMocks({ category: 'rent' });
       render(<DetailScreen />);
       await flush();
       expect(
@@ -1044,17 +1178,51 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
       expect(within(row).getByTestId('detail-row-share-mult').props.children).toBe('↑1.6×');
     });
 
-    it('transport 행 — monthlyPass 10.3만원 → 9.5만원, taxiBase 는 ↑1.3×', async () => {
+    it('transport 행 (ADR-103) — 밴쿠버 102,900원 → 95,400원 (−7%), taxiBase 는 +31%', async () => {
       setupPairMocks({ category: 'transport' });
       render(<DetailScreen />);
       await flush();
 
       const pass = screen.getByTestId('detail-row-monthlyPass');
-      expect(within(pass).getByText('10.3만원 → 9.5만원')).toBeTruthy();
-      const taxi = screen.getByTestId('detail-row-taxiBase');
-      expect(within(taxi).getByTestId('detail-row-taxiBase-mult').props.children).toBe(
-        '↑1.3×',
-      );
+      expect(within(pass).getByText('밴쿠버 102,900원')).toBeTruthy();
+      expect(within(pass).getByText('95,400원')).toBeTruthy();
+      expect(screen.getByTestId('detail-row-monthlyPass-diff').props.children).toBe('−7%');
+      expect(screen.getByTestId('detail-row-taxiBase-diff').props.children).toBe('+31%');
+
+      // 차이순 정렬도 기준 도시 기준 (택시만 비쌈 → 맨 위)
+      const ids = within(screen.getByTestId('detail-transport-list'))
+        .getAllByTestId(/^detail-row-[A-Za-z0-9]+$/)
+        .map((node) => node.props.testID);
+      expect(ids).toEqual([
+        'detail-row-taxiBase',
+        'detail-row-monthlyPass',
+        'detail-row-singleRide',
+      ]);
+
+      const hero = screen.getByTestId('detail-hero');
+      expect(within(hero).getByText('도쿄 교통은 밴쿠버보다')).toBeTruthy();
+      expect(
+        within(screen.getByTestId('detail-transport-axis')).getByText('← 밴쿠버보다 쌈'),
+      ).toBeTruthy();
+      expect(within(screen.getByTestId('detail-screen')).queryByText(/서울/)).toBeNull();
+    });
+
+    it('transport (ADR-103) — 환율 띠에 두 통화, 출처 묶음 2개 (기관 이름)', async () => {
+      setupPairMocks({ category: 'transport' });
+      render(<DetailScreen />);
+      await flush();
+
+      expect(within(screen.getByTestId('detail-topbar')).queryByText(/CAD/)).toBeNull();
+      expect(screen.getByTestId('detail-rate-CAD')).toBeTruthy();
+      expect(screen.getByTestId('detail-rate-JPY')).toBeTruthy();
+
+      const baseGroup = screen.getByTestId('detail-sources-city-vancouver');
+      expect(within(baseGroup).getByText('밴쿠버')).toBeTruthy();
+      expect(within(baseGroup).getByText(' TransLink')).toBeTruthy();
+      const cityGroup = screen.getByTestId('detail-sources-city-tokyo');
+      expect(within(cityGroup).getByText('도쿄')).toBeTruthy();
+      expect(within(cityGroup).getByText(' Tokyo Metro · Osaka Metro')).toBeTruthy();
+      expect(screen.queryByText(/출처 \d+개/)).toBeNull();
     });
   });
 
@@ -1294,8 +1462,9 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
   });
 
   describe('출처 (ADR-076 — 양쪽 도시 묶음)', () => {
-    it('도시별 묶음 2개 + 개수는 합 (transport: 밴쿠버 1 + 도쿄 1)', async () => {
-      setupPairMocks({ category: 'transport' });
+    it('도시별 묶음 2개 + 개수는 합 (옛 구성 — rent: 밴쿠버 1 + 도쿄 1)', async () => {
+      // 교통은 ADR-103 step 2 로 띠 구성으로 옮겨갔다 — 옛 푸터의 본보기는 월세다.
+      setupPairMocks({ category: 'rent' });
       render(<DetailScreen />);
       await flush();
 

@@ -21,9 +21,9 @@
  *   - 출처는 도시별로 묶어 양쪽 모두 노출 (ADR-076 — 화면에 나온 값의 출처는 화면에).
  * 서울은 항상 왼쪽이다 — 서울이 대상으로 들어오면 서울 모드 주소로 정규화한다.
  *
- * 식비(food)만 화면 구성이 다르다 (ADR-102): 환율 띠 → 요약 카드(평균 차이) →
- * 차이순 한 목록(기준선 막대) → 출처 띠. 금액은 전부 원 단위. 나머지 5개
- * 카테고리는 종전 구성 그대로다.
+ * **차이 목록 구성** (`DIFF_LIST_CATEGORIES` — 식비 ADR-102, 교통 ADR-103): 환율 띠 →
+ * 요약 카드(평균 차이) → 차이순 한 목록(기준선 막대) → 출처 띠. 금액은 전부 원 단위.
+ * 아직 옮기지 않은 카테고리(월세·학비·세금·비자)는 종전 구성 그대로다 (step 3·5·6).
  *
  * 하단 footer: AdBanner (ready 상태만, ADR-077)
  */
@@ -105,6 +105,15 @@ const VALID_CATEGORIES = new Set<SourceCategory>([
 function isValidCategory(c: string | undefined): c is SourceCategory {
   return c !== undefined && VALID_CATEGORIES.has(c as SourceCategory);
 }
+
+/**
+ * 차이 목록 구성(환율 띠 → 요약 카드 → 차이순 한 목록 → 출처 띠)을 쓰는 카테고리.
+ * 식비가 ADR-102 로 먼저 옮겨왔고, ADR-103 이 범위를 넓혀 교통이 더해졌다. 월세·학비·
+ * 세금·비자는 아직 옛 구성이라 이 집합에 없다 (step 3·5·6 에서 하나씩 더한다).
+ *
+ * 교통은 식비와 구조가 같다 (선택 없는 항목 목록) — 같은 JSX 가 두 카테고리를 그린다.
+ */
+const DIFF_LIST_CATEGORIES = new Set<SourceCategory>(['food', 'transport']);
 
 type Row = {
   key: string;
@@ -612,8 +621,9 @@ function sumSections(sections: Section[]): {
  * Compare 화면(`app/compare/[cityId].tsx`) 에 같은 함수가 있다 — 화면 로컬 표기
  * 규칙이라 lib 으로 올리지 않았다.
  *
- * 옛 구성(식비 아닌 5개 카테고리)의 제목 아래 부제 전용이다. 새 구성의 환율 띠는
- * `RateBand` 가 `scaleRateUnit` 으로 1원 미만 통화의 단위를 키운다 (ADR-102·ADR-103).
+ * 옛 구성 카테고리(`DIFF_LIST_CATEGORIES` 밖 — 월세·학비·세금·비자)의 제목 아래 부제
+ * 전용이다. 새 구성의 환율 띠는 `RateBand` 가 `scaleRateUnit` 으로 1원 미만 통화의
+ * 단위를 키운다 (ADR-102·ADR-103).
  */
 function formatRateLabel(currency: string, fx: ExchangeRates): string {
   const rate = fx[currency];
@@ -867,10 +877,10 @@ export default function DetailScreen(): React.ReactElement {
   ].join(' · ');
 
   const categoryLabel = CATEGORY_LABEL[cat];
-  // ADR-102 — 식비만 차이순 한 목록. 외식·식재료 묶음을 풀어 한 번에 정렬한다.
-  const isFood = cat === 'food';
-  const foodSummary = summarizePriceDiffs(
-    isFood ? sections.flatMap((s) => s.rows) : [],
+  // ADR-102·ADR-103 — 차이순 한 목록. 묶음(식비의 외식·식재료)을 풀어 한 번에 정렬한다.
+  const isDiffList = DIFF_LIST_CATEGORIES.has(cat);
+  const diffSummary = summarizePriceDiffs(
+    isDiffList ? sections.flatMap((s) => s.rows) : [],
   );
   const categorySources = city.sources.filter((s) => s.category === cat);
   // 도시끼리 모드는 양쪽 값을 함께 보여주므로 출처도 도시별로 묶어 둘 다 (ADR-076).
@@ -913,7 +923,7 @@ export default function DetailScreen(): React.ReactElement {
     ? `${categoryLabel} · ${baseCity.name.ko} vs ${city.name.ko}`
     : `${categoryLabel} · ${city.name.ko}`;
 
-  if (isFood) {
+  if (isDiffList) {
     return (
       <Screen scroll testID="detail-screen" footer={<AdBanner />}>
         <TopBar title={title} titleVariant="h3" onBack={handleBack} testID="detail-topbar" />
@@ -933,34 +943,34 @@ export default function DetailScreen(): React.ReactElement {
               baseCity.name.ko
             }${
               // "서울보다 평균 비슷" 은 어색하다 — 비슷할 때만 말을 바꾼다.
-              foodSummary.average?.kind === 'same' ? ' 대비' : '보다'
+              diffSummary.average?.kind === 'same' ? ' 대비' : '보다'
             }`}
-            average={foodSummary.average}
-            counts={foodSummary.counts}
+            average={diffSummary.average}
+            counts={diffSummary.counts}
             mostExpensive={
-              foodSummary.mostExpensive && {
-                name: foodSummary.mostExpensive.name,
-                label: foodSummary.mostExpensive.diff.label,
+              diffSummary.mostExpensive && {
+                name: diffSummary.mostExpensive.name,
+                label: diffSummary.mostExpensive.diff.label,
               }
             }
             cheapest={
-              foodSummary.cheapest && {
-                name: foodSummary.cheapest.name,
-                label: foodSummary.cheapest.diff.label,
+              diffSummary.cheapest && {
+                name: diffSummary.cheapest.name,
+                label: diffSummary.cheapest.diff.label,
               }
             }
             testID="detail-hero"
           />
         </View>
 
-        <View className="px-screen-x mt-4" testID="detail-food-list">
+        <View className="px-screen-x mt-4" testID={`detail-${cat}-list`}>
           <View className="flex-row items-center justify-between mb-2">
             <MonoLabel>차이가 큰 순서</MonoLabel>
-            <Tiny color="gray-2">{foodSummary.items.length} 항목</Tiny>
+            <Tiny color="gray-2">{diffSummary.items.length} 항목</Tiny>
           </View>
           {/* 축 안내 — 두 글자가 DiffRow 의 기준선에서 만난다. 남는 폭을 반씩 나누므로
               basis 는 DiffRow 의 바깥 열 + 간격 (이름 88 + 10, 가격 72 + 10) 이다. */}
-          <View className="flex-row px-3 mb-1" testID="detail-food-axis">
+          <View className="flex-row px-3 mb-1" testID={`detail-${cat}-axis`}>
             <View className="grow basis-[98px] items-end pr-1.5">
               <Tiny numberOfLines={1}>{`← ${baseCity.name.ko}보다 쌈`}</Tiny>
             </View>
@@ -969,7 +979,7 @@ export default function DetailScreen(): React.ReactElement {
             </View>
           </View>
           <View className="bg-white rounded-card border border-line overflow-hidden">
-            {foodSummary.items.map((row, idx) => (
+            {diffSummary.items.map((row, idx) => (
               <DiffRow
                 key={row.key}
                 name={row.name}
@@ -981,11 +991,11 @@ export default function DetailScreen(): React.ReactElement {
                 }
                 diff={row.diff}
                 barRatio={
-                  row.diff === null || foodSummary.maxAbsPct === 0
+                  row.diff === null || diffSummary.maxAbsPct === 0
                     ? 0
-                    : Math.abs(row.diff.pct) / foodSummary.maxAbsPct
+                    : Math.abs(row.diff.pct) / diffSummary.maxAbsPct
                 }
-                isLast={idx === foodSummary.items.length - 1}
+                isLast={idx === diffSummary.items.length - 1}
                 testID={`detail-row-${row.key}`}
               />
             ))}

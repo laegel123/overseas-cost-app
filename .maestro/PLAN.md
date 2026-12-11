@@ -72,6 +72,7 @@ npm run e2e                               # 전체 (smoke + flows/**)
 
 ### 05-detail
 - **관찰:** 식비 상세, 월세 인라인 선택(hero 반영), 학비 시트(preset+직접입력), 세금 no-data, 출처.
+- **관찰(ADR-103 step 2, 신규 1개):** `category-transport` — 교통 상세가 식비와 같은 차이 목록 구성인지. 요약 카드가 만원 합계가 아니라 "평균" 차이(`detail-hero` + 텍스트 `평균`), 환율 띠(`detail-rate`), 차이순 목록(`detail-transport-list` + `detail-row-monthlyPass`), 출처 띠(`detail-sources`). 교통은 Compare 카드 3번째라 탭 전에 `scrollUntilVisible` 이 필요하다(식비는 2번째라 바로 보인다).
 - **관찰(ADR-089, 신규 1개):** `city-pair-tuition` — 도시끼리 학비 상세. 도시마다 선택 줄 1개(`detail-picker-city-vancouver` / `-toronto`), 서울 모드의 `detail-picker-change-tuition` 줄은 없음, hero caption 은 `학비 · 선택 항목`. 밴쿠버만 SFU 로 바꿔도 토론토 선택값은 그대로다(시트에 토론토 학교만 뜨고 SFU 는 없다).
 - **리스크(도시끼리 학비):** 선택 줄에 적힌 학교명은 Pressable 의 `accessibilityLabel`('밴쿠버 학교 변경')에 가려 접근성 트리에 없다(GOTCHAS §5 — VoiceOver 로도 현재 선택을 읽을 수 없는 접근성 갭). 그래서 선택 반영은 **배수 텍스트**(`detail-row-tuition-pair-mult`)로 검증한다. 밴쿠버·토론토가 모두 CAD 라 KRW 환산이 약분돼 배수가 환율과 무관한 것이 전제다 — `↑1.3×`(UBC 45,000 vs U of T 60,000) → `↑1.9×`(SFU 32,000 vs 60,000). 학비 데이터가 갱신되면 두 리터럴도 갱신 필요.
 - **리스크(중요):**
