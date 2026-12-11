@@ -1,4 +1,4 @@
-# UC-6(부분): 상세 하단 출처 표기('출처 N개'). 출처 항목 노출 확인.
+# UC-6(부분): 상세 하단 출처 띠 (식비 — ADR-102: 출처 이름 + 'M월 D일 갱신'). 출처 항목 노출 확인.
 # (Compare 의 '출처 보기 →' 는 v1.0 비활성 — 별도 검증 없음.)
 appId: com.laegel.overseascostapp
 tags:
@@ -8,6 +8,10 @@ tags:
 - runFlow: ../../common/open-vancouver-compare.yaml
 - tapOn:
     id: 'compare-pair-food'
+- scrollUntilVisible:
+    element:
+      id: 'detail-sources'
+    direction: DOWN
 - assertVisible:
-    id: 'detail-sources'
-- assertVisible: '출처 \d+개'
+    id: 'detail-source-0'
+- assertVisible: '\d+월 \d+일 갱신'

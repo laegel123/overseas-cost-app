@@ -18,7 +18,14 @@ import { Text as RNText, type StyleProp, type TextStyle } from 'react-native';
 //   - TextColor: 컴포넌트 prop 사용자가 className 과 멘탈 모델 통일
 //   - ColorToken: tokens.ts 의 JS 키 (camelCase 가 JS 관용)
 // `Text` 가 내부에서 `text-${color}` 클래스로 변환 — drift 가 있으면 빌드 실패.
-export type TextColor = 'navy' | 'gray' | 'gray-2' | 'white' | 'orange';
+export type TextColor =
+  | 'navy'
+  | 'gray'
+  | 'gray-2'
+  | 'white'
+  | 'orange'
+  | 'teal'
+  | 'teal-light';
 
 export type TextProps = {
   children: React.ReactNode;
@@ -57,6 +64,8 @@ const COLOR_CLASS: Record<TextColor, string> = {
   'gray-2': 'text-gray-2',
   white: 'text-white',
   orange: 'text-orange',
+  teal: 'text-teal',
+  'teal-light': 'text-teal-light',
 };
 
 const VARIANT_CONFIG: Record<Variant, VariantConfig> = {

@@ -21,6 +21,10 @@
  *   - 출처는 도시별로 묶어 양쪽 모두 노출 (ADR-076 — 화면에 나온 값의 출처는 화면에).
  * 서울은 항상 왼쪽이다 — 서울이 대상으로 들어오면 서울 모드 주소로 정규화한다.
  *
+ * 식비(food)만 화면 구성이 다르다 (ADR-102): 환율 띠 → 요약 카드(평균 차이) →
+ * 차이순 한 목록(기준선 막대) → 출처 띠. 금액은 전부 원 단위. 나머지 5개
+ * 카테고리는 종전 구성 그대로다.
+ *
  * 하단 footer: AdBanner (ready 상태만, ADR-077)
  */
 
@@ -33,9 +37,12 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useShallow } from 'zustand/react/shallow';
 
 import { AdBanner } from '@/components';
+import { DiffSummaryCard } from '@/components/cards/DiffSummaryCard';
 import { HeroCard } from '@/components/cards/HeroCard';
+import { DiffRow } from '@/components/DiffRow';
 import { ErrorView } from '@/components/ErrorView';
 import { GroceryRow } from '@/components/GroceryRow';
+import { InfoBand } from '@/components/InfoBand';
 import { Screen } from '@/components/Screen';
 import { TaxChoiceSheet } from '@/components/TaxChoiceSheet';
 import { TopBar } from '@/components/TopBar';
@@ -48,11 +55,14 @@ import {
   convertToKRW,
   fetchExchangeRates,
   formatKRW,
+  formatKRWFull,
+  formatMonthDay,
   formatMultiplier,
   formatShortDate,
   getCity,
   getLastSync,
   loadAllCities,
+  summarizePriceDiffs,
 } from '@/lib';
 import {
   resolveRentChoice,
@@ -606,9 +616,13 @@ function sumSections(sections: Section[]): {
  * 규칙이라 lib 으로 올리지 않았다.
  */
 function formatRateLabel(currency: string, fx: ExchangeRates): string {
+  return `1 ${currency} = ${formatRateKRW(currency, fx)}`;
+}
+
+/** 환율의 원화 쪽 — `980원`. 식비 환율 띠는 이 부분만 굵게 그린다 (ADR-102). */
+function formatRateKRW(currency: string, fx: ExchangeRates): string {
   const rate = fx[currency];
-  const rateDisplay = rate !== undefined ? Math.round(rate) : '?';
-  return `1 ${currency} = ${rateDisplay}원`;
+  return `${rate !== undefined ? Math.round(rate) : '?'}원`;
 }
 
 type DetailData = {
@@ -857,6 +871,11 @@ export default function DetailScreen(): React.ReactElement {
   ].join(' · ');
 
   const categoryLabel = CATEGORY_LABEL[cat];
+  // ADR-102 — 식비만 차이순 한 목록. 외식·식재료 묶음을 풀어 한 번에 정렬한다.
+  const isFood = cat === 'food';
+  const foodSummary = summarizePriceDiffs(
+    isFood ? sections.flatMap((s) => s.rows) : [],
+  );
   const categorySources = city.sources.filter((s) => s.category === cat);
   // 도시끼리 모드는 양쪽 값을 함께 보여주므로 출처도 도시별로 묶어 둘 다 (ADR-076).
   const baseCategorySources = baseCity.sources.filter((s) => s.category === cat);
@@ -893,14 +912,153 @@ export default function DetailScreen(): React.ReactElement {
           ? { id: sheetCityId, data: baseCity }
           : undefined;
 
+  const title = isCityPair
+    ? `${categoryLabel} · ${baseCity.name.ko} vs ${city.name.ko}`
+    : `${categoryLabel} · ${city.name.ko}`;
+
+  if (isFood) {
+    return (
+      <Screen scroll testID="detail-screen" footer={<AdBanner />}>
+        <TopBar title={title} titleVariant="h3" onBack={handleBack} testID="detail-topbar" />
+
+        <View className="px-screen-x mt-1">
+          <InfoBand
+            tag="환율"
+            right={
+              <Tiny testID="detail-rate-date">
+                {lastSync ? `${formatMonthDay(lastSync)} 기준` : '기준일 ?'}
+              </Tiny>
+            }
+            testID="detail-rate"
+          >
+            {subtitleCurrencies.map((c) => (
+              <Small key={c} color="gray" testID={`detail-rate-${c}`}>
+                {`1 ${c} = `}
+                <Small color="navy" className="font-manrope-bold">
+                  {formatRateKRW(c, fx)}
+                </Small>
+              </Small>
+            ))}
+          </InfoBand>
+        </View>
+
+        <View className="px-screen-x mt-3">
+          <DiffSummaryCard
+            caption={`${city.name.ko} ${categoryLabel}는 ${baseCity.name.ko}${
+              // "서울보다 평균 비슷" 은 어색하다 — 비슷할 때만 말을 바꾼다.
+              foodSummary.average?.kind === 'same' ? ' 대비' : '보다'
+            }`}
+            average={foodSummary.average}
+            counts={foodSummary.counts}
+            mostExpensive={
+              foodSummary.mostExpensive && {
+                name: foodSummary.mostExpensive.name,
+                label: foodSummary.mostExpensive.diff.label,
+              }
+            }
+            cheapest={
+              foodSummary.cheapest && {
+                name: foodSummary.cheapest.name,
+                label: foodSummary.cheapest.diff.label,
+              }
+            }
+            testID="detail-hero"
+          />
+        </View>
+
+        <View className="px-screen-x mt-4" testID="detail-food-list">
+          <View className="flex-row items-center justify-between mb-2">
+            <MonoLabel>차이가 큰 순서</MonoLabel>
+            <Tiny color="gray-2">{foodSummary.items.length} 항목</Tiny>
+          </View>
+          {/* 축 안내 — 두 글자가 DiffRow 의 기준선에서 만난다. 남는 폭을 반씩 나누므로
+              basis 는 DiffRow 의 바깥 열 + 간격 (이름 88 + 10, 가격 72 + 10) 이다. */}
+          <View className="flex-row px-3 mb-1" testID="detail-food-axis">
+            <View className="grow basis-[98px] items-end pr-1.5">
+              <Tiny numberOfLines={1}>{`← ${baseCity.name.ko}보다 쌈`}</Tiny>
+            </View>
+            <View className="grow basis-[82px] items-start pl-1.5">
+              <Tiny numberOfLines={1}>비쌈 →</Tiny>
+            </View>
+          </View>
+          <View className="bg-white rounded-card border border-line overflow-hidden">
+            {foodSummary.items.map((row, idx) => (
+              <DiffRow
+                key={row.key}
+                name={row.name}
+                baseLabel={`${baseCity.name.ko} ${
+                  row.baseVal === null ? MISSING_VALUE : formatKRWFull(row.baseVal)
+                }`}
+                cityPrice={
+                  row.cityVal === null ? MISSING_VALUE : formatKRWFull(row.cityVal)
+                }
+                diff={row.diff}
+                barRatio={
+                  row.diff === null || foodSummary.maxAbsPct === 0
+                    ? 0
+                    : Math.abs(row.diff.pct) / foodSummary.maxAbsPct
+                }
+                isLast={idx === foodSummary.items.length - 1}
+                testID={`detail-row-${row.key}`}
+              />
+            ))}
+          </View>
+        </View>
+
+        <View className="px-screen-x mt-3">
+          <InfoBand tag="출처" testID="detail-sources">
+            {isCityPair ? (
+              // ADR-076 — 왼쪽 값도 실제 통계값이므로 양쪽 출처를 도시별로 묶어 노출.
+              sourceGroups.map((group) => (
+                <View key={group.id} testID={`detail-sources-city-${group.id}`}>
+                  <Tiny color="gray-2" className="font-manrope-bold">
+                    {group.name}
+                  </Tiny>
+                  {group.sources.length === 0 ? (
+                    <Small color="gray-2">출처 정보가 없어요</Small>
+                  ) : (
+                    group.sources.map((s, idx) => (
+                      <Small
+                        key={`${s.name}-${idx}`}
+                        color="navy"
+                        className="font-manrope-bold"
+                        testID={`detail-source-${group.id}-${idx}`}
+                      >
+                        {s.name}
+                      </Small>
+                    ))
+                  )}
+                </View>
+              ))
+            ) : sourceCount === 0 ? (
+              <Small color="gray-2">출처 정보가 없어요</Small>
+            ) : (
+              categorySources.map((s, idx) => (
+                <Small
+                  key={`${s.name}-${idx}`}
+                  color="navy"
+                  className="font-manrope-bold"
+                  testID={`detail-source-${idx}`}
+                >
+                  {s.name}
+                </Small>
+              ))
+            )}
+            <Tiny testID="detail-sources-date">
+              {lastSync ? `${formatMonthDay(lastSync)} 갱신` : '갱신일 ?'}
+            </Tiny>
+          </InfoBand>
+        </View>
+
+        <View className="h-6" />
+      </Screen>
+    );
+  }
+
   return (
     <Screen scroll testID="detail-screen" footer={<AdBanner />}>
       <TopBar
-        title={
-          isCityPair
-            ? `${categoryLabel} · ${baseCity.name.ko} vs ${city.name.ko}`
-            : `${categoryLabel} · ${city.name.ko}`
-        }
+        title={title}
         titleVariant="h3"
         subtitle={subtitle}
         onBack={handleBack}

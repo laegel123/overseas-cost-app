@@ -1,4 +1,4 @@
-# UC-1: Compare 식비 카드 → 항목 단위 상세. 외식/식재료 섹션 + 행 + 출처.
+# UC-1: Compare 식비 카드 → 항목 단위 상세. 환율 띠 + 요약 카드 + 차이순 목록 + 출처 (ADR-102).
 appId: com.laegel.overseascostapp
 tags:
   - detail
@@ -12,11 +12,13 @@ tags:
 - assertVisible:
     id: 'detail-hero'
 - assertVisible:
-    id: 'detail-section-외식'
+    id: 'detail-rate'
 - assertVisible:
-    id: 'detail-section-식재료'
-- assertVisible:
-    id: 'detail-sources'
+    id: 'detail-food-list'
+- scrollUntilVisible:
+    element:
+      id: 'detail-sources'
+    direction: DOWN
 # 뒤로가기 → Compare 복귀
 - tapOn:
     id: 'detail-topbar-back'

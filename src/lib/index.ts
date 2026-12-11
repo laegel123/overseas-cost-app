@@ -25,12 +25,16 @@ export {
   computeBarPcts,
   computeMultiplier,
   formatKRW,
+  formatKRWFull,
+  formatMonthDay,
   formatMultiplier,
   formatShortDate,
   getMultColor,
   isHot,
 } from './format';
 export { computeCityTotal, multFromTotals } from './homeTotals';
+export type { DiffKind, PriceDiff, PriceDiffItem, PriceDiffSummary } from './priceDiff';
+export { DIFF_SIMILAR_PCT, priceDiff, summarizePriceDiffs } from './priceDiff';
 export type { PrivacyBlock, PrivacyPolicy, PrivacySection } from './privacyPolicy';
 export { PRIVACY_POLICY } from './privacyPolicy';
 export type { CategorySourceGroup, CitySourceGroup } from './sources';

@@ -2,6 +2,8 @@ import { InvalidMultiplierError, InvalidNumberError } from '../errors';
 import {
   computeBarPcts,
   computeMultiplier,
+  formatKRWFull,
+  formatMonthDay,
   formatMultiplier,
   formatShortDate,
   getMultColor,
@@ -318,5 +320,45 @@ describe('formatShortDate (PR #17 review 이슈 6 — UTC 기반)', () => {
 
   it('잘못된 입력 → throws InvalidNumberError (PR #17 review round 3 이슈 6)', () => {
     expect(() => formatShortDate('not-a-date')).toThrow(InvalidNumberError);
+  });
+});
+
+describe('formatKRWFull (ADR-102 — 원 단위 전체)', () => {
+  it('만원 이상도 줄이지 않는다', () => {
+    expect(formatKRWFull(21_560)).toBe('21,560원');
+    expect(formatKRWFull(1_234_567)).toBe('1,234,567원');
+  });
+
+  it('만원 미만', () => {
+    expect(formatKRWFull(830)).toBe('830원');
+    expect(formatKRWFull(0)).toBe('0원');
+  });
+
+  it('소수는 반올림', () => {
+    expect(formatKRWFull(4_327.6)).toBe('4,328원');
+  });
+
+  it('NaN / Infinity → throws InvalidNumberError', () => {
+    expect(() => formatKRWFull(NaN)).toThrow(InvalidNumberError);
+    expect(() => formatKRWFull(Infinity)).toThrow(InvalidNumberError);
+  });
+});
+
+describe('formatMonthDay (ADR-102 — "M월 D일", UTC 기반)', () => {
+  it('앞자리 0 없이', () => {
+    expect(formatMonthDay('2026-11-08T10:00:00Z')).toBe('11월 8일');
+    expect(formatMonthDay('2026-04-30T10:00:00Z')).toBe('4월 30일');
+  });
+
+  it('UTC 23:59 → 해당 UTC 일자 (로컬 TZ 영향 X)', () => {
+    expect(formatMonthDay('2026-04-27T23:59:00Z')).toBe('4월 27일');
+  });
+
+  it('Date 객체도 동일', () => {
+    expect(formatMonthDay(new Date('2026-12-31T15:00:00Z'))).toBe('12월 31일');
+  });
+
+  it('잘못된 입력 → throws InvalidNumberError', () => {
+    expect(() => formatMonthDay('not-a-date')).toThrow(InvalidNumberError);
   });
 });
