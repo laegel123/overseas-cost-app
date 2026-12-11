@@ -279,8 +279,9 @@ CPI 또는 공공 가격조사 데이터에서 매핑. 항목별 매핑은 도�
 
 ### 교통 — MTA
 
-- **URL**: https://new.mta.info/fares
-- **자동화**: `us_transit.mjs` — 분기 1회
+- **URL**: https://www.mta.info/fares-tolls/subway-bus
+- **자동화**: `us_transit.mjs` — 분기 1회, 전용 파서 `parseMtaFareHtml` (ADR-101)
+- **방법**: `singleRide` = 탭 결제 1회 요금, `monthlyPass` = 지하철·시내버스 7일 요금 상한 × 30/7 (30일 Unlimited 는 2026-01-04 판매 종료). MTA 가 자동 요청을 403 으로 막으면 정적 값 + warnings.
 
 ### 학비
 
@@ -314,8 +315,9 @@ CPI 또는 공공 가격조사 데이터에서 매핑. 항목별 매핑은 도�
 
 ### 교통 — LA Metro
 
-- URL: https://www.metro.net/riding/fares/
-- 자동화: `us_transit.mjs`
+- URL: https://www.metro.net/fares/fare-capping/
+- 자동화: `us_transit.mjs` — 전용 파서 `parseLaMetroFareHtml` (ADR-101)
+- 방법: `singleRide` = 일반 요금 기본 요금, `monthlyPass` = 일반 요금 7일 상한 × 30/7 (30일권은 2023-07-01 폐지, EZ Transit Pass 미사용)
 
 ### 학비
 
@@ -374,7 +376,9 @@ CPI 또는 공공 가격조사 데이터에서 매핑. 항목별 매핑은 도�
 
 ### 교통 — King County Metro
 
-- URL: https://kingcounty.gov/en/dept/metro/fares-and-payment
+- URL: https://kingcounty.gov/en/dept/metro/fares-and-payment/prices
+- 자동화: `us_transit.mjs` — 전용 파서 `parseKingCountyFareHtml` (ADR-101)
+- 방법: `singleRide` = "Adult fares" 의 Single ride 요금(ORCA), `monthlyPass` = PugetPass 표에서 그 요금 가치 행의 월 금액. HTML 주석은 읽지 않는다.
 
 ### 학비
 

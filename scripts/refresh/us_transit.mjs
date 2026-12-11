@@ -4,10 +4,11 @@
  * 5개 미국 도시 교통 운임 → transport 갱신.
  *
  * 출처: 각 도시 공식 교통공사 페이지
- * - NYC: MTA (https://new.mta.info/fares)
- * - LA: LA Metro (https://www.metro.net/riding/fares/)
+ * - NYC: MTA (https://www.mta.info/fares-tolls/subway-bus) — 전용 파서 `parseMtaFareHtml` (ADR-101)
+ * - LA: LA Metro (https://www.metro.net/fares/fare-capping/) — 전용 파서 `parseLaMetroFareHtml` (ADR-101)
  * - SF: SFMTA (https://www.sfmta.com/fares) — 전용 파서 `parseSfmtaFareHtml` (ADR-100)
- * - Seattle: King County Metro (https://kingcounty.gov/en/dept/metro/fares-and-payment)
+ * - Seattle: King County Metro (https://kingcounty.gov/en/dept/metro/fares-and-payment/prices)
+ *   — 전용 파서 `parseKingCountyFareHtml` (ADR-101)
  * - Boston: MBTA (https://www.mbta.com/fares)
  *
  * API 키 불필요 (공개 데이터).
@@ -26,11 +27,12 @@ export const CITY_CONFIGS = {
     country: 'US',
     currency: 'USD',
     region: 'na',
-    fareUrl: 'https://new.mta.info/fares',
+    fareUrl: 'https://www.mta.info/fares-tolls/subway-bus',
     agency: 'MTA',
+    parse: parseMtaFareHtml,
     staticFares: {
-      singleRide: 2.90,
-      monthlyPass: 132.00,
+      singleRide: 3.00,
+      monthlyPass: 150.00,
       taxiBase: 3.00,
     },
   },
@@ -40,11 +42,12 @@ export const CITY_CONFIGS = {
     country: 'US',
     currency: 'USD',
     region: 'na',
-    fareUrl: 'https://www.metro.net/riding/fares/',
+    fareUrl: 'https://www.metro.net/fares/fare-capping/',
     agency: 'LA Metro',
+    parse: parseLaMetroFareHtml,
     staticFares: {
       singleRide: 1.75,
-      monthlyPass: 100.00,
+      monthlyPass: 77.14,
       taxiBase: 4.10,
     },
   },
@@ -69,11 +72,12 @@ export const CITY_CONFIGS = {
     country: 'US',
     currency: 'USD',
     region: 'na',
-    fareUrl: 'https://kingcounty.gov/en/dept/metro/fares-and-payment',
+    fareUrl: 'https://kingcounty.gov/en/dept/metro/fares-and-payment/prices',
     agency: 'King County Metro',
+    parse: parseKingCountyFareHtml,
     staticFares: {
-      singleRide: 2.75,
-      monthlyPass: 99.00,
+      singleRide: 3.00,
+      monthlyPass: 108.00,
       taxiBase: 2.60,
     },
   },
@@ -216,6 +220,189 @@ export function parseSfmtaFareHtml(html) {
   return fares;
 }
 
+const HTML_COMMENT_PATTERN = /<!--[\s\S]*?-->/g;
+
+/**
+ * HTML → 본문 글자. 주석·script·style 을 버리고 태그를 공백으로 바꾼다.
+ * @param {string} html
+ * @returns {string}
+ */
+function htmlToText(html) {
+  return html
+    .replace(HTML_COMMENT_PATTERN, ' ')
+    .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;| /g, ' ')
+    .replace(/\s+/g, ' ');
+}
+
+/**
+ * 패턴들이 잡은 금액(첫 캡처 그룹)이 모두 같은 하나의 값이면 그 값.
+ * 하나도 못 잡았거나 서로 다르면 undefined (어느 쪽이 맞는지 알 수 없다).
+ * @param {string} text
+ * @param {RegExp[]} patterns — `g` 플래그 필수
+ * @returns {number | undefined}
+ */
+function uniqueAmount(text, patterns) {
+  const amounts = new Set();
+  for (const pattern of patterns) {
+    for (const match of text.matchAll(pattern)) {
+      amounts.add(parseFloat(match[1]));
+    }
+  }
+  return amounts.size === 1 ? [...amounts][0] : undefined;
+}
+
+// 월 정기권도 월 상한도 없고 7일 요금 상한만 있는 도시의 `monthlyPass` 환산 (ADR-101).
+const DAYS_PER_MONTH = 30;
+const DAYS_PER_CAP_PERIOD = 7;
+
+/**
+ * 7일 요금 상한 → 30일 금액 (소수 둘째 자리 반올림).
+ * @param {number} sevenDayCap
+ * @returns {number}
+ */
+export function monthlyFromSevenDayCap(sevenDayCap) {
+  return Math.round(((sevenDayCap * DAYS_PER_MONTH) / DAYS_PER_CAP_PERIOD) * 100) / 100;
+}
+
+/**
+ * 1회 요금·7일 상한(각각 못 읽었으면 undefined) → fares. 범위를 벗어난 값은 버린다.
+ * @param {number | undefined} singleRide
+ * @param {number | undefined} sevenDayCap
+ * @returns {{singleRide?: number, monthlyPass?: number}}
+ */
+function faresFromSevenDayCap(singleRide, sevenDayCap) {
+  const fares = {};
+  if (singleRide > 0.5 && singleRide < 10) {
+    fares.singleRide = singleRide;
+  }
+  const monthly = sevenDayCap === undefined ? undefined : monthlyFromSevenDayCap(sevenDayCap);
+  if (monthly > 30 && monthly < 300) {
+    fares.monthlyPass = monthly;
+  }
+  return fares;
+}
+
+const AMOUNT = String.raw`\$(\d+(?:\.\d+)?)`;
+
+// MTA 지하철·버스 요금 페이지 문구 (2026-12-11).
+//  "The fare is $3 for most riders on subways and local, limited, rush, and Select Bus Service buses."
+//  "You won't spend more than $35 a week on subway and local bus fares, or $67 on subway, local bus, and express bus rides."
+//  "... up to a cap of $35 in a 7-day period, ... If you ride express buses, you'll only pay $67 in a 7-day period ..."
+const MTA_SINGLE_PATTERNS = [new RegExp(`The fare is ${AMOUNT} for most riders on subways`, 'gi')];
+const MTA_SEVEN_DAY_CAP_PATTERNS = [
+  new RegExp(`more than ${AMOUNT} a week on subway and local bus`, 'gi'),
+  new RegExp(`cap of ${AMOUNT} in a 7-day period`, 'gi'),
+];
+
+/**
+ * MTA 지하철·버스 요금 페이지 파싱 (ADR-101).
+ *  - singleRide = 탭 결제 1회 요금 (급행버스·할인 요금 아님).
+ *  - monthlyPass = 지하철·시내버스 7일 요금 상한 × 30/7. 급행버스 포함 상한($67)·할인 상한은 읽지 않는다.
+ * 같은 값을 말하는 문구들의 금액이 하나로 정해질 때만 채운다.
+ *
+ * @param {string} html
+ * @returns {{singleRide?: number, monthlyPass?: number}}
+ */
+export function parseMtaFareHtml(html) {
+  const text = htmlToText(html);
+  return faresFromSevenDayCap(
+    uniqueAmount(text, MTA_SINGLE_PATTERNS),
+    uniqueAmount(text, MTA_SEVEN_DAY_CAP_PATTERNS),
+  );
+}
+
+// LA Metro 요금 상한 페이지 문구 (2026-12-11). 일반 요금 묶음만 "Regular Fare:" 로 시작한다.
+//  "Regular Fare: Base fare $1.75 Never pay more than $5 a day and never more than $18 within seven days."
+// 할인 묶음("Discount and Free Fares: ... never more than $5 within seven days")은 이 머리말이 없어 잡히지 않는다.
+const LA_METRO_SINGLE_PATTERNS = [new RegExp(`Regular Fare:\\s*Base fare ${AMOUNT}`, 'gi')];
+const LA_METRO_SEVEN_DAY_CAP_PATTERNS = [
+  new RegExp(
+    `Regular Fare:\\s*Base fare \\$\\d+(?:\\.\\d+)?\\s*Never pay more than \\$\\d+(?:\\.\\d+)? a day and never more than ${AMOUNT} within seven days`,
+    'gi',
+  ),
+];
+
+/**
+ * LA Metro 요금 상한 페이지 파싱 (ADR-101).
+ *  - singleRide = 일반 요금 기본 요금.
+ *  - monthlyPass = 일반 요금 7일 상한 × 30/7. 1일 상한·할인 상한·EZ Transit Pass 는 읽지 않는다.
+ *
+ * @param {string} html
+ * @returns {{singleRide?: number, monthlyPass?: number}}
+ */
+export function parseLaMetroFareHtml(html) {
+  const text = htmlToText(html);
+  return faresFromSevenDayCap(
+    uniqueAmount(text, LA_METRO_SINGLE_PATTERNS),
+    uniqueAmount(text, LA_METRO_SEVEN_DAY_CAP_PATTERNS),
+  );
+}
+
+// King County Metro 요금 페이지 (2026-12-11). 요금 종류마다 `pricing-toggle pricing-block` 묶음 하나이고
+// 이름은 <label>, 금액은 `pricing-block-price` 다. PugetPass 금액은 묶음이 아니라 아래 표에 있다
+// (머리글 "Trip value" · "Pass total cost per month", 행마다 1회 요금 가치와 월 금액).
+const KING_COUNTY_BLOCK_OPEN = 'class="pricing-toggle pricing-block"';
+const KING_COUNTY_LABEL_PATTERN = /<label[^>]*>([\s\S]*?)<\/label>/i;
+const KING_COUNTY_ADULT_LABEL = /^Adult fares\b/i;
+const KING_COUNTY_SINGLE_RIDE_PATTERN = new RegExp(
+  `Single ride\\s*<span class="pricing-block-price">\\s*${AMOUNT}\\s*</span>`,
+  'i',
+);
+const KING_COUNTY_TABLE_PATTERN = /<table\b[\s\S]*?<\/table>/gi;
+const KING_COUNTY_PUGETPASS_TABLE = /Trip value[\s\S]*Pass total cost per month/i;
+const KING_COUNTY_ROW_PATTERN = /<tr\b[^>]*>([\s\S]*?)<\/tr>/gi;
+const KING_COUNTY_CELL_PATTERN = /<td\b[^>]*>([\s\S]*?)<\/td>/gi;
+const KING_COUNTY_CELL_AMOUNT = new RegExp(`^${AMOUNT}$`);
+
+/**
+ * King County Metro 요금 페이지 파싱 (ADR-101).
+ *  - singleRide = "Adult fares" 묶음의 Single ride 요금 (ORCA).
+ *  - monthlyPass = PugetPass 표에서 1회 요금 가치가 singleRide 와 같은 행의 월 금액.
+ * HTML 주석은 먼저 버린다 (주석 처리된 Vanpool Pass 묶음의 "$99" 회귀). 할인·청소년·ORCA LIFT 묶음은 읽지 않는다.
+ * 금액이 하나로 정해질 때만 채우고, singleRide 를 못 읽으면 monthlyPass 도 정하지 않는다.
+ *
+ * @param {string} html
+ * @returns {{singleRide?: number, monthlyPass?: number}}
+ */
+export function parseKingCountyFareHtml(html) {
+  const fares = {};
+  const visible = html.replace(HTML_COMMENT_PATTERN, ' ');
+
+  const adultPrices = new Set();
+  for (const block of visible.split(KING_COUNTY_BLOCK_OPEN).slice(1)) {
+    const label = KING_COUNTY_LABEL_PATTERN.exec(block);
+    if (!label || !KING_COUNTY_ADULT_LABEL.test(htmlToText(label[1]).trim())) continue;
+    const price = KING_COUNTY_SINGLE_RIDE_PATTERN.exec(block);
+    adultPrices.add(price ? parseFloat(price[1]) : undefined);
+  }
+  const single = adultPrices.size === 1 ? [...adultPrices][0] : undefined;
+  if (!(single > 0.5 && single < 10)) {
+    return fares;
+  }
+  fares.singleRide = single;
+
+  const passPrices = new Set();
+  for (const [table] of visible.matchAll(KING_COUNTY_TABLE_PATTERN)) {
+    if (!KING_COUNTY_PUGETPASS_TABLE.test(htmlToText(table))) continue;
+    for (const [, row] of table.matchAll(KING_COUNTY_ROW_PATTERN)) {
+      const cells = [...row.matchAll(KING_COUNTY_CELL_PATTERN)].map(
+        ([, cell]) => KING_COUNTY_CELL_AMOUNT.exec(htmlToText(cell).trim())?.[1],
+      );
+      if (cells.length === 2 && parseFloat(cells[0]) === single) {
+        passPrices.add(cells[1] === undefined ? undefined : parseFloat(cells[1]));
+      }
+    }
+  }
+  const monthly = passPrices.size === 1 ? [...passPrices][0] : undefined;
+  if (monthly > 30 && monthly < 300) {
+    fares.monthlyPass = monthly;
+  }
+
+  return fares;
+}
+
 export const SOURCE = {
   category: 'transport',
   name: 'US Transit Agencies (MTA/LA Metro/SFMTA/King County Metro/MBTA)',
@@ -253,28 +440,26 @@ export default async function refresh(opts = {}) {
       try {
         const response = await fetchWithRetry(config.fareUrl, { timeoutMs: FETCH_TIMEOUT_MS });
         const html = await response.text();
-        if (html && html.length > 0) {
-          const parsed = config.parse ? config.parse(html) : parseFareHtml(html, config.agency);
-          // dryRun 시 파싱 결과 노출 — 정규식이 "Save $2.90 with EasyPay" 같은 할인 문구를
-          // false-positive 매칭하는 케이스 디버깅 용도.
-          if (opts.dryRun) {
-            console.log(
-              `[us_transit] ${cityId} parsed: singleRide=${parsed.singleRide ?? 'null'} monthlyPass=${parsed.monthlyPass ?? 'null'} (static singleRide=${config.staticFares.singleRide}, monthlyPass=${config.staticFares.monthlyPass})`,
-            );
-          }
-          if (parsed.singleRide) {
-            newTransport.singleRide = parsed.singleRide;
-          }
-          if (parsed.monthlyPass) {
-            newTransport.monthlyPass = parsed.monthlyPass;
-          }
-          // 전용 파서가 있는 도시는 페이지를 받고도 값을 못 읽으면 알린다 (그 필드는 정적 값).
-          if (config.parse && (!parsed.singleRide || !parsed.monthlyPass)) {
-            warnings.push({
-              cityId,
-              reason: `${config.agency} fare parse failed (singleRide=${parsed.singleRide ?? 'none'}, monthlyPass=${parsed.monthlyPass ?? 'none'}), using static fallback`,
-            });
-          }
+        const parsed = config.parse ? config.parse(html) : parseFareHtml(html, config.agency);
+        // dryRun 시 파싱 결과 노출 — 정규식이 "Save $2.90 with EasyPay" 같은 할인 문구를
+        // false-positive 매칭하는 케이스 디버깅 용도.
+        if (opts.dryRun) {
+          console.log(
+            `[us_transit] ${cityId} parsed: singleRide=${parsed.singleRide ?? 'null'} monthlyPass=${parsed.monthlyPass ?? 'null'} (static singleRide=${config.staticFares.singleRide}, monthlyPass=${config.staticFares.monthlyPass})`,
+          );
+        }
+        if (parsed.singleRide) {
+          newTransport.singleRide = parsed.singleRide;
+        }
+        if (parsed.monthlyPass) {
+          newTransport.monthlyPass = parsed.monthlyPass;
+        }
+        // 페이지를 받고도 값을 못 읽으면 알린다 (그 필드는 정적 값). 일반 파서를 쓰는 도시도 같다 (ADR-101).
+        if (!parsed.singleRide || !parsed.monthlyPass) {
+          warnings.push({
+            cityId,
+            reason: `${config.agency} fare parse failed (singleRide=${parsed.singleRide ?? 'none'}, monthlyPass=${parsed.monthlyPass ?? 'none'}), using static fallback`,
+          });
         }
       } catch (err) {
         warnings.push({
