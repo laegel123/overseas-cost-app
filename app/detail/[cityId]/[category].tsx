@@ -908,7 +908,7 @@ export default function DetailScreen(): React.ReactElement {
   const diffRows = isDiffList ? sections.flatMap((s) => s.rows) : [];
   const diffSummary = summarizePriceDiffs(diffRows);
   // 고르는 목록의 순서는 **고정**이다 (주인 결정 — 익숙한 크기 순서가 찾기 쉽다).
-  // `summarizePriceDiffs` 에서는 막대 기준(`maxAbsPct`)만 쓰고 정렬 결과는 버린다.
+  // `summarizePriceDiffs` 에서는 막대 기준(`barScalePct`)만 쓰고 정렬 결과는 버린다.
   const listItems = isPickList
     ? [...diffSummary.items].sort(
         (a, b) =>
@@ -1060,9 +1060,9 @@ export default function DetailScreen(): React.ReactElement {
                     cityPrice={krwOrMissing(row.cityVal)}
                     diff={row.diff}
                     barRatio={
-                      row.diff === null || diffSummary.maxAbsPct === 0
+                      row.diff === null
                         ? 0
-                        : Math.abs(row.diff.pct) / diffSummary.maxAbsPct
+                        : Math.abs(row.diff.pct) / diffSummary.barScalePct
                     }
                     isLast={idx === listItems.length - 1}
                     {...(isPickList

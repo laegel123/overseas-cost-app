@@ -74,6 +74,50 @@ describe('SourceBand', () => {
     expect(screen.getByTestId('source-tokyo-0')).toBeTruthy();
   });
 
+  it('두 묶음의 기관이 완전히 같으면 → 도시 이름 없이 한 번만 (ADR-103)', () => {
+    renderBand({
+      groups: [
+        { id: 'vancouver', name: '밴쿠버', sources: [STATCAN, TRANSLINK] },
+        // 순서·표 번호가 달라도 기관이 같으면 같은 것으로 본다.
+        { id: 'toronto', name: '토론토', sources: [TRANSLINK, { ...STATCAN, name: 'Statistics Canada' }] },
+      ],
+      showGroupNames: true,
+    });
+    const band = screen.getByTestId('sources');
+    expect(within(band).queryByText('밴쿠버')).toBeNull();
+    expect(within(band).queryByText('토론토')).toBeNull();
+    expect(screen.queryByTestId('sources-city-vancouver')).toBeNull();
+    expect(screen.queryByTestId('sources-city-toronto')).toBeNull();
+    expect(within(band).getAllByText(/캐나다 통계청/)).toHaveLength(1);
+    expect(screen.getByTestId('source-0')).toBeTruthy();
+    expect(screen.getByTestId('source-1')).toBeTruthy();
+    expect(screen.queryByTestId('source-2')).toBeNull();
+  });
+
+  it('기관이 일부만 겹치면 → 도시별 묶음 그대로', () => {
+    renderBand({
+      groups: [
+        { id: 'vancouver', name: '밴쿠버', sources: [STATCAN, TRANSLINK] },
+        { id: 'toronto', name: '토론토', sources: [STATCAN] },
+      ],
+      showGroupNames: true,
+    });
+    expect(screen.getByTestId('sources-city-vancouver')).toBeTruthy();
+    expect(screen.getByTestId('sources-city-toronto')).toBeTruthy();
+    expect(within(screen.getByTestId('sources')).getAllByText(/캐나다 통계청/)).toHaveLength(2);
+  });
+
+  it('두 묶음 모두 출처 0건 → 합치지 않고 도시별 안내', () => {
+    renderBand({
+      groups: [
+        { id: 'vancouver', name: '밴쿠버', sources: [] },
+        { id: 'toronto', name: '토론토', sources: [] },
+      ],
+      showGroupNames: true,
+    });
+    expect(screen.getAllByText('출처 정보가 없어요')).toHaveLength(2);
+  });
+
   it('출처 0건 → 그 묶음만 "출처 정보가 없어요"', () => {
     renderBand({
       groups: [

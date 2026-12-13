@@ -1643,6 +1643,32 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
   });
 
   describe('출처 (ADR-076 — 양쪽 도시 묶음)', () => {
+    it('두 도시의 출처 기관이 완전히 같으면 도시 이름 없이 한 번만 + 작은 차이는 막대가 짧다 (ADR-103)', async () => {
+      // 같은 나라 두 도시 (밴쿠버 vs 토론토 모양) — 출처가 같고 월세 차이가 −13% 뿐.
+      const torontoLike: typeof vancouverValid = {
+        ...vancouverValid,
+        id: 'toronto',
+        name: { ko: '토론토', en: 'Toronto' },
+        rent: { share: 826.5, studio: 1566, oneBed: 2001, twoBed: 2958, deposit: 1000 },
+      };
+      setupPairMocks({ category: 'rent', cityId: 'toronto', city: torontoLike });
+      render(<DetailScreen />);
+      await flush();
+
+      expect(screen.queryByTestId('detail-sources-city-vancouver')).toBeNull();
+      expect(screen.queryByTestId('detail-sources-city-toronto')).toBeNull();
+      const band = screen.getByTestId('detail-sources');
+      expect(within(band).queryByText('토론토')).toBeNull();
+      expect(within(screen.getByTestId('detail-source-0')).getByText(/CMHC/)).toBeTruthy();
+      expect(screen.queryByTestId('detail-source-1')).toBeNull();
+
+      // 막대 끝 = max(최대 차이, 50%) — −13% 는 26% 길이.
+      expect(screen.getByTestId('detail-row-share-diff').props.children).toBe('−13%');
+      expect(
+        parseFloat(screen.getByTestId('detail-row-share-bar').props.style.width),
+      ).toBeCloseTo(26, 1);
+    });
+
     it('도시별 묶음 2개 + 개수는 합 (옛 구성 — visa: 밴쿠버 1 + 도쿄 1)', async () => {
       // 교통은 ADR-103 step 2, 월세는 step 3 으로 띠 구성으로 옮겨갔다 — 옛 푸터의
       // 본보기는 비자다.

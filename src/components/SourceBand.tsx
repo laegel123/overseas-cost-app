@@ -7,6 +7,8 @@
  *
  * 묶음은 호출부가 만든다 — 서울 모드는 묶음 1개(도시 이름 소제목 없음), 도시끼리 모드는
  * 묶음 2개 + 도시 이름 소제목 (ADR-076·ADR-089). 소제목을 그릴지는 `showGroupNames` 다.
+ * 단, 묶음들의 기관이 **완전히 같으면** 소제목 없이 한 번만 적는다 (ADR-103) — 같은 나라
+ * 두 도시에서 같은 기관 목록이 두 번 나오지 않게. 일부만 겹치면 도시별로 적는다.
  *
  * 기관 이름 해석은 `resolveSourceAgencies` (`src/lib/sourceAgency.ts`) 책임 — 띠는
  * 그리기만 한다.
@@ -69,6 +71,17 @@ function renderSources(
   ));
 }
 
+/** 모든 묶음의 기관(짧은 이름)이 같은 집합인가 — 출처가 없는 묶음이 있으면 합치지 않는다. */
+function haveSameAgencies(groups: readonly SourceBandGroup[]): boolean {
+  const keys = groups.map((g) =>
+    resolveSourceAgencies(g.sources)
+      .map((a) => a.ko)
+      .sort()
+      .join('\n'),
+  );
+  return keys.length > 1 && keys[0] !== '' && keys.every((k) => k === keys[0]);
+}
+
 export function SourceBand({
   groups,
   showGroupNames,
@@ -76,6 +89,11 @@ export function SourceBand({
   testID,
   rowTestID,
 }: SourceBandProps): React.ReactElement {
+  const [first] = groups;
+  if (showGroupNames && first !== undefined && haveSameAgencies(groups)) {
+    groups = [first];
+    showGroupNames = false;
+  }
   return (
     <InfoBand tag="출처" {...(testID !== undefined ? { testID } : {})}>
       {groups.map((group) =>
