@@ -173,7 +173,7 @@ describe('DetailScreen', () => {
       const list = screen.getByTestId('detail-food-list');
       expect(within(list).getAllByTestId(/^detail-row-[A-Za-z0-9]+$/)).toHaveLength(10);
       expect(within(list).queryByText('차이가 큰 순서')).toBeNull();
-      expect(within(list).getByText('10 항목')).toBeTruthy();
+      expect(within(list).queryByText(/\d+ 항목/)).toBeNull();
     });
 
     it('차이가 큰 순서 (비싼 것부터) 로 정렬', async () => {
@@ -224,11 +224,18 @@ describe('DetailScreen', () => {
       expect(screen.getByTestId('detail-row-cafe-bar').props.className).toContain('bg-gray-2');
     });
 
-    it('축 안내 — "← 쌈" / "비쌈 →" (기준 도시는 화면 읽기용 라벨에만)', async () => {
+    it('축 안내 — 화살표 아이콘 + "쌈" / "비쌈" + 화살표 아이콘 (기준 도시는 화면 읽기용 라벨에만)', async () => {
       await renderFood();
       const axis = screen.getByTestId('detail-food-axis');
-      expect(within(axis).getByText('← 쌈')).toBeTruthy();
-      expect(within(axis).getByText('비쌈 →')).toBeTruthy();
+      expect(within(axis).getByText('쌈')).toBeTruthy();
+      expect(within(axis).getByText('비쌈')).toBeTruthy();
+      // 화살표는 글자가 아니라 선 아이콘 — 화면 읽기에서는 건너뛴다
+      for (const side of ['left', 'right']) {
+        const arrow = within(axis).getByTestId(`${axis.props.testID}-arrow-${side}`);
+        expect(arrow.props.accessible).toBe(false);
+        expect(arrow.props.importantForAccessibility).toBe('no');
+      }
+      expect(within(axis).queryByText(/[←→]/)).toBeNull();
       // 기준 도시는 화면에 없고 화면 읽기용 라벨에만 남는다
       expect(within(axis).queryByText(/서울/)).toBeNull();
       expect(axis.props.accessibilityLabel).toBe(
@@ -376,11 +383,18 @@ describe('DetailScreen', () => {
       ).toBeCloseTo(87.84, 1);
     });
 
-    it('축 안내 — "← 쌈" / "비쌈 →" (기준 도시는 화면 읽기용 라벨에만)', async () => {
+    it('축 안내 — 화살표 아이콘 + "쌈" / "비쌈" + 화살표 아이콘 (기준 도시는 화면 읽기용 라벨에만)', async () => {
       await renderRent();
       const axis = screen.getByTestId('detail-rent-axis');
-      expect(within(axis).getByText('← 쌈')).toBeTruthy();
-      expect(within(axis).getByText('비쌈 →')).toBeTruthy();
+      expect(within(axis).getByText('쌈')).toBeTruthy();
+      expect(within(axis).getByText('비쌈')).toBeTruthy();
+      // 화살표는 글자가 아니라 선 아이콘 — 화면 읽기에서는 건너뛴다
+      for (const side of ['left', 'right']) {
+        const arrow = within(axis).getByTestId(`${axis.props.testID}-arrow-${side}`);
+        expect(arrow.props.accessible).toBe(false);
+        expect(arrow.props.importantForAccessibility).toBe('no');
+      }
+      expect(within(axis).queryByText(/[←→]/)).toBeNull();
       // 기준 도시는 화면에 없고 화면 읽기용 라벨에만 남는다
       expect(within(axis).queryByText(/서울/)).toBeNull();
       expect(axis.props.accessibilityLabel).toBe(
@@ -578,7 +592,7 @@ describe('DetailScreen', () => {
       const list = screen.getByTestId('detail-transport-list');
       expect(within(list).getAllByTestId(/^detail-row-[A-Za-z0-9]+$/)).toHaveLength(3);
       expect(within(list).queryByText('차이가 큰 순서')).toBeNull();
-      expect(within(list).getByText('3 항목')).toBeTruthy();
+      expect(within(list).queryByText(/\d+ 항목/)).toBeNull();
       // 교통 화면에 만원 표기가 남지 않는다 (ADR-103 결정 2).
       expect(within(screen.getByTestId('detail-screen')).queryByText(/만원/)).toBeNull();
     });
@@ -624,11 +638,18 @@ describe('DetailScreen', () => {
       expect(parseFloat(taxiBar.props.style.width)).toBeCloseTo(28.5, 1);
     });
 
-    it('축 안내 — "← 쌈" / "비쌈 →" (기준 도시는 화면 읽기용 라벨에만)', async () => {
+    it('축 안내 — 화살표 아이콘 + "쌈" / "비쌈" + 화살표 아이콘 (기준 도시는 화면 읽기용 라벨에만)', async () => {
       await renderTransport();
       const axis = screen.getByTestId('detail-transport-axis');
-      expect(within(axis).getByText('← 쌈')).toBeTruthy();
-      expect(within(axis).getByText('비쌈 →')).toBeTruthy();
+      expect(within(axis).getByText('쌈')).toBeTruthy();
+      expect(within(axis).getByText('비쌈')).toBeTruthy();
+      // 화살표는 글자가 아니라 선 아이콘 — 화면 읽기에서는 건너뛴다
+      for (const side of ['left', 'right']) {
+        const arrow = within(axis).getByTestId(`${axis.props.testID}-arrow-${side}`);
+        expect(arrow.props.accessible).toBe(false);
+        expect(arrow.props.importantForAccessibility).toBe('no');
+      }
+      expect(within(axis).queryByText(/[←→]/)).toBeNull();
       // 기준 도시는 화면에 없고 화면 읽기용 라벨에만 남는다
       expect(within(axis).queryByText(/서울/)).toBeNull();
       expect(axis.props.accessibilityLabel).toBe(
@@ -1159,11 +1180,11 @@ describe('DetailScreen', () => {
       expect(screen.queryByTestId('detail-hero-average')).toBeNull();
     });
 
-    it('목록 — 머리 "항목별 비용" + "2 항목", 금액이 큰 순서', async () => {
+    it('목록 — 머리 "항목별 비용" (개수 글자 없음), 금액이 큰 순서', async () => {
       await renderVisa();
       const list = screen.getByTestId('detail-visa-list');
       expect(within(list).getByText('항목별 비용')).toBeTruthy();
-      expect(within(list).getByText('2 항목')).toBeTruthy();
+      expect(within(list).queryByText(/\d+ 항목/)).toBeNull();
       expect(
         within(list)
           .getAllByTestId(/^detail-row-visa-[a-z]+$/)
@@ -1215,8 +1236,8 @@ describe('DetailScreen', () => {
       expect(screen.queryByTestId('detail-row-visa-settle')).toBeNull();
       expect(screen.getByTestId('detail-hero-amount').props.children).toBe('147,000원');
       expect(
-        within(screen.getByTestId('detail-visa-list')).getByText('1 항목'),
-      ).toBeTruthy();
+        within(screen.getByTestId('detail-visa-list')).queryByText(/\d+ 항목/),
+      ).toBeNull();
       // 유일한 줄이 막대 기준이 된다.
       expect(screen.getByTestId('detail-row-visa-fee-bar').props.style).toMatchObject({
         width: '100%',
@@ -1798,7 +1819,7 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
 
       const list = screen.getByTestId('detail-visa-list');
       expect(within(list).queryByText('차이가 큰 순서')).toBeNull();
-      expect(within(list).getByText('2 항목')).toBeTruthy();
+      expect(within(list).queryByText(/\d+ 항목/)).toBeNull();
       expect(
         within(list)
           .getAllByTestId(/^detail-row-visa-[a-z]+$/)
@@ -1874,8 +1895,15 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
       expect(screen.queryByTestId('detail-hero-footer')).toBeNull();
 
       const axis = screen.getByTestId('detail-tuition-axis');
-      expect(within(axis).getByText('← 쌈')).toBeTruthy();
-      expect(within(axis).getByText('비쌈 →')).toBeTruthy();
+      expect(within(axis).getByText('쌈')).toBeTruthy();
+      expect(within(axis).getByText('비쌈')).toBeTruthy();
+      // 화살표는 글자가 아니라 선 아이콘 — 화면 읽기에서는 건너뛴다
+      for (const side of ['left', 'right']) {
+        const arrow = within(axis).getByTestId(`${axis.props.testID}-arrow-${side}`);
+        expect(arrow.props.accessible).toBe(false);
+        expect(arrow.props.importantForAccessibility).toBe('no');
+      }
+      expect(within(axis).queryByText(/[←→]/)).toBeNull();
       // 기준 도시는 화면에 없고 화면 읽기용 라벨에만 남는다
       expect(within(axis).queryByText(/밴쿠버/)).toBeNull();
       expect(axis.props.accessibilityLabel).toBe(
