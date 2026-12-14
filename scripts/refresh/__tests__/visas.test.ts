@@ -8,6 +8,7 @@ import * as os from 'node:os';
 
 import refreshVisas, {
   VISA_REGISTRY,
+  VN_USD_TO_VND,
   CITY_TO_COUNTRY,
   CITY_CONFIGS,
   buildSource,
@@ -62,6 +63,37 @@ describe('VISA_REGISTRY', () => {
       expect(typeof registry.settlementApprox).toBe('number');
       expect(registry.settlementApprox).toBeGreaterThan(0);
     }
+  });
+
+  // 호치민 수수료가 달러 금액(25) 그대로 동 단위에 들어가 화면에 "1원" 으로 나온 결함의 회귀 방지 (ADR-104).
+  it('모든 금액이 도시 통화 기준 — 원으로 바꿔 1만원 이상 (통화 단위 혼동 차단)', () => {
+    const fx = JSON.parse(
+      fs.readFileSync(path.resolve(__dirname, '../../../data/static/fx_fallback.json'), 'utf-8'),
+    ) as { rates: Record<string, number> };
+    const MIN_KRW = 10000;
+
+    for (const [cityId, countryCode] of Object.entries(CITY_TO_COUNTRY) as [string, string][]) {
+      const currency = (CITY_CONFIGS as Record<string, { currency: string }>)[cityId]?.currency;
+      const rate = currency === undefined ? undefined : fx.rates[currency];
+      const registry = (VISA_REGISTRY as Record<string, VisaRegistryEntry>)[countryCode];
+      if (rate === undefined || registry === undefined) {
+        throw new Error(`${cityId}: 환율(${currency}) 또는 registry(${countryCode}) 없음`);
+      }
+      for (const field of ['studentApplicationFee', 'workApplicationFee', 'settlementApprox'] as const) {
+        const krw = registry[field] * rate;
+        if (krw < MIN_KRW) {
+          throw new Error(`${cityId} visa.${field} = ${registry[field]} ${currency} ≈ ${Math.round(krw)}원 (< ${MIN_KRW}원)`);
+        }
+      }
+    }
+  });
+
+  it('베트남: 달러로 고시된 수수료(25·50 USD)를 동으로 환산해 저장 (ADR-104)', () => {
+    const vn = VISA_REGISTRY.VN;
+    expect(VN_USD_TO_VND).toBeGreaterThan(20000);
+    expect(VN_USD_TO_VND).toBeLessThan(35000);
+    expect(vn.studentApplicationFee).toBe(25 * VN_USD_TO_VND);
+    expect(vn.workApplicationFee).toBe(50 * VN_USD_TO_VND);
   });
 });
 

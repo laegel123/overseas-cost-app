@@ -3898,6 +3898,8 @@ afterEach(() => {
 - [x] `buildSource(cityId).legacyNames` 에 구 한국어명·구 영문명 둘 다 포함 (데이터 중복 방지)
 - [x] `buildSource` registry 미등록 도시 id: 명시적 throw (silent fallback 금지)
 - [x] 값 변동 0 + 구 출처명 잔존: 이름·URL 만 이전 후 재실행은 no-op (ADR-070, ADR-071)
+- [x] 등록부 금액 하한 — 20개 도시 × 3필드를 `fx_fallback.json` 환율로 원으로 바꿔 1만원 이상 (통화 단위 혼동 차단, ADR-104)
+- [x] 베트남 수수료 = 25·50 USD × `VN_USD_TO_VND` (달러 고시 금액을 동으로 환산, ADR-104)
 - [ ] 정부 페이지 fetch + parse (v1.x — HTML 파싱 미구현, 현재 all-static)
 - [ ] 통화별 처리 (USD vs CAD vs EUR vs JPY 등) — registry 단위 매핑 (v1.x — 동적 파싱 미구현)
 
