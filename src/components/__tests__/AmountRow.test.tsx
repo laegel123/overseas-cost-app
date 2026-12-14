@@ -89,13 +89,17 @@ describe('AmountRow', () => {
     });
   });
 
-  describe('고른 줄 (색만으로 표시하지 않는다)', () => {
-    it('selected → 배경 tint + "선택" 글자 + accessibilityState.selected', () => {
+  describe('고른 줄 (ADR-107 — 배경 + accessibilityState.selected)', () => {
+    it('selected → 배경 bg-selected + accessibilityState.selected, "선택" 글자 없음', () => {
       renderRow({ selected: true, onPress: jest.fn() });
       const row = screen.getByTestId('row');
-      expect(row.props.className).toContain('bg-light');
-      expect(within(row).getByText('선택')).toBeTruthy();
+      expect(row.props.className).toContain('bg-selected');
+      expect(within(row).queryByText('선택')).toBeNull();
       expect(row.props.accessibilityState).toEqual({ selected: true });
+      // 진한 배경 위 — 트랙은 흰색, 단위 글자는 selected-gray (대비).
+      expect(barTrack()?.props.className).toContain('bg-white');
+      expect(within(row).getByText('월').props.className).toContain('text-selected-gray');
+      expect(within(row).getByText('월').props.className).not.toContain('text-gray-2');
       // 행 전체를 주황으로 칠하지 않는다 (ADR-103).
       expect(row.props.className).not.toContain('bg-orange');
     });
@@ -103,9 +107,11 @@ describe('AmountRow', () => {
     it('selected=false → 표식 없음 + accessibilityState.selected=false', () => {
       renderRow({ onPress: jest.fn() });
       const row = screen.getByTestId('row');
-      expect(row.props.className).not.toContain('bg-light');
+      expect(row.props.className).not.toContain('bg-selected');
       expect(within(row).queryByText('선택')).toBeNull();
       expect(row.props.accessibilityState).toEqual({ selected: false });
+      expect(barTrack()?.props.className).toContain('bg-line');
+      expect(within(row).getByText('월').props.className).toContain('text-gray-2');
     });
 
     it('접근성 라벨은 선택 여부와 무관 (선택은 state 로 전한다)', () => {

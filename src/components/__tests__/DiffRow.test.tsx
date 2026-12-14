@@ -104,8 +104,7 @@ describe('DiffRow', () => {
       const row = screen.getByTestId('row');
       expect(row.props.accessibilityRole).toBeUndefined();
       expect(row.props.accessibilityState).toBeUndefined();
-      expect(row.props.className).not.toContain('bg-light');
-      expect(screen.queryByTestId('row-check')).toBeNull();
+      expect(row.props.className).not.toContain('bg-selected');
     });
 
     it('onPress → Pressable (role=button) + 탭 시 호출', () => {
@@ -117,24 +116,44 @@ describe('DiffRow', () => {
       expect(onPress).toHaveBeenCalledTimes(1);
     });
 
-    it('selected → 배경 tint(bg-light) + 체크 표시 + accessibilityState.selected', () => {
+    it('selected → 배경 bg-selected + accessibilityState.selected, 체크 표시 없음 (ADR-107)', () => {
       renderRow({ onPress: jest.fn(), selected: true });
       const row = screen.getByTestId('row');
-      expect(row.props.className).toContain('bg-light');
+      expect(row.props.className).toContain('bg-selected');
       // 막대의 주황·파랑과 섞이지 않는 중성 배경 — 행 전체를 주황으로 칠하지 않는다.
       expect(row.props.className).not.toContain('bg-orange');
       expect(row.props.accessibilityState).toEqual({ selected: true });
-      expect(within(row).getByTestId('row-check').props.children).toBe('✓');
-      // 이름은 그대로 (체크가 이름 앞에 붙는다)
+      expect(within(row).queryByText('✓')).toBeNull();
       expect(within(row).getByText('식당 한 끼')).toBeTruthy();
+      // 진한 배경 위 — 기준 도시 금액은 selected-gray, '비쌈' 글자는 selected-orange (대비 4.5:1 이상).
+      const base = within(row).getByText('서울 10,000원');
+      expect(base.props.className).toContain('text-selected-gray');
+      expect(base.props.className).not.toContain('text-gray-2');
+      expect(within(row).getByTestId('row-diff').props.className).toContain('text-selected-orange');
+    });
+
+    it('selected + 쌈/비슷 → selected-blue / selected-gray', () => {
+      renderRow({ onPress: jest.fn(), selected: true, diff: { kind: 'down', label: '−46%' } });
+      expect(screen.getByTestId('row-diff').props.className).toContain('text-selected-blue');
+      renderRow({
+        onPress: jest.fn(),
+        selected: true,
+        diff: { kind: 'same', label: '비슷' },
+        testID: 'row2',
+      });
+      const same = screen.getByTestId('row2-diff');
+      expect(same.props.className).toContain('text-selected-gray');
+      expect(same.props.className).not.toContain('text-gray-2');
     });
 
     it('selected=false → 표식 없음 + accessibilityState.selected=false', () => {
       renderRow({ onPress: jest.fn() });
       const row = screen.getByTestId('row');
-      expect(row.props.className).not.toContain('bg-light');
+      expect(row.props.className).not.toContain('bg-selected');
       expect(row.props.accessibilityState).toEqual({ selected: false });
-      expect(screen.queryByTestId('row-check')).toBeNull();
+      expect(within(row).getByText('서울 10,000원').props.className).toContain('text-gray-2');
+      expect(within(row).getByTestId('row-diff').props.className).toContain('text-orange');
+      expect(within(row).getByTestId('row-diff').props.className).not.toContain('text-selected-orange');
     });
 
     it('접근성 라벨은 선택 여부와 무관하게 같다 (selected 는 state 로 전한다)', () => {
@@ -142,13 +161,6 @@ describe('DiffRow', () => {
       expect(screen.getByTestId('row').props.accessibilityLabel).toBe(
         '식당 한 끼, 서울 10,000원, 21,000원, 2.1배',
       );
-    });
-
-    it('testID 생략 → 체크 표시에도 testID 없음', () => {
-      const { testID: _omit, ...noTestID } = defaultProps;
-      render(<DiffRow {...noTestID} onPress={jest.fn()} selected />);
-      expect(screen.queryByTestId('row-check')).toBeNull();
-      expect(screen.getByText('✓')).toBeTruthy();
     });
   });
 });

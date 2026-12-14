@@ -121,7 +121,7 @@ describe('TuitionChoiceSheet', () => {
     expect(screen.getByTestId('sheet-preset-Sorbonne')).toBeTruthy();
   });
 
-  it('현재 선택이 preset 일 때 — 해당 행 selected 강조 (bg-orange)', () => {
+  it('현재 선택이 preset 일 때 — 해당 행 배경 bg-selected + accessibilityState.selected (ADR-107)', () => {
     act(() => {
       useTuitionChoiceStore
         .getState()
@@ -129,9 +129,15 @@ describe('TuitionChoiceSheet', () => {
     });
     renderSheet();
     const sciencesPo = screen.getByTestId('sheet-preset-Sciences Po');
-    expect(sciencesPo.props.className).toContain('bg-orange');
+    expect(sciencesPo.props.className).toContain('bg-selected');
+    expect(sciencesPo.props.className).not.toContain('bg-orange');
+    expect(sciencesPo.props.accessibilityState).toEqual({ selected: true });
     const sorbonne = screen.getByTestId('sheet-preset-Sorbonne');
-    expect(sorbonne.props.className).not.toContain('bg-orange');
+    expect(sorbonne.props.className).not.toContain('bg-selected');
+    expect(sorbonne.props.accessibilityState).toEqual({ selected: false });
+    expect(screen.getByTestId('sheet-custom-row').props.accessibilityState).toEqual({
+      selected: false,
+    });
   });
 
   it('현재 선택이 custom 일 때 — 직접 입력 행 selected 강조 + 모드 = custom', () => {

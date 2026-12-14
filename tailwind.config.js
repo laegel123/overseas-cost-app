@@ -26,6 +26,12 @@ module.exports = {
         'gray-2': '#8A98A0',
         light: '#F0F5F9',
         'light-2': '#F7FAFC',
+        // ADR-107 — 목록에서 고른 줄의 바탕 (연한 파랑).
+        selected: '#C2DAFB',
+        // ADR-107 — 고른 줄(selected 바탕) 위 작은 글자 전용. 같은 계열의 더 진한 색 (대비 4.5:1 이상).
+        'selected-gray': '#4A5963',
+        'selected-orange': '#A83406',
+        'selected-blue': '#124AA8',
         white: '#FFFFFF',
         line: '#E4ECF2',
       },

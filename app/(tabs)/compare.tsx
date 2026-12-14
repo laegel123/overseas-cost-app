@@ -214,18 +214,18 @@ export default function CompareTabScreen(): React.ReactElement {
                   }
                   accessibilityState={{ disabled: isDisabled, selected: isSelected }}
                   className={`flex-row items-center justify-between gap-3 px-3 py-3 rounded-card ${
-                    isSelected ? 'bg-orange' : ''
+                    isSelected ? 'bg-selected' : ''
                   }`}
                   testID={`compare-tab-option-${c.id}`}
                 >
                   <Body
-                    color={isDisabled ? 'gray-2' : isSelected ? 'white' : 'navy'}
+                    color={isDisabled ? 'gray-2' : 'navy'}
                     numberOfLines={1}
                     className="flex-1 font-manrope-bold"
                   >
                     {c.name.ko}
                   </Body>
-                  <Tiny color={isSelected ? 'white' : 'gray-2'} numberOfLines={1}>
+                  <Tiny color={isSelected ? 'selected-gray' : 'gray-2'} numberOfLines={1}>
                     {isDisabled ? '반대편 칸' : c.name.en}
                   </Tiny>
                 </Pressable>

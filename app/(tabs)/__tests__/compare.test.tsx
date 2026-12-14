@@ -150,6 +150,24 @@ describe('CompareTabScreen', () => {
     expect(useComparePairStore.getState().cityId).toBe('toronto');
   });
 
+  it('그 칸에 든 도시 줄 → 배경 bg-selected + accessibilityState.selected (ADR-107)', async () => {
+    setupMocks();
+    useComparePairStore.setState({ baseId: 'vancouver', cityId: null });
+
+    const { getByTestId } = await renderReady();
+
+    fireEvent.press(getByTestId('compare-tab-slot-base'));
+
+    const picked = getByTestId('compare-tab-option-vancouver');
+    expect(picked.props.className).toContain('bg-selected');
+    expect(picked.props.className).not.toContain('bg-orange');
+    expect(picked.props.accessibilityState).toEqual({ disabled: false, selected: true });
+
+    const other = getByTestId('compare-tab-option-toronto');
+    expect(other.props.className).not.toContain('bg-selected');
+    expect(other.props.accessibilityState).toEqual({ disabled: false, selected: false });
+  });
+
   it('반대편 칸에 든 도시는 비활성 — 눌러도 store 가 바뀌지 않음', async () => {
     setupMocks();
     useComparePairStore.setState({ baseId: 'vancouver', cityId: null });
