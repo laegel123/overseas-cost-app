@@ -2451,7 +2451,7 @@ screens phase step 1 구현 — v1.0 1차 타겟 food + 다른 카테고리는 �
 - [x] 옛 구성 없음: `detail-section-학교 (월 환산)`·이모지 타일·`detail-row-…-mult`·`detail-hero-footer`·"학교 변경 / 직접 입력 →" 문구 부재
 - [x] 요약 카드 — "밴쿠버 학비 · UBC" + 큰 글자 "월 3,675,000원" + 작은 줄 "연 44,100,000원 · 서울 기준은 0원으로 봅니다"
 - [x] 퍼센트 차이·기준선 막대·"서울 …원" 줄이 없다 (`detail-row-…-diff`·`detail-tuition-axis` 부재, 화면에 `%` 없음)
-- [x] 목록 (`detail-tuition-list`) — 머리 "학교별 월 환산 학비" + "2곳", 줄은 **월 환산 금액이 큰 순서**
+- [x] 목록 (`detail-tuition-list`) — 머리 "학교별 월 환산 학비" (개수 글자 "N곳" 없음), 줄은 **월 환산 금액이 큰 순서**
 - [x] 행 — 학교 이름(데이터의 `school` 그대로) + 월 금액(`formatKRWFull`) + 단위 "월"
 - [x] 막대 — 가장 비싼 학교가 100%, 나머지는 금액 비율, 색은 **진한 살구**(`bg-apricot` — 주황·파랑 아님)
 - [x] 고른 줄 표식 = 배경 tint `bg-light` + "선택" 글자 + `accessibilityState.selected` (색만 아님)

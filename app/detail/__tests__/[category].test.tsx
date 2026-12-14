@@ -776,11 +776,11 @@ describe('DetailScreen', () => {
       expect(screen.queryByTestId('detail-hero-average')).toBeNull();
     });
 
-    it('목록 — 머리 "학교별 월 환산 학비" + "2곳", 금액이 큰 순서', async () => {
+    it('목록 — 머리 "학교별 월 환산 학비" (개수 글자 "N곳" 없음), 금액이 큰 순서', async () => {
       await renderTuition();
       const list = screen.getByTestId('detail-tuition-list');
       expect(within(list).getByText('학교별 월 환산 학비'.toUpperCase())).toBeTruthy();
-      expect(within(list).getByText('2곳')).toBeTruthy();
+      expect(within(list).queryByText('2곳')).toBeNull();
       expect(
         within(list)
           .getAllByTestId(/^detail-row-tuition-[^-]+$/)
