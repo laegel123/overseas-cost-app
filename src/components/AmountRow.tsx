@@ -10,7 +10,9 @@
  * tint 위에서도 보여 "가득 찬 길이" 가 읽힌다.
  *
  * 열 폭(이름 88 / 막대 flex / 금액 72, 간격 10)은 `DiffRow` 와 같은 값이다 — 상세 화면
- * 끼리 세로줄이 어긋나 보이지 않게.
+ * 끼리 세로줄이 어긋나 보이지 않게. 이름은 다른 줄과 같은 글자 크기로 두고, 열 폭을
+ * 넘으면 낱말 사이에서 줄을 나눈다 (줄이지 않는다 — "American University in Dubai" 가
+ * 옆 줄의 절반 크기로 나오던 것, 주인 결정 2026-12-14). 금액은 한 줄 + 줄이기 그대로다.
  *
  * `selected` 는 색만으로 표시하지 않는다 — 배경 tint(`bg-light`) + 이름 아래 "선택"
  * 글자 + `accessibilityState.selected` 3중 인코딩 (`DiffRow` 의 고른 줄과 같은 규칙).
@@ -56,12 +58,8 @@ export function AmountRow({
   const content = (
     <>
       <View className="w-[88px]">
-        <Small
-          color="navy"
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          className="font-manrope-bold"
-        >
+        {/* 줄 수를 묶지 않는다 — 긴 학교 이름은 글자를 줄이지 않고 낱말 사이에서 줄을 나눈다. */}
+        <Small color="navy" className="font-manrope-bold">
           {name}
         </Small>
         {selected && (

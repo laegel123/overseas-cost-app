@@ -1268,7 +1268,8 @@ describe('DetailScreen', () => {
       const source = screen.getByTestId('detail-source-0');
       expect(collectTexts(screen.toJSON()).join('')).toContain('캐나다 통계청 Statistics Canada');
       expect(source.props.className).toContain('font-manrope-bold');
-      expect(source.props.numberOfLines).toBe(1);
+      // 띠 폭을 넘는 이름은 자르지 않고 다음 줄로 넘긴다 (줄 수 제한 없음).
+      expect(source.props.numberOfLines).toBeUndefined();
       expect(within(source).getByText(' Statistics Canada').props.className).toContain(
         'text-gray-2',
       );

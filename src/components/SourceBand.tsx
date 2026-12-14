@@ -1,7 +1,8 @@
 /**
  * SourceBand — 출처 띠 (ADR-102 → ADR-103 공용 부품).
  *
- * 짧은 기관 이름(굵게) + 영문 이름(옅게) 한 줄 + 마지막 줄 "11월 8일 갱신". 표 번호·
+ * 짧은 기관 이름(굵게) + 영문 이름(옅게) 한 줄 + 마지막 줄 "11월 8일 갱신". 이름이 띠 폭을
+ * 넘으면 `…` 로 자르지 않고 다음 줄로 넘긴다 (학비의 학교 이름 나열). 표 번호·
  * 라이선스 머리말·추정치 안내는 내지 않는다 — 전체 표기는 출처 화면
  * (`/sources/[cityId]`) 에 그대로 있다. 출처를 눌러 여는 동작이 없으므로 `›` 도 없다.
  *
@@ -61,7 +62,6 @@ function renderSources(
     <Small
       key={agency.ko}
       color="navy"
-      numberOfLines={1}
       className="font-manrope-bold"
       {...(rowTestID !== undefined ? { testID: `${rowTestID}-${idx}` } : {})}
     >

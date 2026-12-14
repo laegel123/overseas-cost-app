@@ -46,6 +46,16 @@ describe('AmountRow', () => {
     );
   });
 
+  it('이름은 줄이지도 자르지도 않는다 — 길면 줄을 나눈다 (금액은 한 줄 + 줄이기)', () => {
+    renderRow({ name: 'American University in Dubai' });
+    const name = screen.getByText('American University in Dubai');
+    expect(name.props.adjustsFontSizeToFit).toBeUndefined();
+    expect(name.props.numberOfLines).toBeUndefined();
+    const amount = screen.getByText('3,607,500원');
+    expect(amount.props.adjustsFontSizeToFit).toBe(true);
+    expect(amount.props.numberOfLines).toBe(1);
+  });
+
   describe('막대', () => {
     it('ratio → 폭 퍼센트, 색은 남색 계열 (주황·청록 아님)', () => {
       renderRow({ barRatio: 0.4 });

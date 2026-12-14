@@ -38,7 +38,8 @@ describe('SourceBand', () => {
     const row = screen.getByTestId('source-0');
     expect(within(row).getByText(/^캐나다 통계청 Statistics Canada$/)).toBeTruthy();
     expect(row.props.className).toContain('font-manrope-bold');
-    expect(row.props.numberOfLines).toBe(1);
+    // 띠 폭을 넘는 이름은 `…` 로 자르지 않고 다음 줄로 넘긴다.
+    expect(row.props.numberOfLines).toBeUndefined();
     expect(within(row).getByText(' Statistics Canada').props.className).toContain('text-gray-2');
     expect(screen.getByTestId('sources-date').props.children).toBe('11월 8일 갱신');
   });
