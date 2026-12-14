@@ -875,7 +875,7 @@ PR #17 review 이슈 2 — 이전 compare 화면 로컬 정의가 Infinity 반�
       `tfl.gov.uk` 런던 교통공사 / `www.gov.uk` 영국 정부, 표 선언 순서 무관 (ADR-103)
 - [x] **실데이터 21개 도시의 월세·교통·비자 출처가 모두 표에 있다** (도시별 기대 이름 고정,
       `en` 이 null 이 아님 — 서울 비자는 출처 자체가 없다)
-- [x] **학비 출처는 표에 없다** — 모든 대학 출처가 `en=null` + 줄인 이름에 괄호 없음 (ADR-103)
+- [x] **학비 출처는 표에 없다** — 모든 대학 출처가 `en=null` + 줄인 이름에 괄호·꼬리말("공식 국제학생 학비 페이지") 없음 — 학교 이름만 (ADR-103)
 
 ### 9.3.4 `src/lib/josa.ts` (ADR-103 — 요약 카드 첫 줄의 조사)
 
@@ -2642,7 +2642,7 @@ visa — 양쪽 모두 실제 값 (왼쪽 0원·`'신규'` 는 서울 모드 전
 학비·세금 도시별 선택 줄 (**이 step 의 핵심 실패 조건** — 한쪽 선택이 반대쪽 계산에 섞이면 실패). ADR-103 step 5 로 표기가 원 단위·퍼센트가 됐고 (서울 기준 모드와 달리 양쪽에 값이 있어 **차이 목록 구성**이다) 선택 줄 자체는 종전 그대로다:
 
 - [x] 선택 줄 2개 — `detail-picker-city-vancouver` / `detail-picker-city-tokyo` 에 각 도시 한글명 + 현재 선택 항목 (UBC / 東京大学). 서울 기준 모드 전용 "직접 입력" 줄(`detail-picker-change-tuition`) 은 미렌더
-- [x] 값 비교 행 1개 `detail-row-tuition-pair` (이름 "선택 항목") = `밴쿠버 3,675,000원` → `401,850원` / `−89%` + 막대 100% (유일한 행이라 그 화면의 최대 차이) + 축 안내 `detail-tuition-axis`. 옛 `-mult`·`detail-section-학교 (월 환산)`·`detail-hero-footer` 부재
+- [x] 값 비교 행 1개 `detail-row-tuition-pair` (이름 "월 학비", 세금은 `detail-row-tax-pair` "월 세금") = `밴쿠버 3,675,000원` → `401,850원` / `−89%` + 막대 100% (유일한 행이라 그 화면의 최대 차이) + 축 안내 `detail-tuition-axis`. 옛 `-mult`·`detail-section-학교 (월 환산)`·`detail-hero-footer` 부재
 - [x] 요약 카드 — `"도쿄 학비는 밴쿠버보다"` + 큰 글자 `−89%` (앞말 "평균" 없음) + 금액 두 줄(`detail-hero-line-0`·`-1`), 개수 칩·극값 줄 없음. 목록 머리는 묶음 이름(`학교 (월 환산)`) 이고 오른쪽에 "N 항목"·"눌러서 선택" 모두 없다 (줄이 하나뿐)
 - [x] 환율 띠에 두 통화(`detail-rate-CAD`/`-JPY`) + 제목 아래 부제 없음 + 출처 띠 도시별 묶음 2개 ("출처 N개" 없음)
 - [x] 기준 도시 줄 탭 → **그 도시** 학교 목록 시트 (`detail-tuition-sheet-preset-UBC` / `-SFU` 존재, 도쿄 학교 부재) + 시트 선택이 `choices['vancouver']` 에만 기록 (`choices['tokyo']` 는 undefined). 시트는 **목록 모드** (`initialMode` 를 넘기지 않는다 — §9.20.5)

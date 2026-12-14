@@ -255,6 +255,8 @@ describe('실데이터 — 학비 출처는 표에 넣지 않는다 (ADR-103)', 
     expect(agency.en).toBeNull();
     // 줄인 이름 — 괄호(라이선스·추정치 안내)가 남지 않는다.
     expect(agency.ko).not.toMatch(/[()]/);
+    // 학교 이름만 — 꼬리말 "공식 국제학생 학비 페이지" 를 뗀다 (주인 결정: 짧은 기관 이름만).
+    expect(agency.ko).not.toMatch(/페이지|공식/);
     expect(agency.ko.length).toBeGreaterThan(0);
   });
 });

@@ -171,7 +171,7 @@ describe('SourceBand', () => {
     });
     const row = screen.getByTestId('source-0');
     expect(
-      within(row).getByText('USyd · UNSW · Macquarie 공식 국제학생 학비 페이지'),
+      within(row).getByText('USyd · UNSW · Macquarie'),
     ).toBeTruthy();
     expect(within(row).queryByText(/정적 추정치/)).toBeNull();
   });

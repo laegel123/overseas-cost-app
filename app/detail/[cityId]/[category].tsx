@@ -104,10 +104,10 @@ const MISSING_VALUE = '—';
 
 /**
  * 도시끼리 모드의 학비·세금 비교 행 이름. 양쪽 항목 이름이 서로 달라 (UBC vs
- * 東京大学) 한 이름으로 묶을 수 없으므로 hero caption 은 `{카테고리} · 선택 항목`
- * 이 된다 (ADR-089). 각 도시의 실제 선택 항목은 위 선택 줄에 적힌다.
+ * 東京大学) 한 이름으로 묶을 수 없으므로 무엇의 금액인지만 적는다 (ADR-103).
+ * 각 도시의 실제 선택 항목은 위 선택 줄에 적힌다.
  */
-const PAIR_ROW_NAME = '선택 항목';
+const PAIR_ROW_NAME = { tuition: '월 학비', tax: '월 세금' } as const;
 
 const VALID_CATEGORIES = new Set<SourceCategory>([
   'rent',
@@ -542,7 +542,7 @@ function buildSections(
           {
             key: 'tuition-pair',
             emoji: '🎓',
-            name: PAIR_ROW_NAME,
+            name: PAIR_ROW_NAME.tuition,
             baseVal: basePick?.value ?? null,
             cityVal: cityPick?.value ?? null,
           },
@@ -611,7 +611,7 @@ function buildSections(
           {
             key: 'tax-pair',
             emoji: '💼',
-            name: PAIR_ROW_NAME,
+            name: PAIR_ROW_NAME.tax,
             baseVal: basePick?.value ?? null,
             cityVal: cityPick?.value ?? null,
           },

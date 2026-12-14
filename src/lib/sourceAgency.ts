@@ -24,7 +24,7 @@ export type SourceAgency = {
  * 호스트(또는 그 상위 도메인) → 기관. 새 출처가 생기면 여기에 한 줄 더한다.
  *
  * **학비 출처(대학 도메인)는 넣지 않는다** (ADR-103). 한 출처가 학교 2~3곳을 묶어
- * 가리키는데("UBC · SFU · BCIT 공식 국제학생 학비 페이지") URL 은 그중 한 곳뿐이라,
+ * 가리키는데(데이터 이름 "UBC · SFU · BCIT 공식 국제학생 학비 페이지") URL 은 그중 한 곳뿐이라,
  * 호스트로 찾으면 한 학교만 출처인 것처럼 보인다. 학비는 아래 `shortenSourceName`
  * 경로로 나온다.
  *
@@ -90,11 +90,15 @@ const AGENCY_BY_HOST: Record<string, { ko: string; en: string }> = {
 
 /**
  * 기관을 못 찾았을 때의 짧은 이름 — 긴 출처 문자열을 그대로 내지 않는다.
- * "Adapted from " 머리말을 떼고, 괄호·쉼표·" + " 앞까지만 남긴다.
+ * "Adapted from " 머리말을 떼고, 괄호·쉼표·" + " 앞까지만 남긴다. 학비 출처의 꼬리말
+ * " 공식 국제학생 학비 페이지" 도 뗀다 — 띠에는 학교 이름만 낸다("UBC · SFU · BCIT",
+ * ADR-103). 데이터의 이름은 그대로다 (ADR-032) — 전체 표기는 출처 화면에 있다.
  */
 function shortenSourceName(name: string): string {
   const trimmed = name.replace(/^Adapted from\s+/i, '');
-  return (trimmed.split(/\s*\(|,|\s\+\s/)[0] ?? trimmed).trim();
+  return (trimmed.split(/\s*\(|,|\s\+\s/)[0] ?? trimmed)
+    .replace(/\s+공식 국제학생 학비 페이지$/, '')
+    .trim();
 }
 
 /**

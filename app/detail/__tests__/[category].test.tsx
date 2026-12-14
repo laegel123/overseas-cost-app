@@ -1691,7 +1691,7 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
         within(list).getAllByTestId(/^detail-row-tuition-pair$/),
       ).toHaveLength(1);
       const row = screen.getByTestId('detail-row-tuition-pair');
-      expect(within(row).getByText('선택 항목')).toBeTruthy();
+      expect(within(row).getByText('월 학비')).toBeTruthy();
       expect(within(row).getByText('밴쿠버 3,675,000원')).toBeTruthy();
       expect(within(row).getByText('401,850원')).toBeTruthy();
       expect(screen.getByTestId('detail-row-tuition-pair-diff').props.children).toBe(
@@ -1863,6 +1863,7 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
       expect(within(cityPicker).getByText('연봉 4500만원')).toBeTruthy();
 
       const row = screen.getByTestId('detail-row-tax-pair');
+      expect(within(row).getByText('월 세금')).toBeTruthy();
       expect(within(row).getByText('밴쿠버 1,274,000원')).toBeTruthy();
       expect(within(row).getByText('750,000원')).toBeTruthy();
       expect(screen.getByTestId('detail-row-tax-pair-diff').props.children).toBe('−41%');
