@@ -7,7 +7,7 @@
  *
  * 막대 색은 진한 살구(`bg-apricot`, ADR-106)다 — 주황·파랑은 "기준보다 비쌈/쌈" 의 뜻이라
  * (`DiffBar`) 비교가 없는 막대에 쓰면 거짓말이 된다. 트랙은 `bg-line` 이고, 고른 줄에서는
- * 배경(`bg-selected`)과 거의 같은 밝기라 흰색(`bg-white`)으로 바꿔 "가득 찬 길이" 가 읽히게 한다.
+ * 배경(`bg-selected`)과 밝기가 가까워 흰색(`bg-white`)으로 바꿔 "가득 찬 길이" 가 읽히게 한다.
  *
  * 열 폭(이름 88 / 막대 flex / 금액 72, 간격 10)은 `DiffRow` 와 같은 값이다 — 상세 화면
  * 끼리 세로줄이 어긋나 보이지 않게. 이름은 다른 줄과 같은 글자 크기로 두고, 열 폭을
@@ -85,7 +85,7 @@ export function AmountRow({
         >
           {amount}
         </Small>
-        <Tiny color={selected ? 'gray' : 'gray-2'}>{unit}</Tiny>
+        <Tiny color={selected ? 'selected-gray' : 'gray-2'}>{unit}</Tiny>
       </View>
     </>
   );

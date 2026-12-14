@@ -1821,8 +1821,8 @@ Detail 항목 행 (36×36 이모지 박스 + 품목명 + `1.2만 → 2.2만` + �
 
 - [x] `onPress` 미지정 → 일반 View (role·state 없음) + 선택 표식 없음 = 종전 렌더 (식비·교통 불변)
 - [x] `onPress` → Pressable (`accessibilityRole='button'`) + 탭 시 호출
-- [x] `selected` → 배경 `bg-selected` + `accessibilityState.selected`, `✓` 없음 (ADR-107, 행 전체 `bg-orange` 아님) + 기준 도시 금액 `text-gray`·"비쌈" 글자 `text-orange-deep`
-- [x] `selected` + 쌈 → `text-blue` 그대로 / 비슷 → `text-gray`
+- [x] `selected` → 배경 `bg-selected` + `accessibilityState.selected`, `✓` 없음 (ADR-107, 행 전체 `bg-orange` 아님) + 기준 도시 금액 `text-selected-gray`·"비쌈" 글자 `text-selected-orange`
+- [x] `selected` + 쌈 → `text-selected-blue` / 비슷 → `text-selected-gray`
 - [x] `selected=false` → 표식 없음 + `accessibilityState.selected=false`
 - [x] 접근성 라벨은 선택 여부와 무관 (선택은 state 로 전한다)
 - [x] `testID` 생략 → 체크 표시에도 testID 없음
@@ -1882,7 +1882,7 @@ testID — 행 `<testID>` / 막대 `<testID>-bar`.
 - [x] `barRatio=1` (최대 금액) → 가득 찬 길이
 - [x] 범위 밖 값은 [0, 1] 로 clamp
 - [x] 기준선(가운데 세로선)·퍼센트 표기가 없다 (`DiffRow` 와 다른 점)
-- [x] `selected` → 배경 `bg-selected` + `accessibilityState.selected`, "선택" 글자 없음 (ADR-107) + 트랙 `bg-white`·단위 글자 `text-gray` (아닌 줄은 `bg-line`·`text-gray-2`)
+- [x] `selected` → 배경 `bg-selected` + `accessibilityState.selected`, "선택" 글자 없음 (ADR-107) + 트랙 `bg-white`·단위 글자 `text-selected-gray` (아닌 줄은 `bg-line`·`text-gray-2`)
 - [x] `selected=false` → 표식 없음 + `accessibilityState.selected=false`
 - [x] 접근성 라벨은 선택 여부와 무관 (선택은 state 로 전한다)
 - [x] `onPress` → Pressable (`accessibilityRole='button'`) + 탭 시 호출

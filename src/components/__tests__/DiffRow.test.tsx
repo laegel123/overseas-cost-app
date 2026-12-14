@@ -125,16 +125,16 @@ describe('DiffRow', () => {
       expect(row.props.accessibilityState).toEqual({ selected: true });
       expect(within(row).queryByText('✓')).toBeNull();
       expect(within(row).getByText('식당 한 끼')).toBeTruthy();
-      // 진한 배경 위 — 기준 도시 금액은 gray, '비쌈' 글자는 orange-deep (대비).
+      // 진한 배경 위 — 기준 도시 금액은 selected-gray, '비쌈' 글자는 selected-orange (대비 4.5:1 이상).
       const base = within(row).getByText('서울 10,000원');
-      expect(base.props.className).toContain('text-gray');
+      expect(base.props.className).toContain('text-selected-gray');
       expect(base.props.className).not.toContain('text-gray-2');
-      expect(within(row).getByTestId('row-diff').props.className).toContain('text-orange-deep');
+      expect(within(row).getByTestId('row-diff').props.className).toContain('text-selected-orange');
     });
 
-    it('selected + 쌈/비슷 → 파랑 그대로 / gray', () => {
+    it('selected + 쌈/비슷 → selected-blue / selected-gray', () => {
       renderRow({ onPress: jest.fn(), selected: true, diff: { kind: 'down', label: '−46%' } });
-      expect(screen.getByTestId('row-diff').props.className).toContain('text-blue');
+      expect(screen.getByTestId('row-diff').props.className).toContain('text-selected-blue');
       renderRow({
         onPress: jest.fn(),
         selected: true,
@@ -142,7 +142,7 @@ describe('DiffRow', () => {
         testID: 'row2',
       });
       const same = screen.getByTestId('row2-diff');
-      expect(same.props.className).toContain('text-gray');
+      expect(same.props.className).toContain('text-selected-gray');
       expect(same.props.className).not.toContain('text-gray-2');
     });
 
@@ -152,7 +152,8 @@ describe('DiffRow', () => {
       expect(row.props.className).not.toContain('bg-selected');
       expect(row.props.accessibilityState).toEqual({ selected: false });
       expect(within(row).getByText('서울 10,000원').props.className).toContain('text-gray-2');
-      expect(within(row).getByTestId('row-diff').props.className).not.toContain('text-orange-deep');
+      expect(within(row).getByTestId('row-diff').props.className).toContain('text-orange');
+      expect(within(row).getByTestId('row-diff').props.className).not.toContain('text-selected-orange');
     });
 
     it('접근성 라벨은 선택 여부와 무관하게 같다 (selected 는 state 로 전한다)', () => {

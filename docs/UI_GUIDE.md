@@ -78,7 +78,10 @@
 --gray-2:        #8A98A0   /* tertiary text, captions, inactive icons */
 --light:         #F0F5F9   /* light surface (search bar, icon container) */
 --light-2:       #F7FAFC   /* alt light surface */
---selected:      #D8E4EE   /* 목록에서 고른 줄의 바탕 (ADR-107) */
+--selected:      #C2DAFB   /* 목록에서 고른 줄의 바탕 — 연한 파랑 (ADR-107) */
+--selected-gray:   #4A5963 /* 고른 줄 위 작은 회색 글자 (ADR-107, 대비 5.07:1) */
+--selected-orange: #A83406 /* 고른 줄 위 '비쌈' 글자 (ADR-107, 대비 4.66:1) */
+--selected-blue:   #124AA8 /* 고른 줄 위 '쌈' 글자 (ADR-107, 대비 5.72:1) */
 --white:         #FFFFFF
 --line:          #E4ECF2   /* card borders, dividers */
 ```
@@ -257,12 +260,13 @@ fallback, 선택 기준은 **대상 도시**)을 그대로 유지한다.
   줄을 누르면 그 형태가 선택된다(종전의 행 탭 순환 자리). **순서는 고정**(셰어하우스 → 2베드룸, 차이순 아님 — 주인 결정),
   막대 기준은 공통 규칙 그대로(막대 끝 = 4개의 최대 차이를 50~100% 로 자른 값 — `summarizePriceDiffs` 의 `barScalePct`).
 - 목록 머리는 `주거 형태` + 오른쪽 `눌러서 선택` (식비·교통은 목록 머리가 없다).
-- **고른 줄 표식은 배경 하나다 (ADR-107)** — `bg-selected`(`#D8E4EE`). 이름 앞 `✓` 는 없고 이름은 다른 줄과 같은
+- **고른 줄 표식은 배경 하나다 (ADR-107)** — `bg-selected`(`#C2DAFB`, 연한 파랑). 이름 앞 `✓` 는 없고 이름은 다른 줄과 같은
   위치에서 시작한다. 화면 읽기에는 `accessibilityState.selected` 가 전한다(필수). 진한 배경 위에서 작은 글자가
-  흐려지지 않게 고른 줄만 기준 도시 금액 `gray-2` → `gray`, "비쌈" 글자 `orange` → `orange-deep` 이다("쌈" `blue` 그대로).
+  흐려지지 않게(4.5:1 이상) 고른 줄만 기준 도시 금액·"비슷" `gray-2` → `selected-gray`, "비쌈" 글자 `orange` →
+  `selected-orange`, "쌈" 글자 `blue` → `selected-blue` 다. 막대 색과 기준선은 그대로다.
   행 전체를 주황(`bg-orange`, 옛 `GroceryRow` 의 selected)으로 칠하지 않는다 — 주황 막대가 묻힌다.
   **같은 규칙이 앱의 "하나를 고르는 목록" 전부에 적용된다** — 학비·세금 상세 목록, 학교·연봉 선택 창, 비교 탭의
-  도시 선택 창(선택 창의 고른 줄은 `bg-selected` + 남색 글자 + 보조 글자 `gray`, "직접 입력" 줄도
+  도시 선택 창(선택 창의 고른 줄은 `bg-selected` + 남색 글자 + 보조 글자 `selected-gray`, "직접 입력" 줄도
   `accessibilityState.selected` 를 갖는다). 권역 버튼·하단 탭·도시 칸·스위치·별은 대상이 아니다.
 - 데이터 규칙은 종전 그대로: 서울 모드는 한쪽이라도 값이 없는 형태의 줄을 생략하고, 도시끼리 모드는 `—` + 차이·막대 없음
   (고른 형태가 그런 줄이면 요약 카드의 큰 글자와 그쪽 금액 줄도 `—`). 줄이 하나도 없으면 "주거 데이터가 아직 준비되지
@@ -315,8 +319,8 @@ fallback, 선택 기준은 **대상 도시**)을 그대로 유지한다.
     줄을 나눈다(`University of` / `Toronto`). 줄 수는 묶지 않는다 — 88 에서 두 줄로 안 되는 이름은 20개 도시 가운데
     `American University in Dubai` 하나고 세 줄이 된다. 막대·금액은 줄의 세로 가운데에 놓인다. 금액은 종전대로 한 줄 + `adjustsFontSizeToFit`.
   - **고른 줄 표식**(ADR-107): 배경 `bg-selected` + `accessibilityState.selected`. 이름 아래 "선택" 글자는 없고
-    고른 줄과 아닌 줄의 높이가 같다. 고른 줄에서는 트랙이 `bg-white`, 금액 아래 `월` 이 `gray` 다 (`line` 트랙은
-    `selected` 배경과 밝기가 같아 사라진다).
+    고른 줄과 아닌 줄의 높이가 같다. 고른 줄에서는 트랙이 `bg-white`, 금액 아래 `월` 이 `selected-gray` 다 (`line` 트랙은
+    `selected` 배경과 밝기가 가까워 흐려진다).
   - **줄 탭 = 바로 선택**: `setTuitionChoice(cityId, {kind:'preset', school})`(세금은 `setTaxChoice` + `annualSalary`).
     **시트를 거치지 않는다.** 선택값은 시트와 같은 store 라 요약 카드와 비교 화면 학비 카드가 곧바로 따라 바뀐다.
   - **직접 입력**(주인 결정): 목록 **맨 아래**(금액 순서와 무관) `직접 입력` 줄 — testID 는 종전 변경 줄의

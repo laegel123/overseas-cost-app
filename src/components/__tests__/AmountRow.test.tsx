@@ -96,9 +96,9 @@ describe('AmountRow', () => {
       expect(row.props.className).toContain('bg-selected');
       expect(within(row).queryByText('선택')).toBeNull();
       expect(row.props.accessibilityState).toEqual({ selected: true });
-      // 진한 배경 위 — 트랙은 흰색, 단위 글자는 gray (대비).
+      // 진한 배경 위 — 트랙은 흰색, 단위 글자는 selected-gray (대비).
       expect(barTrack()?.props.className).toContain('bg-white');
-      expect(within(row).getByText('월').props.className).toContain('text-gray');
+      expect(within(row).getByText('월').props.className).toContain('text-selected-gray');
       expect(within(row).getByText('월').props.className).not.toContain('text-gray-2');
       // 행 전체를 주황으로 칠하지 않는다 (ADR-103).
       expect(row.props.className).not.toContain('bg-orange');

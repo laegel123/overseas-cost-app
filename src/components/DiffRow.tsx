@@ -31,11 +31,11 @@ import { DiffBar, DIFF_TEXT_COLOR } from './DiffBar';
 import { Small, Tiny } from './typography/Text';
 import type { TextColor } from './typography/Text';
 
-/** 고른 줄(`bg-selected`) 위의 차이 글자색 — 진한 배경에서 대비를 지킨다 (ADR-107). */
+/** 고른 줄(`bg-selected`) 위의 차이 글자색 — 같은 계열의 더 진한 색으로 대비 4.5:1 을 지킨다 (ADR-107). */
 const SELECTED_DIFF_TEXT_COLOR: Record<DiffKind, TextColor> = {
-  up: 'orange-deep',
-  same: 'gray',
-  down: 'blue',
+  up: 'selected-orange',
+  same: 'selected-gray',
+  down: 'selected-blue',
 };
 
 export type DiffRowProps = {
@@ -60,8 +60,8 @@ export type DiffRowProps = {
    * 고르는 목록에서 고른 줄 (ADR-103 → ADR-107). 눈에 보이는 표식은 배경
    * (`bg-selected`) 하나이고 화면 읽기에는 `accessibilityState.selected` 가 전한다.
    * 막대의 주황·파랑과 섞이지 않는 중성 배경이라 막대가 묻히지 않는다. 진한 배경
-   * 위에서 작은 글자가 흐려지지 않게 고른 줄만 글자색을 한 단계 진하게 쓴다
-   * (`gray-2` → `gray`, `orange` → `orange-deep`).
+   * 위에서 작은 글자가 흐려지지 않게 고른 줄만 글자색을 같은 계열의 더 진한 색으로 쓴다
+   * (`gray-2` → `selected-gray`, `orange` → `selected-orange`, `blue` → `selected-blue`).
    */
   selected?: boolean;
   testID?: string;
@@ -91,7 +91,7 @@ export function DiffRow({
         <Small color="navy" numberOfLines={1} adjustsFontSizeToFit className="font-manrope-bold">
           {name}
         </Small>
-        <Tiny color={selected ? 'gray' : 'gray-2'} numberOfLines={1} adjustsFontSizeToFit>
+        <Tiny color={selected ? 'selected-gray' : 'gray-2'} numberOfLines={1} adjustsFontSizeToFit>
           {baseLabel}
         </Tiny>
       </View>

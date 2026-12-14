@@ -157,7 +157,7 @@ export function TuitionChoiceSheet({
                   >
                     {e.school}
                   </Body>
-                  <Tiny color={isSelected ? 'gray' : 'gray-2'} numberOfLines={1}>
+                  <Tiny color={isSelected ? 'selected-gray' : 'gray-2'} numberOfLines={1}>
                     연 {e.annual.toLocaleString()} {cityCurrency} · 월 {formatKRWFull(monthlyKRW)}
                   </Tiny>
                 </View>
@@ -229,7 +229,7 @@ export function TuitionChoiceSheet({
                   직접 입력
                 </Body>
                 <Tiny
-                  color={resolved !== null && resolved.isCustom ? 'gray' : 'gray-2'}
+                  color={resolved !== null && resolved.isCustom ? 'selected-gray' : 'gray-2'}
                 >
                   {resolved !== null && resolved.isCustom
                     ? `연 ${resolved.annual.toLocaleString()} ${cityCurrency}`

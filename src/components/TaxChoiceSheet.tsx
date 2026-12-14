@@ -166,7 +166,7 @@ export function TaxChoiceSheet({
                     연봉 {e.annualSalary.toLocaleString()} {cityCurrency}
                   </Body>
                   <Tiny
-                    color={isSelected ? 'gray' : 'gray-2'}
+                    color={isSelected ? 'selected-gray' : 'gray-2'}
                     numberOfLines={1}
                   >
                     실수령 {(e.takeHomePctApprox * 100).toFixed(0)}% · 월 세금{' '}
@@ -251,7 +251,7 @@ export function TaxChoiceSheet({
                   직접 입력
                 </Body>
                 <Tiny
-                  color={resolved !== null && resolved.isCustom ? 'gray' : 'gray-2'}
+                  color={resolved !== null && resolved.isCustom ? 'selected-gray' : 'gray-2'}
                 >
                   {resolved !== null && resolved.isCustom
                     ? `연봉 ${resolved.annualSalary.toLocaleString()} ${cityCurrency}`

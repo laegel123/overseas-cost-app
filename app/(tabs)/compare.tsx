@@ -225,7 +225,7 @@ export default function CompareTabScreen(): React.ReactElement {
                   >
                     {c.name.ko}
                   </Body>
-                  <Tiny color={isSelected ? 'gray' : 'gray-2'} numberOfLines={1}>
+                  <Tiny color={isSelected ? 'selected-gray' : 'gray-2'} numberOfLines={1}>
                     {isDisabled ? '반대편 칸' : c.name.en}
                   </Tiny>
                 </Pressable>

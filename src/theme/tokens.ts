@@ -21,7 +21,10 @@ export const colors = {
   gray2: '#8A98A0',
   light: '#F0F5F9',
   light2: '#F7FAFC',
-  selected: '#D8E4EE',
+  selected: '#C2DAFB',
+  selectedGray: '#4A5963',
+  selectedOrange: '#A83406',
+  selectedBlue: '#124AA8',
   white: '#FFFFFF',
   line: '#E4ECF2',
 } as const;
