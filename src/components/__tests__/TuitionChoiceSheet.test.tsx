@@ -296,6 +296,30 @@ describe('TuitionChoiceSheet', () => {
       expect(screen.getByTestId('sheet-preset-Sorbonne')).toBeTruthy();
     });
 
+    it("'custom' 으로 연 창에서 초기화 → 목록으로 돌아간다 (입력 칸에 남지 않는다)", () => {
+      act(() => {
+        useTuitionChoiceStore
+          .getState()
+          .setTuitionChoice('paris', { kind: 'custom', annual: 9000 });
+      });
+      render(
+        <TuitionChoiceSheet
+          visible
+          onDismiss={jest.fn()}
+          cityId="paris"
+          cityCurrency="EUR"
+          cityTuition={tuition}
+          fx={fx}
+          initialMode="custom"
+          testID="sheet"
+        />,
+      );
+      fireEvent.press(screen.getByTestId('sheet-clear'));
+      expect(useTuitionChoiceStore.getState().choices.paris).toBeUndefined();
+      expect(screen.queryByTestId('sheet-custom-input')).toBeNull();
+      expect(screen.getByTestId('sheet-preset-Sorbonne')).toBeTruthy();
+    });
+
     it('미지정 → 종전 동작 (preset 선택이면 목록 모드)', () => {
       renderSheet();
       expect(screen.queryByTestId('sheet-custom-input')).toBeNull();

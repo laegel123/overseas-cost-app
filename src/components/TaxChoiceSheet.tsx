@@ -79,9 +79,15 @@ export function TaxChoiceSheet({
     choice?.kind === 'custom' ? String(choice.annualSalary) : '',
   );
 
+  // 모드는 창이 **열리는 순간**에만 정한다. 열려 있는 동안 choice 가 바뀔 때마다
+  // 다시 정하면 `initialMode='custom'` 으로 연 창에서 초기화를 눌러도 (choice 변경 →
+  // openMode 는 여전히 'custom') 입력 칸으로 되돌아간다.
+  const wasVisible = React.useRef(false);
   React.useEffect(() => {
+    const opening = visible && !wasVisible.current;
+    wasVisible.current = visible;
     if (!visible) return;
-    setMode(openMode);
+    if (opening) setMode(openMode);
     setDraft(choice?.kind === 'custom' ? String(choice.annualSalary) : '');
   }, [visible, choice, openMode]);
 

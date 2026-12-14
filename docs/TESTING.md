@@ -1989,6 +1989,7 @@ useTuitionChoiceStore 와 양방향 — 선택값에 따라 시트 진입 모드
 
 - [x] `'custom'` → 저장된 선택이 없어도 입력 모드로 열린다
 - [x] `'custom'` 으로 열려도 `← 학교 목록` 으로 돌아갈 수 있다
+- [x] `'custom'` 으로 연 창에서 초기화 → 목록으로 돌아간다 (모드는 열릴 때만 정한다 — choice 가 바뀔 때마다 다시 정하면 입력 칸에 남는다)
 - [x] 미지정 → 종전 동작 (preset 선택이면 목록 모드)
 - [x] entries=0 차단이 `'custom'` 보다 앞선다 (저장이 silent fail 이 되지 않게)
 
@@ -2012,6 +2013,7 @@ useTuitionChoiceStore 와 양방향 — 선택값에 따라 시트 진입 모드
 **`initialMode` (ADR-103 step 5):** tuition sheet 와 같은 규칙 (§9.20.5).
 
 - [x] `'custom'` → 저장된 선택이 없어도 입력 모드로 열린다
+- [x] `'custom'` 으로 연 창에서 초기화 → 목록으로 돌아간다 (모드는 열릴 때만 정한다 — choice 가 바뀔 때마다 다시 정하면 입력 칸에 남는다)
 - [x] 미지정 → 종전 동작 (목록 모드)
 - [x] entries=0 차단이 `'custom'` 보다 앞선다
 

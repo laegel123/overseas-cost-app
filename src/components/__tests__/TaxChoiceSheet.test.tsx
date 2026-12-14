@@ -219,6 +219,30 @@ describe('TaxChoiceSheet', () => {
       expect(screen.queryByTestId('sheet-preset-60000')).toBeNull();
     });
 
+    it("'custom' 으로 연 창에서 초기화 → 목록으로 돌아간다 (입력 칸에 남지 않는다)", () => {
+      act(() => {
+        useTaxChoiceStore
+          .getState()
+          .setTaxChoice('vancouver', { kind: 'custom', annualSalary: 75000 });
+      });
+      render(
+        <TaxChoiceSheet
+          visible
+          onDismiss={jest.fn()}
+          cityId="vancouver"
+          cityCurrency="CAD"
+          cityTax={tax}
+          fx={fx}
+          initialMode="custom"
+          testID="sheet"
+        />,
+      );
+      fireEvent.press(screen.getByTestId('sheet-clear'));
+      expect(useTaxChoiceStore.getState().choices.vancouver).toBeUndefined();
+      expect(screen.queryByTestId('sheet-custom-input')).toBeNull();
+      expect(screen.getByTestId('sheet-preset-60000')).toBeTruthy();
+    });
+
     it('미지정 → 종전 동작 (목록 모드)', () => {
       renderSheet();
       expect(screen.queryByTestId('sheet-custom-input')).toBeNull();
