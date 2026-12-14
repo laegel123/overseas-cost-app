@@ -1877,6 +1877,7 @@ testID — 행 `<testID>` / 막대 `<testID>-bar`.
 
 - [x] 이름 · 금액 · 단위(금액 아래 작은 글자) 렌더
 - [x] 접근성 라벨 = 이름 + 단위 + 금액
+- [x] 이름은 `adjustsFontSizeToFit`·`numberOfLines` 없음 (긴 학교 이름은 줄이지 않고 줄을 나눈다), 금액은 한 줄 + `adjustsFontSizeToFit`
 - [x] `barRatio` → 한쪽 폭 대비 퍼센트, 색은 **남색 계열**(`bg-navy-2`) — 주황·청록 아님
 - [x] `barRatio=1` (최대 금액) → 가득 찬 길이
 - [x] 범위 밖 값은 [0, 1] 로 clamp
@@ -1924,7 +1925,7 @@ testID — 행 `<testID>` / 막대 `<testID>-bar`.
 testID — 띠 `<testID>` / 묶음 `<testID>-city-<도시 id>` / 날짜 `<testID>-date` /
 기관 줄 `<rowTestID>-<n>` (묶음 이름을 그리면 `<rowTestID>-<도시 id>-<n>`).
 
-- [x] 묶음 1개 — 소제목 없이 기관 한글 이름(굵게) + 영문(옅게) 한 줄 + "11월 8일 갱신"
+- [x] 묶음 1개 — 소제목 없이 기관 한글 이름(굵게) + 영문(옅게) 한 줄 + "11월 8일 갱신", 줄 수 제한 없음 (`numberOfLines` 없음 — 띠 폭을 넘으면 `…` 없이 다음 줄)
 - [x] 긴 출처 문자열 미사용 — 표 번호·머리말·추정치 안내 없음, `›` 없음
 - [x] 묶음 2개 + `showGroupNames` → 도시 이름 소제목 + 도시별 testID
 - [x] 두 묶음의 기관이 완전히 같음 → 도시 이름 없이 한 번만 / 일부만 겹침 → 도시별 묶음 / 둘 다 0건 → 합치지 않음 (ADR-103)
