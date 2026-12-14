@@ -395,6 +395,11 @@ exports[`HomeScreen 스냅샷 즐겨찾기 첫 카드 (accent 살구) — 회귀
     className="font-mulish text-tiny text-gray"
     lineBreakStrategyIOS="hangul-word"
     numberOfLines={1}
+    style={
+      {
+        "opacity": 1,
+      }
+    }
     testID="home-favcard-vancouver-sub"
   >
     Vancouver
@@ -416,6 +421,11 @@ exports[`HomeScreen 스냅샷 즐겨찾기 첫 카드 (accent 살구) — 회귀
       className="font-mulish text-tiny text-gray"
       lineBreakStrategyIOS="hangul-word"
       numberOfLines={1}
+      style={
+        {
+          "opacity": 1,
+        }
+      }
     >
       vs 서울
     </Text>

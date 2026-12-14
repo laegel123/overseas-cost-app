@@ -48,7 +48,13 @@ export function FavCard({
 }: FavCardProps): React.ReactElement {
   const hot = isHot(mult);
   const multText = formatMultiplier(mult);
-  const multColor = getMultColor(mult, hot);
+  // 살구 바탕(accent)에서는 orange·gray-2 가 안 읽힌다 — 진한 주황 / 남색으로 바꾼다 (ADR-106).
+  const accentMultColor = hot ? 'orange-deep' : 'navy';
+  const multColor = accent ? accentMultColor : getMultColor(mult, hot);
+  // 보조 글자: 흰 카드는 gray-2 + 투명도, 살구 카드는 투명도 없이 gray (대비 4.5:1).
+  const subColor = accent ? 'gray' : 'gray-2';
+  const subOpacity = accent ? 1 : FAV_CARD_SUB_OPACITY;
+  const labelOpacity = accent ? 1 : FAV_CARD_LABEL_OPACITY;
 
   // 가로 스크롤 리스트에서 반복 렌더되므로 콜백 안정화 (PR #16 review 이슈 1).
   const handlePress = React.useCallback(() => {
@@ -97,9 +103,9 @@ export function FavCard({
 
       {/* 영문명 */}
       <Tiny
-        color={accent ? 'gray' : 'gray-2'}
+        color={subColor}
         numberOfLines={1}
-        {...(accent ? {} : { style: { opacity: FAV_CARD_SUB_OPACITY } })}
+        style={{ opacity: subOpacity }}
         {...(testID !== undefined ? { testID: `${testID}-sub` } : {})}
       >
         {cityNameEn}
@@ -108,7 +114,7 @@ export function FavCard({
       {/* 배수 + vs 서울 */}
       <View className="mt-2 flex-row items-baseline gap-1">
         <H3
-          color={accent ? (hot ? 'orange-deep' : 'navy') : multColor}
+          color={multColor}
           className="text-2xl font-manrope-extrabold"
           numberOfLines={1}
           {...(testID !== undefined ? { testID: `${testID}-mult` } : {})}
@@ -116,8 +122,8 @@ export function FavCard({
           {multText}
         </H3>
         <Tiny
-          color={accent ? 'gray' : 'gray-2'}
-          {...(accent ? {} : { style: { opacity: FAV_CARD_LABEL_OPACITY } })}
+          color={subColor}
+          style={{ opacity: labelOpacity }}
           numberOfLines={1}
         >
           vs 서울

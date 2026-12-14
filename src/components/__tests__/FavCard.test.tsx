@@ -103,7 +103,7 @@ describe('FavCard', () => {
       renderCard({ accent: true });
       const sub = screen.getByTestId('fav-card-sub');
       expect(sub.props.className).toMatch(/text-gray(\s|$)/);
-      expect(sub.props.style).toBeUndefined();
+      expect(sub.props.style).toEqual(expect.objectContaining({ opacity: 1 }));
     });
   });
 
