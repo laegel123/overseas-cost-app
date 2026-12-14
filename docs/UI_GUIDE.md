@@ -37,7 +37,8 @@
 | 설정 unknown 라벨 | "미선택" | "아직 모름 모드" (`PERSONA_LABEL.unknown`) | `src/lib/persona.ts` |
 | 배수 단위 | PRD 산문 "↑1.9배" | 화면 표기 "↑1.9×" (구현 = UI_GUIDE) | `src/lib/format.ts` |
 | 광고 배너 | 디자인 원본 없음 | 홈·비교·상세 하단 anchored adaptive 배너, 로드 전 0 높이, 탭바 인접 border-t (ADR-077) | `AdBanner.native.tsx`, `Screen.tsx` footer |
-| 상세 5개(월세·교통·학비·세금·비자)·비교 화면 표기 | 원 단위 금액 + 퍼센트 차이 + 환율·출처 띠 (§상세·비교 공통 구성, ADR-103) | **구현됨** — 교통(step 2)·월세(step 3)·학비·세금(step 5)·비자(step 6) 상세와 **비교 화면(step 4)** 이 모두 새 구성. 옛 구성(만원 표기·배수 `↑1.9×`·이모지 타일·제목 아래 환율 부제·"출처 N개" 푸터)을 쓰는 화면은 없다 | `detail/…/[category].tsx` (`AMOUNT_LIST_CATEGORIES`), `compare/[cityId].tsx`, `phases/detail-compare-redesign/` |
+| 상세 5개(월세·교통·학비·세금·비자)·비교 화면 표기 | 원 단위 금액 + 퍼센트 차이 + 환율·출처 띠 (§상세·비교 공통 구성, ADR-103) | **구현 완료** — 교통(step 2)·월세(step 3)·학비·세금(step 5)·비자(step 6) 상세와 **비교 화면(step 4)** 이 모두 새 구성이고, step 7 에서 옛 부품(`HeroCard`·`GroceryRow`)·`computeBarPcts`·hero 전용 토큰까지 지웠다. 옛 구성(만원 표기·배수 `↑1.9×`·이모지 타일·제목 아래 환율 부제·"출처 N개" 푸터)을 쓰는 화면은 없다 | `detail/…/[category].tsx` (`AMOUNT_LIST_CATEGORIES`), `compare/[cityId].tsx`, `phases/detail-compare-redesign/` |
+| 홈·즐겨찾기 카드 표기 | — | **범위 밖이라 옛 표기 그대로다** (ADR-103): `FavCard`·`RecentRow` 와 홈 합계(`homeTotals`)·세금 선택 시트는 **만원 표기(`formatKRW`)와 배수(`↑1.9×`·`getMultColor`)** 를 계속 쓴다. 원 단위·퍼센트는 상세·비교 화면만의 규칙이다 | `(tabs)/index.tsx`, `FavCard.tsx`, `RecentRow.tsx`, `TaxChoiceSheet.tsx` |
 
 ## 디자인 원칙
 
@@ -143,15 +144,13 @@ border-radius
 
 ## 컴포넌트 사양
 
-### Hero card (오렌지 / 네이비 두 variant)
+### Hero card (삭제됨 — ADR-103, detail-compare-redesign step 7)
 
-> ⚠ **상세·비교 화면에 호출처가 없다 (ADR-103 step 4·6)** — orange variant 는 비교 화면 합계 카드가 남색 `DiffSummaryCard` 로 바뀌며, navy variant 는 마지막 호출처였던 비자 상세가 step 6 에서 `AmountSummaryCard`·`DiffSummaryCard` 로 옮겨가며 사라졌다. 파일 삭제는 step 7 에서 남은 호출처를 확인하고 한다.
-> 비교 화면 합계 카드의 지금 사양은 §상세·비교 공통 구성 의 §비교 화면 이다.
-
-- ~~Compare 메인 hero = orange~~ (`#FC6011` fill, white text, orange-hero shadow) — **호출처 없음**
-- Detail 카테고리 hero = navy (`#11263C` fill, white text, navy-card shadow). 가운데 배수만 orange 강조.
-- 3-column row (좌:서울 / 가운데:배수 / 우:도시) 모두 `whiteSpace: nowrap` (RN 은 `numberOfLines={1}`) 로 squeeze 방지.
-- Progress bar: orange variant 6px, navy variant 4px.
+오렌지(Compare) / 네이비(Detail) 두 variant 의 hero 카드. 듀얼 막대 + 가운데 배수 + footer 구성이었다.
+비교 화면 합계 카드가 남색 `DiffSummaryCard`(step 4) 로, 마지막 호출처였던 비자 상세가
+`AmountSummaryCard`(step 6) 로 옮겨가 호출처가 0 이 되어 `src/components/cards/HeroCard.tsx` 와
+전용 토큰(`HERO_SEOUL_BAR_OPACITY`·`HERO_FOOTER_OPACITY`)을 지웠다.
+지금 사양은 §상세·비교 공통 구성 의 §비교 화면 · §요약 카드 다.
 
 ### ComparePair (Compare 항목 카드)
 
@@ -178,14 +177,11 @@ border-radius
   → 시각 컨테이너(View, 카드 border/radius/opacity) 안에 탭 영역 Pressable(`p-3`) 과 Switch(`absolute top-3 right-3`) 를 형제로 배치.
   Switch 가 흐름 밖으로 나가므로 **머리 줄 오른쪽에 `pr-20`(80px)** 여백을 준다 — iOS Switch 의 **실측** 폭은 63pt(RN 문서상 51pt 아님, `maestro hierarchy` 측정)라 `right-3`(12pt) 오프셋까지 75pt 를 비워야 한다. 56px(`pr-14`)는 16pt 부족해 라벨·배지가 가려진다. (ADR-103 전에는 같은 폭을 배수 텍스트의 `mr-20` 으로 줬다.)
 
-### GroceryRow (Detail 항목 행 — 식비 제외)
+### GroceryRow (삭제됨 — ADR-103, detail-compare-redesign step 7)
 
-> ⚠ **상세 화면에 호출처가 없다 (ADR-103 step 6)** — 범위 안 상세 6개가 `DiffRow`·`AmountRow` 로 모두 옮겨갔다 (교통 step 2·월세 step 3·학비·세금 step 5·비자 step 6). 파일 삭제는 step 7.
->
-> 식비 상세는 ADR-102 부터, 교통·월세 상세는 ADR-103 step 2·3 부터 `DiffRow` 를, 학비·세금(서울 기준)·비자(서울 기준) 상세는 step 5·6 부터 `AmountRow` 를 쓴다. GroceryRow 를 그리는 화면은 더 이상 없다.
-
-- 36×36 이모지 박스(hot 시 `#FFE9DC`, 정상 `#F0F5F9`), 13px Manrope 700 품목명, `1.2만 → 2.2만` 11px tiny.
-- 우측 배수 13px Manrope 800.
+36×36 이모지 박스 + 품목명 + `1.2만 → 2.2만` + 우측 배수로 된 Detail 항목 행이었다.
+범위 안 상세 6개가 `DiffRow`(식비 ADR-102 · 교통 step 2 · 월세 step 3)·`AmountRow`(학비·세금 step 5 ·
+비자 step 6) 로 모두 옮겨가 호출처가 0 이 되어 `src/components/GroceryRow.tsx` 를 지웠다.
 
 ### 식비 상세 (ADR-102)
 

@@ -20,9 +20,6 @@ export type { MenuRowProps, MenuRowVariant } from './MenuRow';
 export { RegionPill } from './RegionPill';
 export type { RegionPillProps } from './RegionPill';
 
-export { HeroCard } from './cards/HeroCard';
-export type { HeroCardProps, HeroCardVariant } from './cards/HeroCard';
-
 export { DiffSummaryCard } from './cards/DiffSummaryCard';
 export type { DiffSummaryCardProps } from './cards/DiffSummaryCard';
 
@@ -55,9 +52,6 @@ export type { FavCardProps } from './FavCard';
 
 export { RecentRow } from './RecentRow';
 export type { RecentRowProps } from './RecentRow';
-
-export { GroceryRow } from './GroceryRow';
-export type { GroceryRowProps } from './GroceryRow';
 
 export { ErrorBoundary } from './ErrorBoundary';
 export { ErrorView } from './ErrorView';

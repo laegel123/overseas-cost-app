@@ -108,22 +108,6 @@ export type FontWeight = (typeof fontWeight)[keyof typeof fontWeight];
 export const HOT_MULTIPLIER_THRESHOLD = 2.0;
 
 /**
- * HeroCard 의 서울 막대 (좌측) 투명도 — variant 별로 다름.
- *   - orange (Compare hero, design §3): 흰 segment 0.5 / 1.0 대비
- *   - navy   (Detail hero,  design §4): 흰 트랙 0.15 / 도시 막대 orange fill
- */
-export const HERO_SEOUL_BAR_OPACITY = {
-  orange: 0.5,
-  navy: 0.15,
-} as const;
-
-/**
- * HeroCard 의 footer 투명도 (design/README §3) — `평균 가정 기준 · ❓ 자세히`
- * 가 본문보다 약하게 강조되도록 0.7.
- */
-export const HERO_FOOTER_OPACITY = 0.7;
-
-/**
  * FavCard 의 부제목 (영문 도시명) 투명도 — design/README §2.
  * 본문 (도시 한글명) 보다 약하게 강조 (0.7). PR #16 review 이슈 2.
  */

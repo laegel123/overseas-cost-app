@@ -6,8 +6,8 @@
  * **표기는 상세와 한 벌이다** (ADR-103 step 4): 제목 아래 환율 띠(`compare-rate`) →
  * 남색 합계 카드(`compare-hero` — `DiffSummaryCard`, 합계끼리의 차이 + 금액 3줄) →
  * 항목 카드 6개(`compare-pair-<카테고리>` — 원 단위 금액 + 기준선 막대 + 퍼센트 차이) →
- * 출처 띠(`compare-sources`). 만원 표기(`formatKRW`)·배수(`↑1.9×`)·주황 `HeroCard` 는
- * 쓰지 않는다. 차이 판정·막대 기준은 `src/lib/priceDiff.ts` 단일 출처다.
+ * 출처 띠(`compare-sources`). 만원 표기·배수(`↑1.9×`)·주황 합계 카드는 쓰지 않는다
+ * (그 부품은 ADR-103 step 7 에서 지웠다). 차이 판정·막대 기준은 `src/lib/priceDiff.ts` 단일 출처다.
  *
  * 합계의 뜻은 종전 그대로 — **포함한 항목의 단가 합**이지 월 지출 추정치가 아니다
  * (ADR-075). 포함/제외 토글(ADR-062)·카테고리 값 계산(`getValue`)·카드 → 상세 이동은

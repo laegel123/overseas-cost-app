@@ -1,6 +1,5 @@
 import { InvalidMultiplierError, InvalidNumberError } from '../errors';
 import {
-  computeBarPcts,
   computeMultiplier,
   formatKRWFull,
   formatMonthDay,
@@ -280,25 +279,6 @@ describe('computeMultiplier (PR #17 review 이슈 2 — Infinity → 신규)', (
     // 신규 는 둘 다 정상 처리
     expect(formatMultiplier(mult)).toBe('신규');
     expect(isHot(mult)).toBe(false);
-  });
-});
-
-describe('computeBarPcts', () => {
-  it('정상 비율: seoul + city 합 분모', () => {
-    expect(computeBarPcts(40, 60)).toEqual({ swPct: 0.4, cwPct: 0.6 });
-    expect(computeBarPcts(100, 100)).toEqual({ swPct: 0.5, cwPct: 0.5 });
-  });
-
-  it('합 0 → 0.5 / 0.5 (둘 다 0 = 시각 동일)', () => {
-    expect(computeBarPcts(0, 0)).toEqual({ swPct: 0.5, cwPct: 0.5 });
-  });
-
-  it('seoul=0, city>0 → 0 / 1', () => {
-    expect(computeBarPcts(0, 100)).toEqual({ swPct: 0, cwPct: 1 });
-  });
-
-  it('seoul>0, city=0 → 1 / 0', () => {
-    expect(computeBarPcts(100, 0)).toEqual({ swPct: 1, cwPct: 0 });
   });
 });
 

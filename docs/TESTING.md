@@ -250,7 +250,7 @@ beforeEach(async () => {
 ### 6.1 사용처
 
 - 단순 시각 컴포넌트(typography, Icon, RegionPill) — 의도되지 않은 변경 감지
-- 복잡 컴포넌트(HeroCard, ComparePair) — 핵심 variant 별 1개씩
+- 복잡 컴포넌트(ComparePair 등) — 핵심 variant 별 1개씩
 - 화면(screens) — 전체 트리 snapshot 대신 핵심 영역만 (`getByTestId('hero')` → `toMatchSnapshot()`)
 
 ### 6.2 인라인 vs 파일
@@ -616,7 +616,7 @@ UTC 기반 (PR #17 review 이슈 6) — `lastSync` 가 UTC ISO 라 사용자 표
 
 #### `getMultColor(mult: number | '신규', hot: boolean): 'orange' | 'navy' | 'gray-2'`
 
-`ComparePair` / `FavCard` / `RecentRow` 공통 색상 정책. `GroceryRow` 는 디자인 의도상 단순 hot/normal 분기 (gray) 라 본 헬퍼 미사용.
+`ComparePair` / `FavCard` / `RecentRow` 공통 색상 정책. 상세·비교 화면의 차이 표기는 이 헬퍼가 아니라 `priceDiff` + `DIFF_TEXT_COLOR` 를 쓴다 (ADR-103).
 
 - [x] hot=true + mult=0.5 → `'orange'`
 - [x] hot=true + mult=1.0 → `'orange'`
@@ -648,12 +648,10 @@ PR #17 review 이슈 2 — 이전 compare 화면 로컬 정의가 Infinity 반�
 - [x] `seoulVal=0 + cityVal=0` → `1` (둘 다 0 = 동일)
 - [x] `formatMultiplier` / `isHot` 와 합성 가능 (Infinity throw 회피)
 
-#### `computeBarPcts(seoulVal: number, cityVal: number): { swPct, cwPct }`
+#### `computeBarPcts` (삭제됨 — ADR-103, detail-compare-redesign step 7)
 
-- [x] 정상 비율 (`(40, 60)` → `{ 0.4, 0.6 }`)
-- [x] 합 0 → `{ 0.5, 0.5 }`
-- [x] seoul=0, city>0 → `{ 0, 1 }`
-- [x] seoul>0, city=0 → `{ 1, 0 }`
+듀얼 막대(서울 : 도시)의 폭 비율 헬퍼. 유일한 호출처였던 `HeroCard`·`ComparePair` 의 듀얼 막대가
+기준선 막대(`DiffBar` — §9.20.0f) 로 바뀌어 호출처가 0 이 되었고, 테스트 5건과 `@/lib` export 를 함께 지웠다.
 
 #### Snapshot · Property-based
 
@@ -1585,54 +1583,12 @@ chrome 클래스 검증은 inner 노드 기준).
 - [ ] 탭 변경 시 햅틱 피드백 — v1.0 미스코프 (별도 ADR)
 - [ ] 라벨 폰트는 design/README "Mulish 600" 이지만 Mulish-SemiBold 에셋 부재로 Mulish Regular 로 대체. v1.x 에셋 추가 시 갱신.
 
-### 9.14 `src/components/cards/HeroCard.tsx` (components phase step 4)
+### 9.14 `src/components/cards/HeroCard.tsx` (삭제됨 — ADR-103, detail-compare-redesign step 7)
 
-Compare 화면 hero card. design/README §3. 2 variant + 정규화 progress bar +
-❓ info 아이콘 hook. gradient 미도입 (단색 fallback) — step4.md 결정, 후속
-phase 에서 재검토.
-
-**Variant:**
-
-- [x] `variant="orange"`: bg-orange + p-hero-pad (18px) + rounded-hero-lg (22px) + 6px progress (h-1.5) + mult white + `shadows.orangeHero` (rgba 0.25)
-- [x] `variant="navy"`: bg-navy + p-4 (16px) + rounded-hero (20px) + 4px progress (h-1) + mult orange 강조 + `shadows.navyCard` (rgba 0.18). 단색 fallback (gradient 미도입)
-
-**Props:**
-
-- [x] leftLabel / leftValue / rightLabel / rightValue / centerMult 모두 렌더
-- [x] 시각 계층 (design §3 / hi-fi compare.jsx) — 좌(서울) 18px Manrope Bold 700 (`H2`), 우(도시) 18px Manrope ExtraBold 800 (`H2` + `FONT_FAMILY_RAW.manropeExtraBold` inline override), 가운데(mult) 30px Manrope ExtraBold 800 (`Display`). 가운데 = 시각 1순위. 폰트 raw 이름은 `tokens.ts FONT_FAMILY_RAW` 단일 출처 (매직 스트링 회피).
-- [x] centerCaption 있을 때 렌더 / 미제공 시 미렌더
-- [x] footer 있을 때 렌더 + wrapper opacity = `HERO_FOOTER_OPACITY` (0.7, design §3 본문 약화)
-- [x] footer 미제공 → wrapper 자체 미렌더
-- [x] 상단 고정 라벨 "한눈에 보는 물가 비교" 렌더 (한국어는 MonoLabel uppercase 변환 없음)
-- [x] orange 합 = 1 → 흰 segment 0.5 / 1.0 대비 (`HERO_SEOUL_BAR_OPACITY.orange`, design §3)
-- [x] navy variant — 트랙 bg-white opacity 0.15 (`HERO_SEOUL_BAR_OPACITY.navy`) + 도시 막대 bg-orange (design §4 detail navy hero)
-- [x] sw=0, cw=1 → 도시 막대만 렌더 (서울 미렌더)
-- [x] sw=1, cw=0 → 서울 막대만 렌더
-- [x] 합 = 0 → 양쪽 막대 미렌더
-- [x] 합 = 1 (0.4 / 0.6) → 비율 그대로 보존
-- [x] 합 < 1 (0.3 + 0.3 = 0.6) → 정규화 후 0.5 / 0.5
-- [x] 합 = 2 (1 + 1) → 정규화 후 0.5 / 0.5
-- [x] 음수 / >1 입력 → clamp + dev console.warn
-- [x] progress bar 두께 — orange variant `h-1.5` (6px), navy `h-1` (4px)
-- [x] info 버튼 hitSlop = 13×4 → icon 18 + slop 26 = 44 (UI_GUIDE §617 최소 터치 타겟)
-- [x] centerCaption `numberOfLines={1}` — `+165만/월` 같은 슬래시 줄바꿈 방지 (design §3)
-- [ ] orange variant decorative circle (120×120, white opacity 0.08, 우상단 absolute) — 화면 phase 진입 시 구현 (defer)
-- [x] 가운데 컬럼 `shrink-0` — design §3 의 squeeze 방지. 좌우 flex-1 grow 압력에도 mult/caption 폭 보존
-- [x] center mult `numberOfLines={1}` — 좌우 value 와 일관 (squeeze 방지)
-- [x] **centerMult undefined → 가운데 mult 미렌더 + caption 만 표시 (ADR-062)** — Compare 의 서울합=0 케이스에서 division by zero / `↑∞×` 회피
-- [x] **centerMult + centerCaption 둘 다 undefined → 가운데 컬럼 자체 미렌더** (시각 균형)
-- [x] **centerMult undefined + centerCaption 있음 → 가운데 컬럼 렌더 (caption 만 노출)**
-- [x] snapshot — orange / navy variant 각 1 (TESTING.md §6.1 복잡 컴포넌트 요건)
-- [x] ❓ info 아이콘 — `showInfoIcon=true (default)` + onInfoPress 있음 → 렌더 + 탭 콜백
-- [x] ❓ 미표시 (`showInfoIcon=false` 또는 onInfoPress 미제공) → 렌더 안 함 (silent no-op 회피)
-- [x] info 버튼 a11y — role=button + label "가정값 자세히 보기"
-- [x] testID 미제공 → info / bar testID 분기 false branch 정상 동작
-
-**스트레스:**
-
-- [x] 긴 값 ("9,999만/월" / "99,999만/월") → numberOfLines={1} squeeze 방지
-- [ ] caption 슬래시 줄바꿈 방지 (`+165만/월`) — 현재 numberOfLines={1} 만 적용. RN 의 `adjustsFontSizeToFit` 은 화면 phase 진입 시 실기기 검증 후 결정 (defer).
-- [ ] 이모지 포함 라벨 — RN Text 기본 이모지 렌더 라이브러리 책임 (검증 불요)
+Compare(orange) / Detail(navy) hero card. 듀얼 progress bar + 가운데 배수 + footer. 비교 화면 합계 카드가
+남색 `DiffSummaryCard`(§9.20.0c, step 4) 로, 마지막 호출처였던 비자 상세가 `AmountSummaryCard`(§9.20.0h, step 6)
+로 옮겨가 호출처가 0 이 되어 컴포넌트·테스트·스냅샷과 전용 토큰(`HERO_SEOUL_BAR_OPACITY`·`HERO_FOOTER_OPACITY`)을
+모두 지웠다. 막대 정규화 케이스는 `DiffBar` 의 `barRatio` 클램프(§9.20.0f) 가 잇는다.
 
 ### 9.15 `src/components/MenuRow.tsx` (components phase step 3)
 
@@ -1823,90 +1779,12 @@ disabled + showChevron + rightText. design/README §5 (Settings).
 
 - [x] testID 전파 (미지정 시 속성 없음)
 
-### 9.20 `src/components/GroceryRow.tsx`
+### 9.20 `src/components/GroceryRow.tsx` (삭제됨 — ADR-103, detail-compare-redesign step 7)
 
-**Hot 규칙 (경계값) — 표시값 기반:**
-
-- [x] mult=1.94 → not hot (반올림 1.9, bg-light)
-- [x] mult=1.95 → hot (반올림 2.0, bg-orange-soft)
-- [x] mult=1.99 → hot (반올림 2.0)
-- [x] mult=2.0 → hot (bg-orange-soft)
-- [x] mult=2.5 → hot
-- [x] mult=0.5 → not hot (cool)
-- [x] mult=1.0 → not hot
-
-**색상 정책 — design/README.md §4 의도적 차이 (PR #16 review 이슈 3):**
-
-- [x] hot=false 시 `multColor='gray'` (`#BFC8CC`, ComparePair/FavCard/RecentRow 의 `'gray-2'` 와 다름 — 디자인 spec 명시)
-- [x] hot=true 시 `multColor='orange'`
-
-**Hot prop override:**
-
-- [x] hot=true 강제 (mult=1.5) → orange-soft
-- [x] hot=false 강제 (mult=3.0) → bg-light
-- [x] hot 미지정 → 자동 판정
-
-**isLast border:**
-
-- [x] isLast=false → border-b 표시
-- [x] isLast=true → border-b 없음
-- [x] isLast 미지정 → false
-
-**텍스트:**
-
-- [x] 품목명 표시
-- [x] 이모지 표시
-- [x] 가격 범위: "서울 → 도시" 형식
-- [x] 다양한 이모지 렌더 (🥚 등)
-
-**mult 포매팅:**
-
-- [x] mult=1.8 → ↑1.8×
-- [x] mult=0.7 → ↓0.7×
-- [x] mult=1.0 → 1.0×
-
-**신규 케이스 (서울 값 0 — 학비·비자, e2e-defects phase step 0):**
-
-- [x] mult='신규' → 배수 텍스트 '신규' (1.0× 로 강등되지 않음)
-- [x] mult='신규' → not hot (bg-light + mult gray, `isHot('신규')=false` 와 일관)
-- [x] mult='신규' + hot=true override → hot 스타일 (orange-soft + mult orange), 텍스트는 '신규' 유지
-- [x] mult='신규' + selected=true → white 반전 규칙 유지 (mult white + emoji box white)
-
-**결측 케이스 (mult=null — 도시끼리 비교에서 한쪽 도시 값 결측, ADR-089 / city-pair-compare step 3):**
-
-- [x] mult=null → 배수 영역(`<testID>-mult`) 미렌더 (`formatMultiplier` 미호출 — 유효하지 않은 배수는 throw)
-- [x] mult=null → 품목명·가격(`1.2만 → —`) 은 그대로 (행 자체는 사라지지 않는다)
-- [x] mult=null → not hot (`isHot` 미호출, emoji box bg-light)
-- [x] mult=null + hot=true override → hot 시각만 적용, 배수는 여전히 미렌더
-
-**이모지 박스:**
-
-- [x] 36×36 (w-9 h-9) 크기
-- [x] rounded-[10px] 라운드
-
-**기타:**
-
-- [x] testID 전파 (미지정 시 속성 없음)
-
-**onPress (단일 선택 모드 — detail rent):**
-
-- [x] onPress 미지정 → 일반 View 로 렌더 (accessibilityRole 없음)
-- [x] onPress 지정 → Pressable + accessibilityRole='button' + 탭 시 콜백 발화
-- [x] onPress + selected=true → accessibilityState.selected=true
-
-**selected 시각 표현 (사용자 피드백 2026-05-06 — strip 제거 + brand orange invert + 좌우 채움):**
-
-- [x] selected=false (기본) → 행 배경 bg-orange 미적용
-- [x] strip 은 더 이상 렌더되지 않는다 (좌측 검은 바 제거)
-- [x] selected=true → 행 배경 bg-orange (brand) + 카드 폭 끝까지 채우는 px-3
-- [x] selected=true → 텍스트 색 white 반전 (품목명 / 가격 / 배수 모두)
-- [x] selected=true → emoji box white 로 invert (orange 배경 위 묻힘 방지)
-- [x] selected=true + hot 행 → emoji box white (selected 가 hot 시각보다 우선)
-- [x] selected=false + hot 행 → 기존 시각 (emoji orange-soft, mult orange) 유지
-
-**행 padding 위치 (px-3 내부):**
-
-- [x] px-3 가 행 className 에 항상 포함 (selected 무관) — 호출부의 wrapping padding 제거
+Detail 항목 행 (36×36 이모지 박스 + 품목명 + `1.2만 → 2.2만` + 우측 배수). 범위 안 상세 6개가
+`DiffRow`(§9.20.0a — 식비 ADR-102 · 교통 step 2 · 월세 step 3)·`AmountRow`(§9.20.0g — 학비·세금 step 5 ·
+비자 step 6) 로 모두 옮겨가 호출처가 0 이 되어 컴포넌트와 테스트를 지웠다. Hot 경계값(표시값 기반 반올림)
+케이스는 §9.1 `isHot` 과 `DiffRow`·`ComparePair` 쪽에 남아 있다.
 
 ### 9.20.0a `src/components/DiffRow.tsx` (ADR-102 → ADR-103)
 
@@ -2214,7 +2092,7 @@ screens phase step 2 에서 본 화면이 실제 구현됐고 테스트 인벤�
 > (`priceDiff`), 환율·출처는 띠(`compare-rate`·`compare-sources`), 합계 카드는 남색 `DiffSummaryCard`
 > (`compare-hero`) 다. **계산(합계·토글·이동·정규화·즐겨찾기·최근)의 뜻은 그대로**라, 아래 케이스의 값이
 > 달라지면 구현이 틀린 것이다 — 만원 → 원 단위 환산만 다르다. 없어진 표기: 제목 아래 환율 부제,
-> 주황 `HeroCard`, 카드의 `-mult`·듀얼 막대, 점선 출처 줄의 비활성 `출처 보기 →`.
+> 주황 hero 카드(step 7 에서 `HeroCard` 파일째 삭제 — §9.14), 카드의 `-mult`·듀얼 막대, 점선 출처 줄의 비활성 `출처 보기 →`.
 
 **라우팅:**
 
@@ -2240,7 +2118,7 @@ screens phase step 2 에서 본 화면이 실제 구현됐고 테스트 인벤�
 
 **합계 카드 (`compare-hero` — 남색 `DiffSummaryCard`, ADR-103 step 4):**
 
-- [x] 카드 mount (screens step 0 의 HeroCard mount 를 대신한다)
+- [x] 카드 mount (screens step 0 의 주황 hero mount 를 대신한다)
 - [x] 첫 줄 `{도시} 합계는 {기준}보다` + 큰 글자 = **합계끼리의 차이**(`2.1배`) — 앞말 `평균` 없음, 개수 칩·가장 비싼/싼 항목 줄 없음
 - [x] 차이가 "비슷" 이면 첫 줄이 `{기준} 대비` 로 바뀐다
 - [x] 금액 3줄 (`compare-hero-line-0/1/2`) — 기준 합계 `823,200원` / 대상 합계 `1,710,492원` / 차이 `+887,292원` (4번째 줄 없음)
@@ -4338,8 +4216,7 @@ it('비교 화면 모든 카드에 a11y label', () => {
 
 - [ ] FavCard: `"밴쿠버, 서울 대비 1.9배 비쌈"` 형식
 - [ ] ComparePair: `"월세, 서울 70만원, 밴쿠버 180만원, 약 2.6배 비쌈"`
-- [ ] GroceryRow: `"신라면, 서울 950원, 밴쿠버 2400원, 약 2.5배 비쌈"`
-- [ ] HeroCard: `"한 달 예상 총비용, 서울 175만원, 밴쿠버 340만원, 약 1.9배"`
+- [ ] ~~GroceryRow~~ / ~~HeroCard~~ — 부품이 삭제됐다 (ADR-103 step 7, §9.14·§9.20). 지금 대상은 `DiffRow`·`AmountRow`·`DiffSummaryCard` 다
 - [ ] MenuRow: `"데이터 새로고침, 마지막 갱신 2026-04-01"`
 
 ### 11.3 색상 독립성
@@ -4514,10 +4391,10 @@ it('비교 화면 모든 카드에 a11y label', () => {
 - 정책: 입력 시 `.toUpperCase().trim()`. lowercase / trailing space 정상 처리
 - 테스트 §9.2
 
-### 16.6 fxPct 정규화 (HeroCard 막대)
+### 16.6 막대 폭 클램프 (`DiffBar`)
 
-- 정책: 합 ≠ 1 이면 자동 정규화 (각자 / 합)
-- 테스트 §9.14
+- 정책: `barRatio` 를 [0, 1] 로 클램프 (옛 `HeroCard` 듀얼 막대의 "합 ≠ 1 이면 정규화" 는 ADR-103 step 7 로 삭제)
+- 테스트 §9.20.0f
 
 ### 16.7 캐시 우선순위 (data.ts)
 
@@ -4789,6 +4666,11 @@ Maestro 로 자동화하지 않는다 (§18-A.1). dev build(테스트 광고 단
 
 각 flow 는 저작 완료(작성), 검증은 다른 세션에서 하나씩 수행 → 통과 시 `[x]`.
 
+> **2026-12-14 (ADR-103 step 7) 실기 일괄 실행** — 03-compare·05-detail 14개 중 11개 통과. 남은 `[ ]` 3개
+> (`city-pair`·`city-pair-seoul-normalize`·`city-pair-tuition`)는 모두 비교 탭 선택 화면의 도시 목록 시트
+> (`compare-tab-picker-body`)에서 막힌다 — 04 의 `tabs-compare-*` 와 같은 원인이고 이 phase 의 diff 밖이다.
+> 원인·후속은 `.maestro/PLAN.md §1-A`. `07-visual-a11y/screenshots` 도 11컷 전부 통과.
+
 **smoke** (`.maestro/smoke.yaml`)
 
 - [x] 런치 → 온보딩 → 도시 선택(밴쿠버) → Compare 직행 (파이프라인 sanity, persona-removal step 8)
@@ -4842,7 +4724,7 @@ Maestro 로 자동화하지 않는다 (§18-A.1). dev build(테스트 광고 단
 
 **07-visual-a11y**
 
-- [x] `screenshots` — 온보딩/홈/Compare/상세/시트/설정 + 출처 목록/도시별 출처/처리방침 **10컷** 캡처(시각 수동 리뷰; takeScreenshot 직후 탭은 조건부 재탭 가드). 08~10 컷은 ADR-071 신규 화면 — 도시는 밴쿠버를 골라 학비·비자 출처가 렌더되는지 함께 본다
+- [x] `screenshots` — 온보딩/홈/Compare/상세/시트/설정 + 출처 목록/도시별 출처/처리방침 **11컷** 캡처(시각 수동 리뷰; takeScreenshot 직후 탭은 조건부 재탭 가드). 08~10 컷은 ADR-071 신규 화면 — 도시는 밴쿠버를 골라 학비·비자 출처가 렌더되는지 함께 본다. **11 컷(`11-detail-rent`)은 ADR-103 step 7 신규** — 상세의 세 모양 가운데 '고르는 목록'(줄 탭 선택 + `✓`)이 스크린샷에 빠져 있었다(차이 목록 = 04 식비, 금액 크기 목록 = 05 학비)
 
 **08-sources-privacy** (ADR-071 신규 화면)
 

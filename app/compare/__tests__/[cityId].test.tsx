@@ -206,8 +206,8 @@ describe('CompareScreen', () => {
         await flushPromises();
       });
 
-      // 화면 어디든 도시 한글명 "밴쿠버" 가 노출되어야 한다 (TopBar / HeroCard /
-      // 카테고리 카드). 국가코드 'CA' 는 cLabel 자리에 들어가서는 안 됨.
+      // 화면 어디든 도시 한글명 "밴쿠버" 가 노출되어야 한다 (TopBar / 합계 카드 /
+      // 카테고리 카드). 국가코드 'CA' 는 도시 라벨 자리에 들어가서는 안 됨.
       expect(screen.getAllByText('밴쿠버').length).toBeGreaterThan(0);
     });
   });

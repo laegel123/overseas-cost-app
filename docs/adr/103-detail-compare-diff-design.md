@@ -161,7 +161,31 @@
   `detail-row-visa-settle-diff`·`-bar`), 서울 모드의 `detail-row-visa-fee-bar`·`detail-row-visa-settle-bar`·
   `detail-hero-amount`·`detail-hero-note`. 없어진 것: `detail-section-비자/정착`·`detail-row-visa-…-mult`·
   `detail-hero-footer`(비자). 유지한 것: `detail-row-visa-fee`·`detail-row-visa-settle`·`detail-rate`·`detail-sources`.
-- Maestro flow 는 화면마다 그 step 에서 맞추고, step 7 에서 전체를 한 번 돌린다.
+- **옛 부품을 지웠다 (step 7 — 화면 렌더는 무변경).** 후보마다 `grep` 으로 사용처를 확인한 뒤 0 인 것만 지웠다.
+  - 삭제: `src/components/GroceryRow.tsx`·`src/components/cards/HeroCard.tsx`(+ 각자의 테스트·스냅샷·
+    `src/components/index.ts` export), `src/theme/tokens.ts` 의 `HERO_SEOUL_BAR_OPACITY`·`HERO_FOOTER_OPACITY`,
+    `src/lib/format.ts` 의 `computeBarPcts`(+ `@/lib` export·테스트 5건). 듀얼 막대가 기준선 막대(`DiffBar`)로
+    바뀌면서 셋 다 호출처가 0 이 됐다.
+  - **남긴 것**: `formatShortDate` 는 설정 화면(`app/(tabs)/settings.tsx` 의 마지막 갱신 표기)이 아직 쓴다.
+    `formatKRW`·`formatMultiplier`·`computeMultiplier`·`getMultColor`·`isHot` 은 홈·즐겨찾기(`FavCard`·
+    `RecentRow`·`homeTotals`)와 세금 선택 창(`TaxChoiceSheet`·`taxChoiceName`)이 쓴다 — **범위 밖 화면의
+    만원·배수 표기는 그대로다**(결정 2·4 는 상세·비교 화면의 규칙이다).
+  - 화면 파일에 남아 있던 죽은 코드는 없었다(`formatRateLabel` 은 step 6 에서 이미 지웠고, 쓰이지 않는
+    import·타입 필드는 `tsc --noEmit` + ESLint 로 확인). **testID 변화 없음** — 화면 테스트의 단정을 하나도
+    고치지 않고 통과한다(렌더 무변경의 증거). 테스트 2722 → 2647건(지운 부품의 케이스만 빠졌다).
+- **Maestro (step 7).** 없어진 testID·문구(`-mult`·`detail-section-`·`detail-hero-footer`·`↑…×`·"출처 보기"·만원)는
+  flow 본문에 하나도 남아 있지 않았고(step 2~6 이 그때그때 고쳤다), 고친 것은 주석 1곳(`05-detail/sources.yaml` 의
+  "Compare 의 '출처 보기 →' 는 비활성" → step 4 로 없어짐)과 `07-visual-a11y/screenshots.yaml` 이다 — 후자에는
+  **월세 상세 컷(`11-detail-rent`)을 더했다**. 상세가 가진 세 모양 가운데 '고르는 목록'(줄 탭 선택 + `✓`)만
+  스크린샷에 빠져 있었다(차이 목록 = `04-detail-food`, 금액 크기 목록 = `05-detail-tuition`).
+  `.maestro/GOTCHAS.md` 의 옛 예시 3곳(`detail-section-학교 (월 환산)` 괄호 이스케이프·preset 행 접근성 라벨의
+  이모지·만원 표기·`detail-row-tuition-pair-mult`)도 사실에 맞게 고쳤다 — 교훈 자체는 그대로다.
+- **실기 결과 (step 7, iPhone 17 Pro dev 빌드 · Metro 가 이 워크트리를 서빙 중인 것을 번들 문자열로 확인).**
+  03-compare·05-detail 14개 중 **11개 통과**, 3개는 `compare-tab-picker-body is visible` 에서 실패했다
+  (`city-pair`·`city-pair-seoul-normalize`·`city-pair-tuition` — 비교 탭 선택 화면의 도시 목록 시트.
+  이 phase 의 diff 에 없는 **기존 결함**이고 셋 다 전부터 인벤토리에 `[ ]` 였다. 목록은 `.maestro/PLAN.md §1-A`).
+  `07-visual-a11y/screenshots` 도 11컷 전부 통과. 배치 중 `category-food`(앱 크래시)·`tax-nodata` 가 한 번
+  떨어졌으나 둘만 다시 돌리니 통과 — 런타임 flake 다.
 
 **알려진 한계:**
 

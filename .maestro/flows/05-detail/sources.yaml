@@ -1,5 +1,5 @@
 # UC-6(부분): 상세 하단 출처 띠 (식비 — ADR-102: 출처 이름 + 'M월 D일 갱신'). 출처 항목 노출 확인.
-# (Compare 의 '출처 보기 →' 는 v1.0 비활성 — 별도 검증 없음.)
+# (Compare 의 비활성 '출처 보기 →' 줄은 ADR-103 step 4 로 없어졌다 — 비교 화면도 출처 띠다.)
 appId: com.laegel.overseascostapp
 tags:
   - detail

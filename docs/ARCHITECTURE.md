@@ -29,16 +29,19 @@ overseas-cost-app/
 │   │   ├── Screen.tsx            # SafeArea + 배경
 │   │   ├── TopBar.tsx            # back/title/right action
 │   │   ├── BottomTabBar.tsx
-│   │   ├── cards/HeroCard.tsx    # variant: orange | navy
-│   │   ├── cards/DiffSummaryCard.tsx # 식비 상세 요약 카드 (ADR-102)
+│   │   ├── cards/DiffSummaryCard.tsx # 상세·비교 차이 요약 카드 (ADR-102 → ADR-103)
+│   │   ├── cards/AmountSummaryCard.tsx # 금액만 말하는 요약 카드 — 서울 0원 화면 (ADR-103)
 │   │   ├── MenuRow.tsx           # 설정 메뉴 행
 │   │   ├── RegionPill.tsx        # 권역 필터 칩
-│   │   ├── ComparePair.tsx       # Compare 화면 듀얼 바 카드
-│   │   ├── FavCard.tsx           # 홈 즐겨찾기 가로 카드
-│   │   ├── RecentRow.tsx         # 홈 최근 본 도시 행
-│   │   ├── GroceryRow.tsx        # Detail 항목 행 (식비 제외)
-│   │   ├── DiffRow.tsx           # 식비 상세 항목 행 — 기준선 막대 (ADR-102)
-│   │   ├── InfoBand.tsx          # 식비 상세 환율·출처 띠 (ADR-102)
+│   │   ├── ComparePair.tsx       # Compare 화면 항목 카드 — 기준선 막대 (ADR-103)
+│   │   ├── FavCard.tsx           # 홈 즐겨찾기 가로 카드 (만원·배수 표기 — ADR-103 범위 밖)
+│   │   ├── RecentRow.tsx         # 홈 최근 본 도시 행 (만원·배수 표기 — ADR-103 범위 밖)
+│   │   ├── DiffRow.tsx           # 상세 차이 목록 행 — 기준선 막대 (ADR-102 → ADR-103)
+│   │   ├── AmountRow.tsx         # 상세 금액 크기 목록 행 — 남색 막대 (ADR-103)
+│   │   ├── DiffBar.tsx           # 기준선 막대 공용 조각 — DiffRow·ComparePair (ADR-103)
+│   │   ├── InfoBand.tsx          # bg-light 정보 띠 (ADR-102)
+│   │   ├── RateBand.tsx          # 환율 띠 — 상세·비교 공통 (ADR-103)
+│   │   ├── SourceBand.tsx        # 출처 띠 — 상세·비교 공통 (ADR-103)
 │   │   ├── Empty.tsx / ErrorView.tsx / Skeleton.tsx
 │   │   ├── AdBanner.native.tsx   # 하단 anchored adaptive 배너 — SDK import 허용 파일 (ADR-077)
 │   │   ├── AdBanner.web.tsx      # 웹: 항상 null
@@ -215,7 +218,8 @@ export async function refreshCache(): Promise<{ ok: boolean; lastSync: string }>
    Screen  +  TopBar  +  BottomTabBar
         ↓
 [Domain]
-   HeroCard / MenuRow / RegionPill / ComparePair / FavCard / RecentRow / GroceryRow / details/*
+   DiffSummaryCard / AmountSummaryCard / MenuRow / RegionPill / ComparePair / FavCard / RecentRow
+   DiffRow / AmountRow / DiffBar / RateBand / SourceBand / InfoBand
         ↓
 [Screens]
    app/onboarding | app/(tabs)/index | app/(tabs)/settings | app/compare/[cityId] | app/detail/[cityId]/[category]

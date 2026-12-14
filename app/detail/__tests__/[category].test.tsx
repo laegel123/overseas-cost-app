@@ -1241,7 +1241,7 @@ describe('DetailScreen', () => {
   });
 
   describe('Hero / 출처', () => {
-    it('navy HeroCard mount', async () => {
+    it('요약 카드 mount', async () => {
       setupMocks({ category: 'food' });
       render(<DetailScreen />);
       await flush();
