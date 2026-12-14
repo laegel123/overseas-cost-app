@@ -71,6 +71,7 @@ describe('VISA_REGISTRY', () => {
       fs.readFileSync(path.resolve(__dirname, '../../../data/static/fx_fallback.json'), 'utf-8'),
     ) as { rates: Record<string, number> };
     const MIN_KRW = 10000;
+    const violations: string[] = [];
 
     for (const [cityId, countryCode] of Object.entries(CITY_TO_COUNTRY) as [string, string][]) {
       const currency = (CITY_CONFIGS as Record<string, { currency: string }>)[cityId]?.currency;
@@ -82,10 +83,11 @@ describe('VISA_REGISTRY', () => {
       for (const field of ['studentApplicationFee', 'workApplicationFee', 'settlementApprox'] as const) {
         const krw = registry[field] * rate;
         if (krw < MIN_KRW) {
-          throw new Error(`${cityId} visa.${field} = ${registry[field]} ${currency} ≈ ${Math.round(krw)}원 (< ${MIN_KRW}원)`);
+          violations.push(`${cityId} visa.${field} = ${registry[field]} ${currency} ≈ ${Math.round(krw)}원`);
         }
       }
     }
+    expect(violations).toEqual([]);
   });
 
   it('베트남: 달러로 고시된 수수료(25·50 USD)를 동으로 환산해 저장 (ADR-105)', () => {
