@@ -109,10 +109,6 @@ describe('summarizePriceDiffs', () => {
     expect(average?.pct).toBeCloseTo(24.0, 0);
   });
 
-  it('비쌈·비슷·쌈 개수', () => {
-    expect(summarizePriceDiffs(rows).counts).toEqual({ up: 6, same: 3, down: 1 });
-  });
-
   it('가장 비싼 항목 · 가장 싼 항목', () => {
     const s = summarizePriceDiffs(rows);
     expect(s.mostExpensive).toMatchObject({ key: 'restaurantMeal', diff: { label: '2.1배' } });
@@ -181,7 +177,6 @@ describe('summarizePriceDiffs', () => {
     ]);
     expect(s.items.map((i) => i.key)).toEqual(['a', 'missing']);
     expect(s.items[1]?.diff).toBeNull();
-    expect(s.counts).toEqual({ up: 1, same: 0, down: 0 });
     expect(s.average?.label).toBe('+50%');
     expect(s.maxAbsPct).toBeCloseTo(50, 5);
   });

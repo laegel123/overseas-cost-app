@@ -172,7 +172,7 @@ describe('DetailScreen', () => {
       expect(screen.queryByTestId('detail-section-식재료')).toBeNull();
       const list = screen.getByTestId('detail-food-list');
       expect(within(list).getAllByTestId(/^detail-row-[A-Za-z0-9]+$/)).toHaveLength(10);
-      expect(within(list).getByText('차이가 큰 순서'.toUpperCase())).toBeTruthy();
+      expect(within(list).queryByText('차이가 큰 순서')).toBeNull();
       expect(within(list).getByText('10 항목')).toBeTruthy();
     });
 
@@ -224,13 +224,13 @@ describe('DetailScreen', () => {
       expect(screen.getByTestId('detail-row-cafe-bar').props.className).toContain('bg-gray-2');
     });
 
-    it('축 안내 — "쌈" / "비쌈" (기준 도시는 화면 읽기용 라벨에만)', async () => {
+    it('축 안내 — "← 쌈" / "비쌈 →" (기준 도시는 화면 읽기용 라벨에만)', async () => {
       await renderFood();
       const axis = screen.getByTestId('detail-food-axis');
-      expect(within(axis).getByText('쌈')).toBeTruthy();
-      expect(within(axis).getByText('비쌈')).toBeTruthy();
-      // 기준 도시·화살표는 화면에 없고 화면 읽기용 라벨에만 남는다
-      expect(within(axis).queryByText(/서울|←|→/)).toBeNull();
+      expect(within(axis).getByText('← 쌈')).toBeTruthy();
+      expect(within(axis).getByText('비쌈 →')).toBeTruthy();
+      // 기준 도시는 화면에 없고 화면 읽기용 라벨에만 남는다
+      expect(within(axis).queryByText(/서울/)).toBeNull();
       expect(axis.props.accessibilityLabel).toBe(
         '막대가 왼쪽이면 서울보다 쌈, 오른쪽이면 비쌈',
       );
@@ -244,15 +244,15 @@ describe('DetailScreen', () => {
       ).toBeUndefined();
     });
 
-    it('요약 카드 — 문구 · 평균 · 개수 칩 · 가장 비싼/싼 항목, 단가 합계 없음', async () => {
+    it('요약 카드 — 문구 · 평균 · 가장 비싼/싼 항목, 개수 칩·단가 합계 없음', async () => {
       await renderFood();
       const hero = screen.getByTestId('detail-hero');
       expect(within(hero).getByText('밴쿠버 식비는 서울보다')).toBeTruthy();
       // 평균 = (107.3 + 182.7 + 161.3 + 49.7 + 42.9 + 26 + 17.6 + 4.1 − 0.3 − 26.5) ÷ 10
       expect(within(screen.getByTestId('detail-hero-average')).getByText('+56%')).toBeTruthy();
-      expect(within(hero).getByText('비쌈 7')).toBeTruthy();
-      expect(within(hero).getByText('비슷 2')).toBeTruthy();
-      expect(within(hero).getByText('쌈 1')).toBeTruthy();
+      // 개수 칩은 없앴다 (주인 결정 2026-12-14)
+      expect(screen.queryByTestId('detail-hero-chip-up')).toBeNull();
+      expect(within(hero).queryByText(/^(비쌈|비슷|쌈) \d+$/)).toBeNull();
       expect(within(hero).getByText('계란 12개 2.8배')).toBeTruthy();
       expect(within(hero).getByText('사과 1kg −27%')).toBeTruthy();
       expect(within(hero).queryByText('항목 단가 합')).toBeNull();
@@ -376,13 +376,13 @@ describe('DetailScreen', () => {
       ).toBeCloseTo(87.84, 1);
     });
 
-    it('축 안내 — "쌈" / "비쌈" (기준 도시는 화면 읽기용 라벨에만)', async () => {
+    it('축 안내 — "← 쌈" / "비쌈 →" (기준 도시는 화면 읽기용 라벨에만)', async () => {
       await renderRent();
       const axis = screen.getByTestId('detail-rent-axis');
-      expect(within(axis).getByText('쌈')).toBeTruthy();
-      expect(within(axis).getByText('비쌈')).toBeTruthy();
-      // 기준 도시·화살표는 화면에 없고 화면 읽기용 라벨에만 남는다
-      expect(within(axis).queryByText(/서울|←|→/)).toBeNull();
+      expect(within(axis).getByText('← 쌈')).toBeTruthy();
+      expect(within(axis).getByText('비쌈 →')).toBeTruthy();
+      // 기준 도시는 화면에 없고 화면 읽기용 라벨에만 남는다
+      expect(within(axis).queryByText(/서울/)).toBeNull();
       expect(axis.props.accessibilityLabel).toBe(
         '막대가 왼쪽이면 서울보다 쌈, 오른쪽이면 비쌈',
       );
@@ -577,7 +577,7 @@ describe('DetailScreen', () => {
 
       const list = screen.getByTestId('detail-transport-list');
       expect(within(list).getAllByTestId(/^detail-row-[A-Za-z0-9]+$/)).toHaveLength(3);
-      expect(within(list).getByText('차이가 큰 순서'.toUpperCase())).toBeTruthy();
+      expect(within(list).queryByText('차이가 큰 순서')).toBeNull();
       expect(within(list).getByText('3 항목')).toBeTruthy();
       // 교통 화면에 만원 표기가 남지 않는다 (ADR-103 결정 2).
       expect(within(screen.getByTestId('detail-screen')).queryByText(/만원/)).toBeNull();
@@ -624,27 +624,27 @@ describe('DetailScreen', () => {
       expect(parseFloat(taxiBar.props.style.width)).toBeCloseTo(28.5, 1);
     });
 
-    it('축 안내 — "쌈" / "비쌈" (기준 도시는 화면 읽기용 라벨에만)', async () => {
+    it('축 안내 — "← 쌈" / "비쌈 →" (기준 도시는 화면 읽기용 라벨에만)', async () => {
       await renderTransport();
       const axis = screen.getByTestId('detail-transport-axis');
-      expect(within(axis).getByText('쌈')).toBeTruthy();
-      expect(within(axis).getByText('비쌈')).toBeTruthy();
-      // 기준 도시·화살표는 화면에 없고 화면 읽기용 라벨에만 남는다
-      expect(within(axis).queryByText(/서울|←|→/)).toBeNull();
+      expect(within(axis).getByText('← 쌈')).toBeTruthy();
+      expect(within(axis).getByText('비쌈 →')).toBeTruthy();
+      // 기준 도시는 화면에 없고 화면 읽기용 라벨에만 남는다
+      expect(within(axis).queryByText(/서울/)).toBeNull();
       expect(axis.props.accessibilityLabel).toBe(
         '막대가 왼쪽이면 서울보다 쌈, 오른쪽이면 비쌈',
       );
     });
 
-    it('요약 카드 — "밴쿠버 교통은 서울보다" (조사 `은`) · 평균 · 개수 칩 · 가장 비싼/싼 항목', async () => {
+    it('요약 카드 — "밴쿠버 교통은 서울보다" (조사 `은`) · 평균 · 가장 비싼/싼 항목, 개수 칩 없음', async () => {
       await renderTransport();
       const hero = screen.getByTestId('detail-hero');
       expect(within(hero).getByText('밴쿠버 교통은 서울보다')).toBeTruthy();
       // 평균 = (120.5 + 58.31 − 28.54) ÷ 3 = 50.09
       expect(within(screen.getByTestId('detail-hero-average')).getByText('+50%')).toBeTruthy();
-      expect(within(hero).getByText('비쌈 2')).toBeTruthy();
-      expect(within(hero).getByText('비슷 0')).toBeTruthy();
-      expect(within(hero).getByText('쌈 1')).toBeTruthy();
+      // 개수 칩은 없앴다 (주인 결정 2026-12-14)
+      expect(screen.queryByTestId('detail-hero-chip-up')).toBeNull();
+      expect(within(hero).queryByText(/^(비쌈|비슷|쌈) \d+$/)).toBeNull();
       expect(within(hero).getByText('1회권 2.2배')).toBeTruthy();
       expect(within(hero).getByText('택시 기본요금 −29%')).toBeTruthy();
     });
@@ -1619,7 +1619,7 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
       expect(within(screen.getByTestId('detail-screen')).queryByText(/서울/)).toBeNull();
     });
 
-    it('food (ADR-102) — 한쪽만 결측인 행은 `—` + 차이·막대 없음 + 맨 뒤 + 평균·개수 제외', async () => {
+    it('food (ADR-102) — 한쪽만 결측인 행은 `—` + 차이·막대 없음 + 맨 뒤 + 평균 제외', async () => {
       // 라면은 스키마상 선택 항목 — 도쿄에서만 빠진 조합.
       const { ramen: _ramen, ...tokyoGroceries } = tokyoValid.food.groceries;
       setupPairMocks({
@@ -1639,12 +1639,6 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
       expect(within(ramen).queryByText(/^0원$/)).toBeNull();
       expect(screen.queryByTestId('detail-row-ramen-diff')).toBeNull();
       expect(screen.queryByTestId('detail-row-ramen-bar')).toBeNull();
-
-      // 개수 칩 합 = 비교할 수 있는 9 항목
-      const counted = collectTexts(screen.toJSON())
-        .filter((text) => /^(비쌈|비슷|쌈) \d+$/.test(text))
-        .reduce((sum, text) => sum + Number(text.replace(/\D/g, '')), 0);
-      expect(counted).toBe(9);
     });
 
     it('rent 행 (ADR-103) — 밴쿠버 931,000원 → 도쿄 585,000원 (−37%), 고정 순서 4행', async () => {
@@ -1778,7 +1772,7 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
   describe('visa — 양쪽 모두 실제 값 (ADR-103 step 6 — 식비와 같은 차이 목록)', () => {
     // 밴쿠버(CAD 980) 147,000 / 1,470,000 vs 도쿄(JPY 9) 27,000 / 1,800,000
     // → 수수료 −82%, 정착 비용 +22%, 평균 −30%. 막대 끝 = 82%(최대 차이).
-    it('요약 카드 — "{도시} 비자/정착은 {기준}보다" + 평균 + 개수 칩, 극값 줄은 없다', async () => {
+    it('요약 카드 — "{도시} 비자/정착은 {기준}보다" + 평균, 개수 칩·극값 줄은 없다', async () => {
       setupPairMocks({ category: 'visa' });
       render(<DetailScreen />);
       await flush();
@@ -1788,12 +1782,9 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
       const average = screen.getByTestId('detail-hero-average');
       expect(within(average).getByText('평균')).toBeTruthy();
       expect(within(average).getByText('−30%')).toBeTruthy();
-      expect(
-        within(screen.getByTestId('detail-hero-chip-up')).getByText('비쌈 1'),
-      ).toBeTruthy();
-      expect(
-        within(screen.getByTestId('detail-hero-chip-down')).getByText('쌈 1'),
-      ).toBeTruthy();
+      // 개수 칩은 없앴다 (주인 결정 2026-12-14)
+      expect(screen.queryByTestId('detail-hero-chip-up')).toBeNull();
+      expect(within(hero).queryByText(/^(비쌈|비슷|쌈) \d+$/)).toBeNull();
       // 항목이 2개뿐이라 "가장 비싼/싼 항목" 줄은 바로 아래 목록과 같은 말이 된다
       // (ADR-103 결정 6).
       expect(screen.queryByTestId('detail-hero-most-expensive')).toBeNull();
@@ -1806,7 +1797,7 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
       await flush();
 
       const list = screen.getByTestId('detail-visa-list');
-      expect(within(list).getByText('차이가 큰 순서')).toBeTruthy();
+      expect(within(list).queryByText('차이가 큰 순서')).toBeNull();
       expect(within(list).getByText('2 항목')).toBeTruthy();
       expect(
         within(list)
@@ -1883,10 +1874,10 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
       expect(screen.queryByTestId('detail-hero-footer')).toBeNull();
 
       const axis = screen.getByTestId('detail-tuition-axis');
-      expect(within(axis).getByText('쌈')).toBeTruthy();
-      expect(within(axis).getByText('비쌈')).toBeTruthy();
-      // 기준 도시·화살표는 화면에 없고 화면 읽기용 라벨에만 남는다
-      expect(within(axis).queryByText(/밴쿠버|←|→/)).toBeNull();
+      expect(within(axis).getByText('← 쌈')).toBeTruthy();
+      expect(within(axis).getByText('비쌈 →')).toBeTruthy();
+      // 기준 도시는 화면에 없고 화면 읽기용 라벨에만 남는다
+      expect(within(axis).queryByText(/밴쿠버/)).toBeNull();
       expect(axis.props.accessibilityLabel).toBe(
         '막대가 왼쪽이면 밴쿠버보다 쌈, 오른쪽이면 비쌈',
       );

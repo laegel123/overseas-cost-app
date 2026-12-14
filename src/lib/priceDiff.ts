@@ -90,7 +90,6 @@ export type PriceDiffSummary<T> = {
   items: PriceDiffItem<T>[];
   /** 항목별 차이 퍼센트의 평균. 비교할 수 있는 항목이 없으면 `null`. */
   average: PriceDiff | null;
-  counts: Record<DiffKind, number>;
   /** 가장 비싼 항목 — `'up'` 인 항목이 하나도 없으면 `null`. */
   mostExpensive: (T & { diff: PriceDiff }) | null;
   /** 가장 싼 항목 — `'down'` 인 항목이 하나도 없으면 `null`. */
@@ -105,7 +104,7 @@ export type PriceDiffSummary<T> = {
 };
 
 /**
- * 항목 목록 → 정렬 + 요약. 한쪽이라도 `null` 인 항목은 평균·개수·최댓값에서 뺀다
+ * 항목 목록 → 정렬 + 요약. 한쪽이라도 `null` 인 항목은 평균·최댓값에서 뺀다
  * (결측을 0 으로 더하면 평균이 거짓이 된다 — ADR-089).
  */
 export function summarizePriceDiffs<
@@ -123,11 +122,9 @@ export function summarizePriceDiffs<
   // Array.prototype.sort 는 안정 정렬 — 차이가 같으면 입력 순서를 유지한다.
   compared.sort((a, b) => b.diff.pct - a.diff.pct);
 
-  const counts: Record<DiffKind, number> = { up: 0, same: 0, down: 0 };
   let sum = 0;
   let maxAbsPct = 0;
   for (const item of compared) {
-    counts[item.diff.kind] += 1;
     sum += item.diff.pct;
     maxAbsPct = Math.max(maxAbsPct, Math.abs(item.diff.pct));
   }
@@ -137,7 +134,6 @@ export function summarizePriceDiffs<
   return {
     items: [...compared, ...missing],
     average: compared.length === 0 ? null : diffFromPct(sum / compared.length),
-    counts,
     mostExpensive: first !== undefined && first.diff.kind === 'up' ? first : null,
     cheapest: last !== undefined && last.diff.kind === 'down' ? last : null,
     maxAbsPct,
