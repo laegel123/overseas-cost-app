@@ -1953,6 +1953,9 @@ RN Modal 기반 바텀시트 — top corners radius 22, white bg, navy text. 외
 - [x] visible=false → children 미렌더
 - [x] visible=true → title + children 렌더
 - [x] backdrop 탭 → onDismiss 호출 1회
+- [x] 시트 body 탭 → onDismiss 미호출
+- [x] body 는 backdrop 의 자손이 아니다 — backdrop(button)이 body 를 감싸면 iOS 접근성 트리에 시트 안 요소가 안 잡힌다 (2026-12-14)
+- [x] `accessibilityViewIsModal` 은 backdrop·body 공통 조상에 있다 — body 에 두면 backdrop('시트 닫기')이 트리에서 빠진다
 
 ### 9.20.5 `src/components/TuitionChoiceSheet.tsx` (ADR-061)
 
@@ -4662,16 +4665,16 @@ Maestro 로 자동화하지 않는다 (§18-A.1). dev build(테스트 광고 단
 
 - [x] `onboard.yaml` — clearState 런치 → 온보딩 → `PERSONA` env 선택 → 홈 (runFlow 전용)
 - [x] `open-vancouver-compare.yaml` — 홈 검색으로 밴쿠버 Compare 진입 (runFlow 전용)
-- [ ] `open-vancouver-toronto-compare.yaml` — 비교 탭 선택 화면에서 밴쿠버·토론토를 골라 **도시끼리** Compare 진입 (ADR-089, runFlow 전용 · 전제 = `compare-tab-screen`)
+- [x] `open-vancouver-toronto-compare.yaml` — 비교 탭 선택 화면에서 밴쿠버·토론토를 골라 **도시끼리** Compare 진입 (ADR-089, runFlow 전용 · 전제 = `compare-tab-screen`)
 
 ### 18-A.3 인벤토리 (배치별)
 
 각 flow 는 저작 완료(작성), 검증은 다른 세션에서 하나씩 수행 → 통과 시 `[x]`.
 
-> **2026-12-14 (ADR-103 step 7) 실기 일괄 실행** — 03-compare·05-detail 14개 중 11개 통과. 남은 `[ ]` 3개
-> (`city-pair`·`city-pair-seoul-normalize`·`city-pair-tuition`)는 모두 비교 탭 선택 화면의 도시 목록 시트
-> (`compare-tab-picker-body`)에서 막힌다 — 04 의 `tabs-compare-*` 와 같은 원인이고 이 phase 의 diff 밖이다.
-> 원인·후속은 `.maestro/PLAN.md §1-A`. `07-visual-a11y/screenshots` 도 11컷 전부 통과.
+> **2026-12-14 실기 일괄 실행** — 03-compare 6개·05-detail 8개 전부 통과, 04 의 `tabs-compare-*` 2개와
+> `07-visual-a11y/screenshots` 11컷도 통과. ADR-103 step 7 때 도시 목록 시트(`compare-tab-picker-body`)에서 막히던
+> `city-pair`·`city-pair-seoul-normalize`·`city-pair-tuition` 은 flow 가 아니라 `BottomSheet` 의 접근성 결함
+> (backdrop 이 본체를 자식으로 감쌈)이 원인이었고 같은 날 고쳤다 — `.maestro/PLAN.md §1-A`.
 
 **smoke** (`.maestro/smoke.yaml`)
 
@@ -4696,16 +4699,16 @@ Maestro 로 자동화하지 않는다 (§18-A.1). dev build(테스트 광고 단
 - [x] `unified-categories` — 통합 뷰 6 카테고리 모두 표시 (persona-removal step 8; 옛 persona-card-diff 대체)
 - [x] `multiplier-encoding` — 차이 표기 3중 인코딩(접근성). ADR-103 step 4 로 단정 대상이 hero 의 `↑\d.*×` 에서 **월세 카드의 차이 표기**(`compare-pair-rent-diff` = `[+−]\d+%|\d\.\d배|비슷`)로 바뀌었다 — 파일 이름은 유지. 카드 Pressable 의 `accessibilityLabel` 이 자식 텍스트를 가릴까 염려했으나 실기에서 `-diff` 는 트리에 노출된다(GOTCHAS §5 와 다른 사례)
 - [x] `back-nav` — 상단바 뒤로가기 → 홈
-- [ ] `city-pair` — 비교 탭에서 두 도시 선택 → `/compare/toronto?base=vancouver` (제목 `밴쿠버 vs 토론토`, 별 없음, tax 카드 숨김, 뒤로 가면 두 칸 유지) — ADR-089
-- [ ] `city-pair-seoul-normalize` — 서울을 **오른쪽** 칸에 넣어도 서울 모드(`/compare/tokyo`)로 열림(`서울 vs 도쿄` + 별 복귀), 칸의 좌우 순서는 고른 그대로 — ADR-089
+- [x] `city-pair` — 비교 탭에서 두 도시 선택 → `/compare/toronto?base=vancouver` (제목 `밴쿠버 vs 토론토`, 별 없음, tax 카드 숨김, 뒤로 가면 두 칸 유지) — ADR-089
+- [x] `city-pair-seoul-normalize` — 서울을 **오른쪽** 칸에 넣어도 서울 모드(`/compare/tokyo`)로 열림(`서울 vs 도쿄` + 별 복귀), 칸의 좌우 순서는 고른 그대로 — ADR-089
 
 **04-favorites-recent**
 
 - [x] `favorite-toggle` — ⭐ 추가/제거 → 홈 즐겨찾기 카드 반영 (복귀 후 검색어 clear 필요)
 - [x] `recent-tracking` — Compare 진입 → 최근 본 목록 + 설정 통계 (복귀 후 검색어 clear 필요)
-- [ ] `tabs-compare-empty` — 비교 탭 선택 화면의 빈 상태: 두 칸 빈 칸 + `비교하기` 비활성(탭해도 전환 없음) + 옛 Alert 미표시 (ADR-089 로 `tabs-empty-alert` 대체 · 탭 라벨은 `'비교'`)
+- [x] `tabs-compare-empty` — 비교 탭 선택 화면의 빈 상태: 두 칸 빈 칸 + `비교하기` 비활성(탭해도 전환 없음) + 옛 Alert 미표시 (ADR-089 로 `tabs-empty-alert` 대체 · 탭 라벨은 `'비교'`)
 - [x] `favorites-tab-list` — 즐겨찾기 탭 → 목록 → 행 탭 → Compare (ADR-084)
-- [ ] `tabs-compare-select` — 최근 본 도시가 있어도 비교 탭은 redirect 하지 않고 선택 화면 (ADR-089 로 `tabs-populated-redirect` 대체 · redirect 부활 회귀 가드)
+- [x] `tabs-compare-select` — 최근 본 도시가 있어도 비교 탭은 redirect 하지 않고 선택 화면 (ADR-089 로 `tabs-populated-redirect` 대체 · redirect 부활 회귀 가드)
 
 **05-detail**
 
@@ -4716,7 +4719,7 @@ Maestro 로 자동화하지 않는다 (§18-A.1). dev build(테스트 광고 단
 - [x] `tax-nodata` — deep link 진입 → 세금 데이터 없음 안내 문구 + **`직접 입력` 버튼(`detail-picker-empty-tax`)·글자 부재** 검증 (딥링크 의존). 2026-12-14 에 버튼을 없애면서 시트 오픈 단정을 부재 단정으로 바꿨다 (ADR-103)
 - [x] `category-visa` — 비자/정착 상세 (ADR-103 결정 7 (가), step 6): Compare 비자 카드(6번째라 scrollUntilVisible) → `detail-hero` + `.*서울 기준은 0원으로 봅니다.*` + `detail-rate` + `detail-visa-list` + `detail-row-visa-fee` + `detail-sources` → 뒤로 Compare 복귀 (step 6 에서 실기 통과)
 - [x] `sources` — 상세 하단 출처 띠 (`detail-source-0` + `M월 D일 갱신`). ADR-102 로 '출처 N개' 헤더가 없어졌고 step 6 으로 그 표기를 쓰는 카테고리가 하나도 남지 않았다
-- [ ] `city-pair-tuition` — 도시끼리 학비 상세: 요약 카드 `.*학비는 밴쿠버보다.*` + `detail-tuition-list`, 도시별 선택 줄 2개, 밴쿠버만 SFU 로 변경 → 차이 `+33%`→`+88%` (`detail-row-tuition-pair-diff`, ADR-103 step 5 로 `-mult` 배수 `↑1.3×`/`↑1.9×` 에서 바뀌었다), 토론토 시트엔 토론토 학교만 (ADR-089 · 두 도시 모두 CAD 라 차이가 환율 무관)
+- [x] `city-pair-tuition` — 도시끼리 학비 상세: 요약 카드 `.*학비는 밴쿠버보다.*` + `detail-tuition-list`, 도시별 선택 줄 2개, 밴쿠버만 SFU 로 변경 → 차이 `+33%`→`+88%` (`detail-row-tuition-pair-diff`, ADR-103 step 5 로 `-mult` 배수 `↑1.3×`/`↑1.9×` 에서 바뀌었다), 토론토 시트엔 토론토 학교만 (ADR-089 · 두 도시 모두 CAD 라 차이가 환율 무관)
 
 **06-settings**
 

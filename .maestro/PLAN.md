@@ -102,27 +102,32 @@ npm run e2e                               # 전체 (smoke + flows/**)
 
 ---
 
-## 1-A. 실기 미검증 flow (2026-12-14, ADR-103 step 7 기준)
+## 1-A. 도시 목록 시트에서 막히던 flow — 해결 (2026-12-14)
 
-아래 flow 는 **저작·`check-syntax` 는 끝났지만 시뮬레이터 실기 통과 기록이 없다** (`docs/TESTING.md §18-A.3`
-에서 `[ ]`). 전부 **한 가지 원인**으로 묶인다 — 비교 탭 선택 화면의 도시 목록 시트다.
+아래 6개(서브플로우 1 + flow 5)는 ADR-089 때부터 실기 통과 기록이 없었고 전부 비교 탭 선택 화면의 도시 목록
+시트에서 `compare-tab-picker-body is visible` 단정으로 떨어졌다 (main 에서도 실패).
 
-| flow | 막히는 지점 | 비고 |
-| --- | --- | --- |
-| `common/open-vancouver-toronto-compare.yaml` | `compare-tab-picker-body is visible` 단정 실패 (시트는 스크린샷상 열려 있다) | 아래 두 flow 가 이 서브플로우를 `runFlow` 한다 |
-| `03-compare/city-pair.yaml` | 위 서브플로우 | ADR-089 |
-| `05-detail/city-pair-tuition.yaml` | 위 서브플로우 | ADR-089 + ADR-103 step 5 (차이 `+33%`→`+88%`) |
-| `03-compare/city-pair-seoul-normalize.yaml` | 같은 선택 화면·같은 시트(`compare-tab-picker-body`)를 직접 단정 | ADR-089 |
-| `04-favorites-recent/tabs-compare-empty.yaml` | 비교 탭 선택 화면 | ADR-089 |
-| `04-favorites-recent/tabs-compare-select.yaml` | 비교 탭 선택 화면 | ADR-089 |
+| flow | 비고 |
+| --- | --- |
+| `common/open-vancouver-toronto-compare.yaml` | 아래 두 flow 가 `runFlow` 한다 |
+| `03-compare/city-pair.yaml` | ADR-089 |
+| `05-detail/city-pair-tuition.yaml` | ADR-089 + ADR-103 step 5 |
+| `03-compare/city-pair-seoul-normalize.yaml` | ADR-089 |
+| `04-favorites-recent/tabs-compare-empty.yaml` | ADR-089 (시트를 열지 않는 flow — 실기 기록만 없었다) |
+| `04-favorites-recent/tabs-compare-select.yaml` | ADR-089 (위와 같다) |
 
-- **ADR-103(상세·비교 재구성) 과 무관한 기존 결함이다.** 비교 탭 화면(`app/(tabs)/compare.tsx`)·`BottomSheet` 는
-  이 phase 의 diff 에 없고, 같은 지점에서 막히는 `city-pair.yaml` 은 ADR-089 때부터 `[ ]` 였다 (2026-11-27
-  city-pair-compare step 4 는 Release 빌드라 실기 검증 자체를 못 했다 — §0 의 ⚠).
-- 접근성 트리에서 `compare-tab-picker-body` 가 어떻게 잡히는지부터 확인해야 한다(`maestro hierarchy`).
-  시트 자식이 접근성에 안 잡히는 GOTCHAS §3·§5 와 같은 계열일 가능성이 높다 — 그렇다면 앵커를
-  `…-backdrop` 이나 도시 행 testID 로 바꾸는 것이 해법이다. **별도 작업**(이 phase 범위 밖).
-- 나머지 03·05 flow 11개(`back-nav`·`multiplier-encoding`·`open-and-hero`·`unified-categories` + `category-food`·
+- **원인은 flow 가 아니라 앱의 접근성 결함이었다.** `BottomSheet` 의 backdrop `Pressable`(`accessibilityRole="button"`)
+  이 시트 본체를 **자식으로 감싸고** 있었고, iOS 는 접근성 요소의 자손을 접근성 트리에 내지 않는다 — 시트가 다
+  올라온 뒤에는 트리에 `…-backdrop` 하나만 남아 `…-body` 와 줄이 Maestro 에도 VoiceOver 에도 잡히지 않았다
+  (`maestro hierarchy` 로 실기 확인). `tuition-sheet` 가 그동안 통과한 것은 단정이 시트가 올라오는 도중에 걸렸기 때문이다.
+- **고친 것** (`src/components/BottomSheet.tsx`): backdrop 을 본체의 **형제**로 뺐다(화면 전체 `absoluteFill`, 그 위에
+  본체). `accessibilityViewIsModal` 은 본체가 아니라 둘을 함께 감싸는 래퍼에 둔다 — 본체에 두면 iOS 가 backdrop
+  ('시트 닫기')까지 트리에서 뺀다(이것도 실기에서 확인). flow 의 단정은 하나도 바꾸지 않았다.
+- **실기 결과 (2026-12-14, iPhone 17 Pro · iOS 26.5 · Debug 빌드):** 위 6개 포함 03-compare 6개·05-detail 8개 전부
+  통과, `04` 의 `tabs-compare-*` 2개와 `07-visual-a11y/screenshots`(backdrop 을 id 로 탭해 닫는다)도 통과.
+  창 안(제목)을 눌러도 닫히지 않고 배경을 누르면 닫히는 것, 직접 입력 창이 키보드 위로 올라오는 것도 확인했다.
+  세금 선택 창은 실데이터가 없어(21개 도시 전부) 실기에서 열 수 없다 — 같은 `BottomSheet` 라 단위 테스트로만 덮는다.
+- (기록) 03·05 flow 11개(`back-nav`·`multiplier-encoding`·`open-and-hero`·`unified-categories` + `category-food`·
   `category-transport`·`category-visa`·`rent-inline-cycle`·`sources`·`tax-nodata`·`tuition-sheet`)는 2026-12-14
   step 7 에서 실기 재통과했다. `07-visual-a11y/screenshots` 도 11컷 전부 통과.
 - **한 배치를 길게 돌리면 앱이 한 번씩 죽는다.** 2026-12-14 배치 실행에서 `category-food` 가
