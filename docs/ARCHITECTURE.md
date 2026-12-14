@@ -37,7 +37,7 @@ overseas-cost-app/
 │   │   ├── FavCard.tsx           # 홈 즐겨찾기 가로 카드 (만원·배수 표기 — ADR-103 범위 밖)
 │   │   ├── RecentRow.tsx         # 홈 최근 본 도시 행 (만원·배수 표기 — ADR-103 범위 밖)
 │   │   ├── DiffRow.tsx           # 상세 차이 목록 행 — 기준선 막대 (ADR-102 → ADR-103)
-│   │   ├── AmountRow.tsx         # 상세 금액 크기 목록 행 — 남색 막대 (ADR-103)
+│   │   ├── AmountRow.tsx         # 상세 금액 크기 목록 행 — 살구색 막대 (ADR-103·106)
 │   │   ├── DiffBar.tsx           # 기준선 막대 공용 조각 — DiffRow·ComparePair (ADR-103)
 │   │   ├── InfoBand.tsx          # bg-light 정보 띠 (ADR-102)
 │   │   ├── RateBand.tsx          # 환율 띠 — 상세·비교 공통 (ADR-103)

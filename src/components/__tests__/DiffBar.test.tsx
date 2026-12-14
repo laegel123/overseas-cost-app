@@ -31,10 +31,10 @@ describe('DiffBar', () => {
       expect(barColumn()?.props.className).toContain('items-start');
     });
 
-    it('쌈 → 기준선 왼쪽 칸에 청록 막대', () => {
+    it('쌈 → 기준선 왼쪽 칸에 파랑 막대', () => {
       renderBar({ kind: 'down' });
       const bar = screen.getByTestId('bar');
-      expect(bar.props.className).toContain('bg-teal');
+      expect(bar.props.className).toContain('bg-blue');
       expect(barColumn()?.props.className).toContain('items-end');
     });
 
@@ -72,7 +72,7 @@ describe('DiffBar', () => {
     expect(screen.queryByTestId('bar')).toBeNull();
   });
 
-  it('차이 글자색은 막대 색과 짝 — up 주황 / same 회색 / down 청록', () => {
-    expect(DIFF_TEXT_COLOR).toEqual({ up: 'orange', same: 'gray-2', down: 'teal' });
+  it('차이 글자색은 막대 색과 짝 — up 주황 / same 회색 / down 파랑', () => {
+    expect(DIFF_TEXT_COLOR).toEqual({ up: 'orange', same: 'gray-2', down: 'blue' });
   });
 });

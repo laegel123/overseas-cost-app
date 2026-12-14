@@ -1346,7 +1346,7 @@ export default function DetailScreen(): React.ReactElement {
               >
                 <View className="w-[98px]" />
                 <View className="flex-1 flex-row items-center justify-between">
-                  <Tiny color="teal" className="font-manrope-bold">
+                  <Tiny color="blue" className="font-manrope-bold">
                     ← 쌈
                   </Tiny>
                   <Tiny color="orange" className="font-manrope-bold">

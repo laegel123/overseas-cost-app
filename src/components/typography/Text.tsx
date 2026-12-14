@@ -24,8 +24,8 @@ export type TextColor =
   | 'gray-2'
   | 'white'
   | 'orange'
-  | 'teal'
-  | 'teal-light';
+  | 'orange-deep'
+  | 'blue';
 
 export type TextProps = {
   children: React.ReactNode;
@@ -69,8 +69,8 @@ const COLOR_CLASS: Record<TextColor, string> = {
   'gray-2': 'text-gray-2',
   white: 'text-white',
   orange: 'text-orange',
-  teal: 'text-teal',
-  'teal-light': 'text-teal-light',
+  'orange-deep': 'text-orange-deep',
+  blue: 'text-blue',
 };
 
 const VARIANT_CONFIG: Record<Variant, VariantConfig> = {

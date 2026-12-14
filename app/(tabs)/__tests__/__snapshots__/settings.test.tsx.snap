@@ -2,7 +2,7 @@
 
 exports[`SettingsScreen 스냅샷 data-refresh-card — 회귀 감지 1`] = `
 <View
-  className="bg-navy rounded-hero-lg p-hero-pad mb-4"
+  className="bg-orange-soft rounded-hero-lg p-hero-pad mb-4"
   testID="data-refresh-card"
 >
   <View
@@ -73,7 +73,7 @@ exports[`SettingsScreen 스냅샷 data-refresh-card — 회귀 감지 1`] = `
     >
       <Text
         accessibilityRole="header"
-        className="font-manrope-bold text-h3 text-white"
+        className="font-manrope-bold text-h3 text-navy"
         lineBreakStrategyIOS="hangul-word"
         testID="data-refresh-title"
       >
@@ -81,7 +81,7 @@ exports[`SettingsScreen 스냅샷 data-refresh-card — 회귀 감지 1`] = `
       </Text>
       <Text
         accessibilityRole="text"
-        className="font-mulish text-tiny text-white opacity-70"
+        className="font-mulish text-tiny text-navy opacity-70"
         lineBreakStrategyIOS="hangul-word"
         testID="data-refresh-last-sync"
       >
@@ -109,7 +109,7 @@ exports[`SettingsScreen 스냅샷 data-refresh-card — 회귀 감지 1`] = `
         }
       }
       accessible={true}
-      className="px-3 py-1.5 rounded-btn bg-white/10 border border-white/20"
+      className="px-3 py-1.5 rounded-btn bg-white/60 border border-navy/15"
       collapsable={false}
       focusable={true}
       onBlur={[Function]}
@@ -125,7 +125,7 @@ exports[`SettingsScreen 스냅샷 data-refresh-card — 회귀 감지 1`] = `
     >
       <Text
         accessibilityRole="text"
-        className="font-mulish text-tiny text-white"
+        className="font-mulish text-tiny text-navy"
         lineBreakStrategyIOS="hangul-word"
       >
         새로고침

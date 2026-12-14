@@ -67,13 +67,13 @@
 
 ```
 --orange:        #FC6011   /* primary CTA, hot threshold */
---orange-soft:   #FFE9DC   /* hot icon container bg */
+--orange-deep:   #BF3F0A   /* 살구(orange-soft) 바탕 위 '비쌈' 글자·별 (ADR-106, 대비 4.56:1) */
+--orange-soft:   #FFE9DC   /* hot icon container bg, 강조 카드 바탕 (ADR-106) */
 --orange-tint:   #FFF4ED   /* primary persona card bg */
+--apricot:       #F5A97A   /* 금액 크기 막대 (ADR-106) */
 --yellow:        #FFC107   /* favorite star fill (ADR-083) */
---teal:          #0B7566   /* 기준 도시보다 쌈 — 글자·막대 (ADR-102) */
---teal-light:    #3CC4AE   /* 같은 뜻, navy 카드 위 전용 (ADR-102) */
---navy:          #11263C   /* primary text, hero card */
---navy-2:        #1d3a55   /* gradient end (settings persona card) */
+--blue:          #1B63D8   /* 기준 도시보다 쌈 — 글자·막대 (ADR-102, 색은 ADR-106 — 청록에서 파랑으로) */
+--navy:          #11263C   /* primary text (바탕으로 쓰지 않는다 — ADR-106) */
 --gray:          #52616B   /* secondary text */
 --gray-2:        #8A98A0   /* tertiary text, captions, inactive icons */
 --light:         #F0F5F9   /* light surface (search bar, icon container) */
@@ -91,6 +91,7 @@
 | 보조 텍스트            | gray   |
 | 캡션·비활성            | gray-2 |
 | 카드 표면              | white  |
+| 강조 카드 표면 (ADR-106) | orange-soft (글자 navy, 비쌈 orange-deep, 쌈 blue) |
 | 입력·검색 표면         | light  |
 | 분리선·외곽선          | line   |
 
@@ -103,8 +104,9 @@
 --shadow-deep:        0 20px 50px rgba(17,38,60,0.10)
 --shadow-orange-cta:  0 6px 16px  rgba(252,96,17,0.25)
 --shadow-orange-hero: 0 12px 32px rgba(252,96,17,0.25)
---shadow-navy-card:   0 12px 32px rgba(17,38,60,0.18)
 ```
+
+살구 요약 카드는 `--shadow-card` 를 쓴다 (`--shadow-navy-card` 는 ADR-106 으로 삭제).
 
 RN 에서는 `Platform.select` 로 iOS shadow / Android elevation 모두 처리하되 토큰 값은 동일.
 
@@ -147,7 +149,7 @@ border-radius
 ### Hero card (삭제됨 — ADR-103, detail-compare-redesign step 7)
 
 오렌지(Compare) / 네이비(Detail) 두 variant 의 hero 카드. 듀얼 막대 + 가운데 배수 + footer 구성이었다.
-비교 화면 합계 카드가 남색 `DiffSummaryCard`(step 4) 로, 마지막 호출처였던 비자 상세가
+비교 화면 합계 카드가 `DiffSummaryCard`(step 4) 로, 마지막 호출처였던 비자 상세가
 `AmountSummaryCard`(step 6) 로 옮겨가 호출처가 0 이 되어 `src/components/cards/HeroCard.tsx` 와
 전용 토큰(`HERO_SEOUL_BAR_OPACITY`·`HERO_FOOTER_OPACITY`)을 지웠다.
 지금 사양은 §상세·비교 공통 구성 의 §비교 화면 · §요약 카드 다.
@@ -165,7 +167,7 @@ border-radius
 
 - 카드 padding 12, radius 16, white bg, 1px line border.
 - **머리 줄**: 좌측 32×32 아이콘 박스(hot 시 `#FFE9DC` + orange icon, 정상은 `#F0F5F9` + navy icon) + 라벨 14 Manrope 700 + "제외됨" 배지. 배수 텍스트는 없다 — 차이는 몸통 오른쪽으로 갔다.
-- **몸통**: 왼쪽 `{기준} 776,667원`(Tiny, 고정 폭 112) / 가운데 기준선 막대(`DiffBar` — `DiffRow` 와 **같은 조각**, 비쌈 오른쪽 orange·쌈 왼쪽 teal·비슷 기준선 위 회색) / 오른쪽 대상 도시 금액(Small 800, 고정 폭 72) + 차이 표기(`+66%`/`−46%`/`비슷`/`2.1배`). 금액은 전부 `formatKRWFull`.
+- **몸통**: 왼쪽 `{기준} 776,667원`(Tiny, 고정 폭 112) / 가운데 기준선 막대(`DiffBar` — `DiffRow` 와 **같은 조각**, 비쌈 오른쪽 orange·쌈 왼쪽 blue·비슷 기준선 위 회색) / 오른쪽 대상 도시 금액(Small 800, 고정 폭 72) + 차이 표기(`+66%`/`−46%`/`비슷`/`2.1배`). 금액은 전부 `formatKRWFull`.
   바깥 두 열이 고정 폭이라 **카드 6개의 기준선이 같은 x 에서 만난다**. 글자는 한 줄 + `adjustsFontSizeToFit` — 긴 도시명(샌프란시스코)·큰 금액도 잘리지 않고 줄어서 들어간다.
 - **막대 끝이 뜻하는 차이** = 화면에 보이는 카드들의 최대 차이를 50~100% 로 자른 값(`summarizePriceDiffs` 의 `barScalePct` — 2배를 넘는 카드는 끝까지 차고 숫자로 구분). 포함 토글이 꺼진 카드도 기준에 넣는다 — 토글을 눌러도 다른 카드의 막대가 출렁이지 않게.
 - **Hot rule**: 아이콘 박스 tint 는 호출부의 `isHot(배수)` 판정(`hot` prop)이다. 차이 표기가 `N.N배` 인 카드와 **같은 조건**이라 둘이 어긋나지 않는다 (화면 테스트가 고정).
@@ -191,11 +193,11 @@ border-radius
 - **InfoBand** — `bg-light` 띠, 왼쪽 흰 태그("환율"·"출처"). 환율: `1 CAD = ` + 원화 금액만 굵게, 오른쪽 끝 "11월 8일 기준".
   1원 미만 통화는 단위를 키운다(`1,000 VND = 53원`). 출처: 짧은 기관 이름 한 줄("**캐나다 통계청** Statistics Canada" —
   한글 굵게 + 영문 옅게, 넘치면 말줄임) + 아래 줄 "11월 8일 갱신". 표 번호·추정치 안내는 내지 않는다. `›` 없음(여는 동작 없음).
-- **DiffSummaryCard** — navy. "{도시} 식비는 {기준}보다" / "평균 +24%" (비쌈 orange·쌈 teal-light·비슷 white) /
+- **DiffSummaryCard** — 살구색(`bg-orange-soft`, 글자 navy — ADR-106). "{도시} 식비는 {기준}보다" / "평균 +24%" (비쌈 orange-deep·쌈 blue·비슷 navy) /
   가장 비싼 항목·가장 싼 항목 (비쌈·비슷·쌈 개수 칩은 2026-12-14 에 없앴다). 선택 prop 으로 앞말(`lead`)·금액 줄(`lines`)·
   맨 아래 한 줄(`footer`)을 넣고 뺀다 — 월세 상세와 비교 화면 합계 카드가 쓴다.
-- **DiffRow** — 이름 + "{기준} 10,000원" / 기준선 막대(비쌈 오른쪽 orange, 쌈 왼쪽 teal, 비슷 회색 표시) / 도시 가격 굵게 + 차이.
-  막대 끝 = 화면의 최대 차이를 50~100% 로 자른 값(차이가 모두 작으면 막대가 끝까지 차지 않고, 2배를 넘는 항목은 모두 끝까지 차며 숫자로 구분 — ADR-103). 목록 위 축 안내 — 막대 열 폭에 맞춰 왼쪽 끝 "← 쌈"(청록), 오른쪽 끝 "비쌈 →"(주황). 기준 도시 이름은 화면에 쓰지 않고 화면 읽기용 라벨("막대가 왼쪽이면 {기준}보다 쌈, 오른쪽이면 비쌈")에만 둔다. 차이순 목록(식비·교통·도시끼리 비자)은 **목록 제목이 없고**("차이가 큰 순서" 글자는 2026-12-14 에 없앴다 — 정렬은 그대로) 항목 개수 "N 항목"을 이 줄 오른쪽(금액 열 위, 오른쪽 정렬)에 적는다.
+- **DiffRow** — 이름 + "{기준} 10,000원" / 기준선 막대(비쌈 오른쪽 orange, 쌈 왼쪽 blue, 비슷 회색 표시) / 도시 가격 굵게 + 차이.
+  막대 끝 = 화면의 최대 차이를 50~100% 로 자른 값(차이가 모두 작으면 막대가 끝까지 차지 않고, 2배를 넘는 항목은 모두 끝까지 차며 숫자로 구분 — ADR-103). 목록 위 축 안내 — 막대 열 폭에 맞춰 왼쪽 끝 "← 쌈"(파랑), 오른쪽 끝 "비쌈 →"(주황). 기준 도시 이름은 화면에 쓰지 않고 화면 읽기용 라벨("막대가 왼쪽이면 {기준}보다 쌈, 오른쪽이면 비쌈")에만 둔다. 차이순 목록(식비·교통·도시끼리 비자)은 **목록 제목이 없고**("차이가 큰 순서" 글자는 2026-12-14 에 없앴다 — 정렬은 그대로) 항목 개수 "N 항목"을 이 줄 오른쪽(금액 열 위, 오른쪽 정렬)에 적는다.
 - **차이 표기** — `+66%` / `−46%` / ±5% 안 "비슷" / 2배 이상 "2.1배" (`src/lib/priceDiff.ts`).
 
 ### 상세·비교 공통 구성 (ADR-103)
@@ -212,7 +214,7 @@ border-radius
 
 - **금액은 전부 원 단위** — `formatKRWFull` ("1,850,000원"). 월세·학비처럼 큰 금액도 줄이지 않는다. 범위 안에서
   `formatKRW`(만원 표기)를 쓰지 않는다.
-- **차이 표기** — `src/lib/priceDiff.ts` 단일 출처. `+66%`(주황) / `−46%`(청록, U+2212) / 반올림 ±5% 안은 "비슷"(회색) /
+- **차이 표기** — `src/lib/priceDiff.ts` 단일 출처. `+66%`(주황) / `−46%`(파랑, U+2212) / 반올림 ±5% 안은 "비슷"(회색) /
   2배 이상은 `2.1배`(`isHot` 판정). 막대 방향 + 부호·숫자 + 색 3중 표기이고, 새 규칙을 만들지 않는다.
 - **띠** — 제목 아래 환율 부제를 없애고 `InfoBand` 로 옮긴다. 환율 띠는 `1 CAD = **962원**` + 오른쪽 끝 "11월 8일 기준",
   1원 미만 통화는 기준 단위를 키운다(`scaleRateUnit` — `1,000 VND = 53원`). **환율 띠는 범위 안 모든 화면**(비교 화면
@@ -264,10 +266,10 @@ fallback, 선택 기준은 **대상 도시**)을 그대로 유지한다.
 
 #### 비교 화면 (`app/compare/[cityId].tsx`)
 
-위에서 아래로: 제목(부제 없음) → 환율 띠 → 남색 합계 카드 → 항목 카드 6개 → 출처 띠 → 광고 footer.
+위에서 아래로: 제목(부제 없음) → 환율 띠 → 살구색 합계 카드 → 항목 카드 6개 → 출처 띠 → 광고 footer.
 
 - **환율 띠** (`compare-rate`) — 공통 규칙 그대로. 서울 모드는 대상 도시 통화 한 줄, 도시끼리 모드는 두 통화가 줄을 나눈다.
-- **합계 카드** (`compare-hero`) 는 **남색** `DiffSummaryCard`(주인 결정 2026-12-11 — 주황 `HeroCard` 를 쓰지 않는다):
+- **합계 카드** (`compare-hero`) 는 **살구색** `DiffSummaryCard`(주인 결정 2026-12-11 — 주황 `HeroCard` 를 쓰지 않는다, 바탕색은 ADR-106):
   첫 줄 `{도시} 합계는 {기준}보다`(차이가 "비슷" 이면 `{기준} 대비`), 큰 글자는 **합계끼리의 차이**(앞말 `평균` 없음 —
   평균이 아니다), 금액 3줄(`compare-hero-line-0/1/2` — 기준 합계 / 대상 합계 / 차이, 음수는 U+2212), 구분선 아래
   `compare-hero-footer` 에 `포함한 항목의 단가 합 · 월세·식비·교통`. 개수 칩과 가장 비싼/싼 항목 줄은 그리지 않는다.
@@ -291,7 +293,7 @@ fallback, 선택 기준은 **대상 도시**)을 그대로 유지한다.
 갈림은 화면 파일의 `AMOUNT_LIST_CATEGORIES`(`tuition`·`tax`) 한 곳이고, 서울 모드만 그 분기를 탄다.
 
 - **서울 기준 모드 — 서울과 견주지 않는다** (주인 결정, 2026-12-11). 제목(부제 없음) → 환율 띠(`detail-rate`) →
-  남색 **`AmountSummaryCard`**(`detail-hero`) → 금액 크기 목록(**`AmountRow`**, `detail-tuition-list`/`detail-tax-list`)
+  살구색 **`AmountSummaryCard`**(`detail-hero`) → 금액 크기 목록(**`AmountRow`**, `detail-tuition-list`/`detail-tax-list`)
   → 출처 띠(`detail-sources`) → 광고 footer. **퍼센트 차이·기준선 막대·축 안내 줄·"서울 …원" 줄이 없다**
   (`detail-row-…-diff`·`detail-<카테고리>-axis` 가 생기지 않는다).
   - **요약 카드**: 첫 줄 `{도시} 학비 · {고른 학교}`(직접 입력이면 `… · 직접 입력`, 세금은 `… 세금 · 연봉 8,000만원`),
@@ -300,8 +302,8 @@ fallback, 선택 기준은 **대상 도시**)을 그대로 유지한다.
     카드 자체를 그리지 않는다 — 할 말이 없다.
   - **목록**: 머리는 `학교별 월 환산 학비` + 오른쪽 `{n}곳`(세금은 `연봉별 월 세금 (대략)` + `{n}개`), 줄은
     **월 환산 금액이 큰 순서**다. 막대는 **금액 크기** — 왼쪽 끝에서 시작하고 그 화면의 **최대 금액이 가득 찬 길이**이며
-    (`barRatio = 금액 ÷ 최대 금액`, 직접 입력 값도 기준에 넣는다) 색은 **남색**(`bg-navy-2`, 트랙 `bg-line`)이다.
-    주황·청록은 "기준보다 비쌈/쌈" 의 뜻이라(§DiffRow) 비교가 없는 막대에 쓰지 않는다. 오른쪽은 금액(굵게,
+    (`barRatio = 금액 ÷ 최대 금액`, 직접 입력 값도 기준에 넣는다) 색은 **진한 살구**(`bg-apricot`, 트랙 `bg-line` — ADR-106)다.
+    주황·파랑은 "기준보다 비쌈/쌈" 의 뜻이라(§DiffRow) 비교가 없는 막대에 쓰지 않는다. 오른쪽은 금액(굵게,
     `formatKRWFull`) + 그 아래 작은 글자 `월`. 열 폭(이름 88 / 막대 flex / 금액 72)은 `DiffRow` 와 같다.
     **이름은 글자를 줄이지 않는다** (주인 결정, 2026-12-14) — 다른 줄과 같은 크기로 두고, 열 폭을 넘으면 낱말 사이에서
     줄을 나눈다(`University of` / `Toronto`). 줄 수는 묶지 않는다 — 88 에서 두 줄로 안 되는 이름은 20개 도시 가운데
@@ -346,13 +348,13 @@ fallback, 선택 기준은 **대상 도시**)을 그대로 유지한다.
 갈림은 화면 파일의 `AMOUNT_LIST_CATEGORIES` 한 곳이고, 서울 모드만 그 분기를 탄다.
 
 - **서울 기준 모드 — 학비와 같은 틀** (주인 결정 2026-12-11, step 6). 제목(부제 없음) → 환율 띠(`detail-rate`) →
-  남색 **`AmountSummaryCard`**(`detail-hero`) → 금액 크기 목록(**`AmountRow`**, `detail-visa-list`) → 출처 띠 → 광고 footer.
+  살구색 **`AmountSummaryCard`**(`detail-hero`) → 금액 크기 목록(**`AmountRow`**, `detail-visa-list`) → 출처 띠 → 광고 footer.
   **퍼센트 차이·기준선 막대·축 안내 줄·"서울 …원" 줄이 없다** (`detail-row-visa-…-diff`·`detail-visa-axis` 가 생기지 않는다).
   - **요약 카드**: 첫 줄 `{도시} 비자/정착 비용`, 큰 글자 = 수수료 + 정착 비용 **합계**(`detail-hero-amount`, 한 번 드는
     비용이라 `월` 을 붙이지 않는다), 작은 줄 `한 번 드는 비용 · 서울 기준은 0원으로 봅니다`(`detail-hero-note`).
     차이·평균·개수 칩·극값 줄은 없다. 그릴 항목이 하나도 없으면 카드 자체를 그리지 않는다.
   - **목록**: 머리는 `항목별 비용` + 오른쪽 `{n} 항목`, 줄은 **금액이 큰 순서**(보통 정착 비용 → 신청 수수료)다.
-    막대는 학비·세금과 같은 **금액 크기**(왼쪽에서 시작, 최대 금액이 가득 찬 길이, 색은 `bg-navy-2`)이고 오른쪽은
+    막대는 학비·세금과 같은 **금액 크기**(왼쪽에서 시작, 최대 금액이 가득 찬 길이, 색은 `bg-apricot`)이고 오른쪽은
     금액(`formatKRWFull`) + 그 아래 작은 글자 `1회`. 행 testID 는 종전 `detail-row-visa-fee`·`detail-row-visa-settle`,
     이름도 종전 문자열(`비자 신청 수수료` / `정착 비용 (대략)`) 그대로이고 이모지 타일은 없다.
   - **고르는 동작이 없다** — 줄은 `Pressable` 이 아니고(일반 View) 고른 줄 표식·`직접 입력` 줄·빈 상태 버튼이 모두 없다.
@@ -815,7 +817,7 @@ v1.0 한국어 강제 (ADR-016). 향후 마찰 줄이기 위해:
 ### FavCard (홈 가로 즐겨찾기)
 
 - min-width 168, padding 16, radius 20.
-- 첫 번째 카드는 `accent: navy` (#11263C bg, white text). 나머지는 white + 1px line.
+- 첫 번째 카드는 `accent` (살구 `#FFE9DC` bg, navy text — ADR-106. hot 배수·별은 `orange-deep`, 영문명·"vs 서울"은 `gray`, 국가 코드 칩은 `bg-white/60`). 나머지는 white + 1px line.
 - 상단: 국가코드 박스(32×24, 11px Manrope 800) + ⭐
 - ⭐ 색: **accent 카드는 orange (#FC6011)**, 일반 카드는 gray-2 (#8A98A0) — `home.jsx:13` 검증
 - 도시명 16 Manrope 800, 영문 sub 11px opacity 0.7
@@ -847,7 +849,7 @@ v1.0 한국어 강제 (ADR-016). 향후 마찰 줄이기 위해:
 ### RegionPill (홈 권역 필터)
 
 - chip padding 8×14, 12px, label + count(opacity 0.6).
-- active = navy fill / white text. inactive = white + line border.
+- active = orange fill / white text (ADR-106). inactive = white + line border.
 - radius 999.
 
 ### MenuRow (설정 메뉴 행)

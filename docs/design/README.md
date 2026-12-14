@@ -182,10 +182,10 @@ type ItemComparison = {
 --orange-soft:   #FFE9DC  /* hot icon container bg */
 --orange-tint:   #FFF4ED  /* primary persona card bg */
 --yellow:        #FFC107  /* favorite star fill (ADR-083) */
---teal:          #0B7566  /* 기준 도시보다 쌈 (ADR-102) */
---teal-light:    #3CC4AE  /* 같은 뜻, navy 카드 위 (ADR-102) */
+--blue:          #1B63D8  /* 기준 도시보다 쌈 (ADR-102, 색은 ADR-106) */
 --navy:          #11263C  /* text primary, bottom-tab inactive bg, hero */
---navy-2:        #1d3a55  /* gradient end (settings persona card) */
+--orange-deep:   #BF3F0A  /* 살구(orange-soft) 바탕 위 '비쌈' 글자·별 (ADR-106) */
+--apricot:       #F5A97A  /* 금액 크기 막대 (ADR-106) */
 --gray:          #52616B  /* secondary text, ghost button */
 --gray-2:        #8A98A0  /* tertiary text, inactive icons, captions */
 --light:         #F0F5F9  /* light surface (search bar, icon containers) */
@@ -201,7 +201,7 @@ type ItemComparison = {
 --shadow-deep:  0 20px 50px rgba(17,38,60,0.10)
 --shadow-orange-cta: 0 6px 16px rgba(252,96,17,0.25)
 --shadow-orange-hero: 0 12px 32px rgba(252,96,17,0.25)
---shadow-navy-card: 0 12px 32px rgba(17,38,60,0.18)
+/* --shadow-navy-card 는 ADR-106 으로 삭제 — 남색 카드 바탕은 orange-soft 로 바뀌었고 요약 카드는 --shadow-card 를 쓴다. 위 화면별 서술의 navy fill 은 hifi 시안 기준 */
 ```
 
 ### Typography

@@ -328,7 +328,7 @@ describe('HomeScreen', () => {
       expect(getByTestId('home-favcard-tokyo')).toBeTruthy();
     });
 
-    it('첫 카드 accent=true (navy bg)', async () => {
+    it('첫 카드 accent=true (살구 bg)', async () => {
       setupMocks();
       useFavoritesStore.setState({ cityIds: ['vancouver', 'tokyo'] });
 
@@ -341,8 +341,8 @@ describe('HomeScreen', () => {
       const firstCard = getByTestId('home-favcard-vancouver');
       const secondCard = getByTestId('home-favcard-tokyo');
 
-      expect(firstCard.props.className).toMatch(/bg-navy/);
-      expect(secondCard.props.className).not.toMatch(/bg-navy/);
+      expect(firstCard.props.className).toMatch(/bg-orange-soft/);
+      expect(secondCard.props.className).not.toMatch(/bg-orange-soft/);
     });
 
     it('FavCard 탭 → /compare/{cityId} push', async () => {
@@ -695,7 +695,7 @@ describe('HomeScreen', () => {
 
   describe('스냅샷', () => {
     // TESTING.md §6.6 — 100라인 정책. 화면 전체 트리 대신 핵심 영역만 캡처.
-    it('즐겨찾기 첫 카드 (accent navy) — 회귀 감지', async () => {
+    it('즐겨찾기 첫 카드 (accent 살구) — 회귀 감지', async () => {
       setupMocks();
       useFavoritesStore.setState({ cityIds: ['vancouver', 'tokyo', 'london'] });
 

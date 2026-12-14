@@ -1,5 +1,5 @@
 /**
- * DiffSummaryCard — 상세·비교 화면의 남색 요약 카드 (ADR-102 → ADR-103).
+ * DiffSummaryCard — 상세·비교 화면의 살구색 요약 카드 (ADR-102 → ADR-103, 색은 ADR-106).
  *
  * 식비·교통: "{도시} 식비는 서울보다" / "평균 +24%" / 가장 비싼 항목과 가장 싼 항목.
  * 단가 합계는 보여주지 않는다 — 우유 1L 와 식당 한 끼를 더한 값은 장바구니가 아니라서
@@ -53,11 +53,11 @@ export type DiffSummaryCardProps = {
   testID?: string;
 };
 
-/** navy 배경 위 색 — 청록은 밝은 톤(`teal-light`)을 쓴다. */
+/** 살구 배경 위 색 — 주황은 진한 톤(`orange-deep`)을 쓴다 (ADR-106, 대비 4.56:1). */
 const AVERAGE_COLOR: Record<DiffKind, TextColor> = {
-  up: 'orange',
-  same: 'white',
-  down: 'teal-light',
+  up: 'orange-deep',
+  same: 'navy',
+  down: 'blue',
 };
 
 export function DiffSummaryCard({
@@ -77,19 +77,19 @@ export function DiffSummaryCard({
 
   return (
     <View
-      style={shadows.navyCard}
-      className="rounded-hero p-4 bg-navy"
+      style={shadows.card}
+      className="rounded-hero p-4 bg-orange-soft"
       testID={testID}
     >
-      <Small color="white" className="opacity-75">
+      <Small color="navy" className="opacity-75">
         {caption}
       </Small>
       <View
         className="flex-row items-baseline gap-2 mt-0.5"
         {...(testID !== undefined ? { testID: `${testID}-average` } : {})}
       >
-        {lead !== undefined && <Display color="white">{lead}</Display>}
-        <Display color={average === null ? 'white' : AVERAGE_COLOR[average.kind]}>
+        {lead !== undefined && <Display color="navy">{lead}</Display>}
+        <Display color={average === null ? 'navy' : AVERAGE_COLOR[average.kind]}>
           {average === null ? '—' : average.label}
         </Display>
       </View>
@@ -102,10 +102,10 @@ export function DiffSummaryCard({
               className="flex-row gap-1.5"
               {...(testID !== undefined ? { testID: `${testID}-line-${idx}` } : {})}
             >
-              <Small color="white" className="opacity-75">
+              <Small color="navy" className="opacity-75">
                 {line.label}
               </Small>
-              <Small color="white" numberOfLines={1} className="flex-1 font-manrope-bold">
+              <Small color="navy" numberOfLines={1} className="flex-1 font-manrope-bold">
                 {line.value}
               </Small>
             </View>
@@ -114,17 +114,17 @@ export function DiffSummaryCard({
       )}
 
       {extremes.length > 0 && (
-        <View className="mt-3 pt-2.5 border-t border-white/15 gap-1">
+        <View className="mt-3 pt-2.5 border-t border-navy/15 gap-1">
           {extremes.map((e) => (
             <View
               key={e.key}
               className="flex-row gap-1.5"
               {...(testID !== undefined ? { testID: `${testID}-${e.key}` } : {})}
             >
-              <Small color="white" className="opacity-75">
+              <Small color="navy" className="opacity-75">
                 {e.title}
               </Small>
-              <Small color="white" numberOfLines={1} className="flex-1 font-manrope-bold">
+              <Small color="navy" numberOfLines={1} className="flex-1 font-manrope-bold">
                 {`${e.item.name} ${e.item.label}`}
               </Small>
             </View>
@@ -134,10 +134,10 @@ export function DiffSummaryCard({
 
       {footer !== undefined && (
         <View
-          className="mt-3 pt-2.5 border-t border-white/15"
+          className="mt-3 pt-2.5 border-t border-navy/15"
           {...(testID !== undefined ? { testID: `${testID}-footer` } : {})}
         >
-          <Small color="white" className="opacity-75">
+          <Small color="navy" className="opacity-75">
             {footer}
           </Small>
         </View>

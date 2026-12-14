@@ -32,10 +32,10 @@ describe('DiffRow', () => {
       expect(screen.getByTestId('row-diff').props.className).toContain('text-orange');
     });
 
-    it('쌈 → 청록 막대 + 청록 글자', () => {
+    it('쌈 → 파랑 막대 + 파랑 글자', () => {
       renderRow({ diff: { kind: 'down', label: '−46%' } });
-      expect(screen.getByTestId('row-bar').props.className).toContain('bg-teal');
-      expect(screen.getByTestId('row-diff').props.className).toContain('text-teal');
+      expect(screen.getByTestId('row-bar').props.className).toContain('bg-blue');
+      expect(screen.getByTestId('row-diff').props.className).toContain('text-blue');
     });
 
     it('비슷 → 회색 표시 + 회색 글자', () => {
@@ -121,7 +121,7 @@ describe('DiffRow', () => {
       renderRow({ onPress: jest.fn(), selected: true });
       const row = screen.getByTestId('row');
       expect(row.props.className).toContain('bg-light');
-      // 막대의 주황·청록과 섞이지 않는 중성 배경 — 행 전체를 주황으로 칠하지 않는다.
+      // 막대의 주황·파랑과 섞이지 않는 중성 배경 — 행 전체를 주황으로 칠하지 않는다.
       expect(row.props.className).not.toContain('bg-orange');
       expect(row.props.accessibilityState).toEqual({ selected: true });
       expect(within(row).getByTestId('row-check').props.children).toBe('✓');

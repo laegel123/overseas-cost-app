@@ -12,14 +12,16 @@ module.exports = {
     extend: {
       colors: {
         orange: '#FC6011',
+        // ADR-106 — 살구(orange-soft) 바탕 위 '비쌈' 글자·별 아이콘 전용 (대비 4.56:1).
+        'orange-deep': '#BF3F0A',
         'orange-soft': '#FFE9DC',
         'orange-tint': '#FFF4ED',
+        // ADR-106 — 금액 크기 막대 (비교가 없는 막대. '비쌈' 의 orange 와 구별).
+        apricot: '#F5A97A',
         yellow: '#FFC107',
-        // ADR-102 — '기준 도시보다 쌈' 방향 (식비 상세). teal-light 는 navy 카드 위 전용.
-        teal: '#0B7566',
-        'teal-light': '#3CC4AE',
+        // ADR-102 — '기준 도시보다 쌈' 방향. 색은 ADR-106 (청록 → 파랑, 흰 바탕 5.49:1·살구 4.69:1).
+        blue: '#1B63D8',
         navy: '#11263C',
-        'navy-2': '#1d3a55',
         gray: '#52616B',
         'gray-2': '#8A98A0',
         light: '#F0F5F9',

@@ -17,10 +17,10 @@ function renderCard(overrides: Partial<FavCardProps> = {}) {
 
 describe('FavCard', () => {
   describe('accent variant', () => {
-    it('accent=true: bg-navy (첫 카드 스타일)', () => {
+    it('accent=true: bg-orange-soft (첫 카드 스타일, ADR-106)', () => {
       renderCard({ accent: true });
       const card = screen.getByTestId('fav-card');
-      expect(card.props.className).toContain('bg-navy');
+      expect(card.props.className).toContain('bg-orange-soft');
       expect(card.props.className).not.toContain('bg-white');
     });
 
@@ -80,16 +80,30 @@ describe('FavCard', () => {
   });
 
   describe('accent + hot 조합', () => {
-    it('accent=true + hot=true → mult orange (accent 내에서도 hot 강조)', () => {
+    it('accent=true + hot=true → mult orange-deep (살구 바탕 대비 4.5:1, ADR-106)', () => {
       renderCard({ accent: true, mult: 2.5 });
       const mult = screen.getByTestId('fav-card-mult');
       expect(mult.props.children).toBe('↑2.5×');
+      expect(mult.props.className).toContain('text-orange-deep');
     });
 
-    it('accent=true + not hot → mult white (accent 계승)', () => {
+    it('accent=true + not hot → mult navy', () => {
       renderCard({ accent: true, mult: 1.5 });
       const mult = screen.getByTestId('fav-card-mult');
       expect(mult.props.children).toBe('↑1.5×');
+      expect(mult.props.className).toContain('text-navy');
+    });
+
+    it('accent=true + 서울보다 쌈 → mult navy (gray-2 는 살구 바탕에서 안 보인다)', () => {
+      renderCard({ accent: true, mult: 0.8 });
+      expect(screen.getByTestId('fav-card-mult').props.className).toContain('text-navy');
+    });
+
+    it('accent=true → 영문명은 투명도 없이 gray', () => {
+      renderCard({ accent: true });
+      const sub = screen.getByTestId('fav-card-sub');
+      expect(sub.props.className).toMatch(/text-gray(\s|$)/);
+      expect(sub.props.style).toEqual(expect.objectContaining({ opacity: 1 }));
     });
   });
 

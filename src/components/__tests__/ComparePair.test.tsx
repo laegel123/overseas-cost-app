@@ -37,11 +37,11 @@ describe('ComparePair', () => {
       );
     });
 
-    it('쌈 → 청록 막대 + 청록 글자', () => {
+    it('쌈 → 파랑 막대 + 파랑 글자', () => {
       renderPair({ diff: { kind: 'down', label: '−46%' } });
-      expect(screen.getByTestId('compare-pair-bar').props.className).toContain('bg-teal');
+      expect(screen.getByTestId('compare-pair-bar').props.className).toContain('bg-blue');
       expect(screen.getByTestId('compare-pair-diff').props.className).toContain(
-        'text-teal',
+        'text-blue',
       );
     });
 

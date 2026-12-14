@@ -1,5 +1,5 @@
 /**
- * AmountSummaryCard — 금액만 말하는 남색 요약 카드 (ADR-103 결정 7).
+ * AmountSummaryCard — 금액만 말하는 살구색 요약 카드 (ADR-103 결정 7, 색은 ADR-106).
  *
  * 기준 도시 값이 0원이라 퍼센트의 기준이 없는 화면(학비·세금의 서울 기준 상세)이 쓴다.
  * `DiffSummaryCard` 와 **겉모습은 같고**(배경·모서리·그림자·글자 크기) 할 말만 다르다 —
@@ -35,12 +35,12 @@ export function AmountSummaryCard({
   testID,
 }: AmountSummaryCardProps): React.ReactElement {
   return (
-    <View style={shadows.navyCard} className="rounded-hero p-4 bg-navy" testID={testID}>
-      <Small color="white" className="opacity-75">
+    <View style={shadows.card} className="rounded-hero p-4 bg-orange-soft" testID={testID}>
+      <Small color="navy" className="opacity-75">
         {caption}
       </Small>
       <Display
-        color="white"
+        color="navy"
         numberOfLines={1}
         adjustsFontSizeToFit
         className="mt-0.5"
@@ -49,7 +49,7 @@ export function AmountSummaryCard({
         {amount}
       </Display>
       <Small
-        color="white"
+        color="navy"
         className="opacity-75 mt-1"
         {...(testID !== undefined ? { testID: `${testID}-note` } : {})}
       >

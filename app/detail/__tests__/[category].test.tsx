@@ -212,14 +212,14 @@ describe('DetailScreen', () => {
       expect(screen.getByTestId('detail-row-apple1kg-diff').props.children).toBe('−27%');
     });
 
-    it('막대 — 2배를 넘는 차이는 끝까지 (100%), 싼 항목은 청록·비싼 항목은 주황', async () => {
+    it('막대 — 2배를 넘는 차이는 끝까지 (100%), 싼 항목은 파랑·비싼 항목은 주황', async () => {
       await renderFood();
       const top = screen.getByTestId('detail-row-eggs12-bar');
       expect(top.props.style).toMatchObject({ width: '100%' });
       expect(top.props.className).toContain('bg-orange');
       // 최대 182.7% 지만 막대 끝은 100% 가 상한 — 사과 −26.5% ÷ 100% = 26.5%
       const apple = screen.getByTestId('detail-row-apple1kg-bar');
-      expect(apple.props.className).toContain('bg-teal');
+      expect(apple.props.className).toContain('bg-blue');
       expect(parseFloat(apple.props.style.width)).toBeCloseTo(26.5, 1);
       expect(screen.getByTestId('detail-row-cafe-bar').props.className).toContain('bg-gray-2');
     });
@@ -615,12 +615,12 @@ describe('DetailScreen', () => {
       expect(within(taxi).getByText('3,430원')).toBeTruthy();
       expect(screen.getByTestId('detail-row-taxiBase-diff').props.children).toBe('−29%');
 
-      // 막대 — 2배를 넘는 1회권(120.5%)은 끝까지 (막대 끝 상한 100% — 택시 −28.5% → 28.5%), 싼 항목은 청록·비싼 항목은 주황
+      // 막대 — 2배를 넘는 1회권(120.5%)은 끝까지 (막대 끝 상한 100% — 택시 −28.5% → 28.5%), 싼 항목은 파랑·비싼 항목은 주황
       const top = screen.getByTestId('detail-row-singleRide-bar');
       expect(top.props.style).toMatchObject({ width: '100%' });
       expect(top.props.className).toContain('bg-orange');
       const taxiBar = screen.getByTestId('detail-row-taxiBase-bar');
-      expect(taxiBar.props.className).toContain('bg-teal');
+      expect(taxiBar.props.className).toContain('bg-blue');
       expect(parseFloat(taxiBar.props.style.width)).toBeCloseTo(28.5, 1);
     });
 
@@ -778,13 +778,13 @@ describe('DetailScreen', () => {
       ).toBeTruthy();
     });
 
-    it('막대 — 가장 비싼 학교가 가득 차고 나머지는 금액 비율 (남색, 주황·청록 아님)', async () => {
+    it('막대 — 가장 비싼 학교가 가득 차고 나머지는 금액 비율 (남색, 주황·파랑 아님)', async () => {
       await renderTuition();
       const ubcBar = screen.getByTestId('detail-row-tuition-UBC-bar');
       expect(ubcBar.props.style).toMatchObject({ width: '100%' });
-      expect(ubcBar.props.className).toContain('bg-navy-2');
+      expect(ubcBar.props.className).toContain('bg-apricot');
       expect(ubcBar.props.className).not.toContain('bg-orange');
-      expect(ubcBar.props.className).not.toContain('bg-teal');
+      expect(ubcBar.props.className).not.toContain('bg-blue');
       // SFU = 35 / 45
       expect(
         parseFloat(screen.getByTestId('detail-row-tuition-SFU-bar').props.style.width),
@@ -1183,13 +1183,13 @@ describe('DetailScreen', () => {
       expect(within(fee).getByText('147,000원')).toBeTruthy();
     });
 
-    it('막대 — 큰 항목이 가득 차고 나머지는 금액 비율 (남색, 주황·청록 아님)', async () => {
+    it('막대 — 큰 항목이 가득 차고 나머지는 금액 비율 (남색, 주황·파랑 아님)', async () => {
       await renderVisa();
       const settleBar = screen.getByTestId('detail-row-visa-settle-bar');
       expect(settleBar.props.style).toMatchObject({ width: '100%' });
-      expect(settleBar.props.className).toContain('bg-navy-2');
+      expect(settleBar.props.className).toContain('bg-apricot');
       expect(settleBar.props.className).not.toContain('bg-orange');
-      expect(settleBar.props.className).not.toContain('bg-teal');
+      expect(settleBar.props.className).not.toContain('bg-blue');
       // 수수료 = 147,000 / 1,470,000
       expect(
         parseFloat(screen.getByTestId('detail-row-visa-fee-bar').props.style.width),

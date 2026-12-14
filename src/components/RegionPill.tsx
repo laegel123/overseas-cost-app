@@ -1,7 +1,7 @@
 /**
  * RegionPill — 홈 화면 권역 필터 chip. design/README §3 (Home — 권역 그리드).
  *
- * active true: navy fill + white text. false: white bg + line border + navy
+ * active true: orange fill + white text (ADR-106). false: white bg + line border + navy
  * text. count 옵션 — `"북미 (8)"` 형식. hit slop 44×44 보장.
  *
  * 모든 시각 토큰은 tailwind config (CLAUDE.md CRITICAL).
@@ -32,7 +32,7 @@ export function RegionPill({
   onSelect,
   testID,
 }: RegionPillProps): React.ReactElement {
-  const bgClass = active ? 'bg-navy' : 'bg-white border border-line';
+  const bgClass = active ? 'bg-orange' : 'bg-white border border-line';
   const textColor = active ? 'white' : 'navy';
   const displayLabel = count !== undefined ? `${label} (${count})` : label;
 

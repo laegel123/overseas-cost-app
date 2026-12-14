@@ -10,10 +10,10 @@ import { RegionPill } from '../RegionPill';
 
 describe('RegionPill', () => {
   describe('active state', () => {
-    it('active=true → bg-navy + white label', () => {
+    it('active=true → bg-orange + white label', () => {
       render(<RegionPill label="북미" active testID="p" />);
       const pill = screen.getByTestId('p');
-      expect(pill.props.className).toContain('bg-navy');
+      expect(pill.props.className).toMatch(/bg-orange(\s|$)/);
       const label = screen.getByText('북미');
       expect(label.props.className).toContain('text-white');
       expect(pill.props.accessibilityState).toEqual({ selected: true });

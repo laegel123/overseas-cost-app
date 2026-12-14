@@ -77,7 +77,7 @@ exports[`RegionPill snapshot active=true 1`] = `
     }
   }
   accessible={true}
-  className="rounded-chip px-3.5 py-2 bg-navy"
+  className="rounded-chip px-3.5 py-2 bg-orange"
   collapsable={false}
   focusable={true}
   hitSlop={

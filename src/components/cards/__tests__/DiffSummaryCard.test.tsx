@@ -24,21 +24,21 @@ describe('DiffSummaryCard', () => {
     expect(within(average).getByText('+24%')).toBeTruthy();
   });
 
-  describe('평균 색 (navy 배경 위)', () => {
-    it('비쌈 → orange', () => {
+  describe('평균 색 (살구 배경 위, ADR-106)', () => {
+    it('비쌈 → orange-deep', () => {
       renderCard();
-      expect(screen.getByText('+24%').props.className).toContain('text-orange');
+      expect(screen.getByText('+24%').props.className).toContain('text-orange-deep');
     });
 
-    it('쌈 → teal-light', () => {
+    it('쌈 → blue', () => {
       renderCard({ average: { kind: 'down', label: '−12%' } });
-      expect(screen.getByText('−12%').props.className).toContain('text-teal-light');
+      expect(screen.getByText('−12%').props.className).toMatch(/text-blue(\s|$)/);
     });
 
-    it('비슷 → white', () => {
+    it('비슷 → navy', () => {
       renderCard({ average: { kind: 'same', label: '비슷' } });
       const average = screen.getByTestId('card-average');
-      expect(within(average).getByText('비슷').props.className).toContain('text-white');
+      expect(within(average).getByText('비슷').props.className).toContain('text-navy');
     });
 
     it('average=null → "—"', () => {
@@ -75,9 +75,9 @@ describe('DiffSummaryCard', () => {
     expect(screen.queryByTestId('card-cheapest')).toBeNull();
   });
 
-  it('남색 카드 (bg-navy)', () => {
+  it('살구색 카드 (bg-orange-soft)', () => {
     renderCard();
-    expect(screen.getByTestId('card').props.className).toContain('bg-navy');
+    expect(screen.getByTestId('card').props.className).toContain('bg-orange-soft');
   });
 
   it('금액 줄 (lines) 미지정 → 그리지 않는다 (식비·교통 — 단가 합계 없음)', () => {
