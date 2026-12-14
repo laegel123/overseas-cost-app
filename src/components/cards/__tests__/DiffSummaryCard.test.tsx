@@ -30,9 +30,9 @@ describe('DiffSummaryCard', () => {
       expect(screen.getByText('+24%').props.className).toContain('text-orange-deep');
     });
 
-    it('쌈 → teal', () => {
+    it('쌈 → blue', () => {
       renderCard({ average: { kind: 'down', label: '−12%' } });
-      expect(screen.getByText('−12%').props.className).toMatch(/text-teal(\s|$)/);
+      expect(screen.getByText('−12%').props.className).toMatch(/text-blue(\s|$)/);
     });
 
     it('비슷 → navy', () => {

@@ -1,7 +1,7 @@
 /**
  * AmountRow — 금액 크기 목록의 한 줄 (ADR-103 결정 7).
  *
- * 비교가 없는 막대라 기준선·부호·퍼센트가 없고 주황·청록도 쓰지 않는다. 화면 배선
+ * 비교가 없는 막대라 기준선·부호·퍼센트가 없고 주황·파랑도 쓰지 않는다. 화면 배선
  * (학비·세금의 서울 기준 상세) 은 §9.25.
  */
 
@@ -57,13 +57,13 @@ describe('AmountRow', () => {
   });
 
   describe('막대', () => {
-    it('ratio → 폭 퍼센트, 색은 남색 계열 (주황·청록 아님)', () => {
+    it('ratio → 폭 퍼센트, 색은 남색 계열 (주황·파랑 아님)', () => {
       renderRow({ barRatio: 0.4 });
       const bar = screen.getByTestId('row-bar');
       expect(bar.props.style).toMatchObject({ width: '40%' });
       expect(bar.props.className).toContain('bg-apricot');
       expect(bar.props.className).not.toContain('bg-orange');
-      expect(bar.props.className).not.toContain('bg-teal');
+      expect(bar.props.className).not.toContain('bg-blue');
     });
 
     it('가장 큰 금액(ratio=1) 은 가득 찬 길이', () => {

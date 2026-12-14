@@ -57,7 +57,7 @@ export type DiffSummaryCardProps = {
 const AVERAGE_COLOR: Record<DiffKind, TextColor> = {
   up: 'orange-deep',
   same: 'navy',
-  down: 'teal',
+  down: 'blue',
 };
 
 export function DiffSummaryCard({

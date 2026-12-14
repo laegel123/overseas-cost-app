@@ -182,7 +182,7 @@ type ItemComparison = {
 --orange-soft:   #FFE9DC  /* hot icon container bg */
 --orange-tint:   #FFF4ED  /* primary persona card bg */
 --yellow:        #FFC107  /* favorite star fill (ADR-083) */
---teal:          #0B7566  /* 기준 도시보다 쌈 (ADR-102) */
+--blue:          #1B63D8  /* 기준 도시보다 쌈 (ADR-102, 색은 ADR-106) */
 --navy:          #11263C  /* text primary, bottom-tab inactive bg, hero */
 --orange-deep:   #BF3F0A  /* 살구(orange-soft) 바탕 위 '비쌈' 글자·별 (ADR-106) */
 --apricot:       #F5A97A  /* 금액 크기 막대 (ADR-106) */

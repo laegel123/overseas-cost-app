@@ -2,7 +2,7 @@
  * DiffBar — 기준선 막대 (ADR-102 → ADR-103 공용 조각).
  *
  * 가운데 세로선이 기준 도시 가격이고, 대상 도시가 비싸면 오른쪽으로 주황 막대가, 싸면
- * 왼쪽으로 청록 막대가 뻗는다. 비슷하면 기준선 위에 작은 회색 표시만 둔다 (막대 길이를
+ * 왼쪽으로 파랑 막대가 뻗는다. 비슷하면 기준선 위에 작은 회색 표시만 둔다 (막대 길이를
  * 쓰지 않는다 — ±5% 안의 차이는 길이로 말할 것이 없다).
  *
  * 상세의 항목 행(`DiffRow`) 과 비교 화면의 항목 카드(`ComparePair`) 가 **같은 그림**을
@@ -20,11 +20,11 @@ import type { DiffKind } from '@/lib';
 
 import type { TextColor } from './typography/Text';
 
-/** 차이 표기 글자색 — 막대 색(`bg-orange`/`bg-teal`/`bg-gray-2`) 과 짝이다. */
+/** 차이 표기 글자색 — 막대 색(`bg-orange`/`bg-blue`/`bg-gray-2`) 과 짝이다. */
 export const DIFF_TEXT_COLOR: Record<DiffKind, TextColor> = {
   up: 'orange',
   same: 'gray-2',
-  down: 'teal',
+  down: 'blue',
 };
 
 export type DiffBarProps = {
@@ -48,7 +48,7 @@ export function DiffBar({ kind, ratio, testID }: DiffBarProps): React.ReactEleme
       <View className="flex-1 items-end">
         {kind === 'down' && (
           <View
-            className="h-2.5 rounded-sm bg-teal"
+            className="h-2.5 rounded-sm bg-blue"
             style={{ width: barWidth }}
             {...(testID !== undefined ? { testID } : {})}
           />

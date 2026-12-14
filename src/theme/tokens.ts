@@ -15,7 +15,7 @@ export const colors = {
   orangeTint: '#FFF4ED',
   apricot: '#F5A97A',
   yellow: '#FFC107',
-  teal: '#0B7566',
+  blue: '#1B63D8',
   navy: '#11263C',
   gray: '#52616B',
   gray2: '#8A98A0',
