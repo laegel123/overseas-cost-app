@@ -44,6 +44,25 @@ describe('TaxChoiceSheet', () => {
     expect(screen.getByTestId('sheet-custom-row')).toBeTruthy();
   });
 
+  it('현재 선택 tier → 배경 bg-selected + accessibilityState.selected (ADR-107)', () => {
+    act(() => {
+      useTaxChoiceStore
+        .getState()
+        .setTaxChoice('vancouver', { kind: 'preset', annualSalary: 80000 });
+    });
+    renderSheet();
+    const picked = screen.getByTestId('sheet-preset-80000');
+    expect(picked.props.className).toContain('bg-selected');
+    expect(picked.props.className).not.toContain('bg-orange');
+    expect(picked.props.accessibilityState).toEqual({ selected: true });
+    const other = screen.getByTestId('sheet-preset-60000');
+    expect(other.props.className).not.toContain('bg-selected');
+    expect(other.props.accessibilityState).toEqual({ selected: false });
+    expect(screen.getByTestId('sheet-custom-row').props.accessibilityState).toEqual({
+      selected: false,
+    });
+  });
+
   it('preset 탭 → store 갱신 + dismiss', () => {
     const { onDismiss } = renderSheet();
     fireEvent.press(screen.getByTestId('sheet-preset-80000'));

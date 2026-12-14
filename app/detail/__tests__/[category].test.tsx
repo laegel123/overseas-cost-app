@@ -426,19 +426,18 @@ describe('DetailScreen', () => {
       expect(screen.queryByTestId('detail-hero-cheapest')).toBeNull();
     });
 
-    it('고른 줄 표식 — 배경 tint + 체크 표시 + accessibilityState.selected (색만 아님)', async () => {
+    it('고른 줄 표식 — 배경 bg-selected + accessibilityState.selected, 체크 표시 없음 (ADR-107)', async () => {
       await renderRent();
 
       const share = screen.getByTestId('detail-row-share');
-      expect(share.props.className).toContain('bg-light');
+      expect(share.props.className).toContain('bg-selected');
       expect(share.props.accessibilityState).toEqual({ selected: true });
-      expect(screen.getByTestId('detail-row-share-check').props.children).toBe('✓');
+      expect(within(share).queryByText('✓')).toBeNull();
 
       for (const key of ['studio', 'oneBed', 'twoBed']) {
         const row = screen.getByTestId(`detail-row-${key}`);
-        expect(row.props.className).not.toContain('bg-light');
+        expect(row.props.className).not.toContain('bg-selected');
         expect(row.props.accessibilityState).toEqual({ selected: false });
-        expect(screen.queryByTestId(`detail-row-${key}-check`)).toBeNull();
       }
       // 행 전체를 주황으로 칠하지 않는다 — 주황 막대가 묻힌다 (ADR-103).
       expect(share.props.className).not.toContain('bg-orange');
@@ -461,10 +460,14 @@ describe('DetailScreen', () => {
         within(screen.getByTestId('detail-hero-line-1')).getByText('2,254,000원'),
       ).toBeTruthy();
 
-      expect(screen.getByTestId('detail-row-share').props.className).not.toContain('bg-light');
-      expect(screen.getByTestId('detail-row-oneBed').props.className).toContain('bg-light');
-      expect(screen.queryByTestId('detail-row-share-check')).toBeNull();
-      expect(screen.getByTestId('detail-row-oneBed-check')).toBeTruthy();
+      expect(screen.getByTestId('detail-row-share').props.className).not.toContain('bg-selected');
+      expect(screen.getByTestId('detail-row-oneBed').props.className).toContain('bg-selected');
+      expect(screen.getByTestId('detail-row-share').props.accessibilityState).toEqual({
+        selected: false,
+      });
+      expect(screen.getByTestId('detail-row-oneBed').props.accessibilityState).toEqual({
+        selected: true,
+      });
       // 목록 순서는 선택과 무관하게 고정이다.
       expect(
         within(screen.getByTestId('detail-rent-list'))
@@ -485,7 +488,7 @@ describe('DetailScreen', () => {
       expect(
         within(screen.getByTestId('detail-hero')).getByText('밴쿠버 셰어하우스 월세는 서울보다'),
       ).toBeTruthy();
-      expect(screen.getByTestId('detail-row-share').props.className).toContain('bg-light');
+      expect(screen.getByTestId('detail-row-share').props.className).toContain('bg-selected');
       // oneBed 행은 cityVal null 로 rows 에서 제외 (서울 모드 — rowValues 정책)
       expect(screen.queryByTestId('detail-row-oneBed')).toBeNull();
     });
@@ -497,7 +500,7 @@ describe('DetailScreen', () => {
       expect(
         within(screen.getByTestId('detail-hero')).getByText('밴쿠버 1베드룸 월세는 서울보다'),
       ).toBeTruthy();
-      expect(screen.getByTestId('detail-row-oneBed').props.className).toContain('bg-light');
+      expect(screen.getByTestId('detail-row-oneBed').props.className).toContain('bg-selected');
     });
 
     it('탭으로 바꾼 선택은 store 에 반영된다 (Compare 화면 연동의 단일 출처)', async () => {
@@ -812,15 +815,15 @@ describe('DetailScreen', () => {
       ).toBeCloseTo(77.78, 1);
     });
 
-    it('고른 줄 표식 — 배경 tint + "선택" + accessibilityState.selected', async () => {
+    it('고른 줄 표식 — 배경 bg-selected + accessibilityState.selected, "선택" 글자 없음 (ADR-107)', async () => {
       await renderTuition();
       const ubc = screen.getByTestId('detail-row-tuition-UBC');
-      expect(ubc.props.className).toContain('bg-light');
+      expect(ubc.props.className).toContain('bg-selected');
       expect(ubc.props.accessibilityState).toEqual({ selected: true });
-      expect(within(ubc).getByText('선택')).toBeTruthy();
+      expect(within(ubc).queryByText('선택')).toBeNull();
 
       const sfu = screen.getByTestId('detail-row-tuition-SFU');
-      expect(sfu.props.className).not.toContain('bg-light');
+      expect(sfu.props.className).not.toContain('bg-selected');
       expect(sfu.props.accessibilityState).toEqual({ selected: false });
       expect(within(sfu).queryByText('선택')).toBeNull();
     });
@@ -850,11 +853,11 @@ describe('DetailScreen', () => {
         '연 34,300,000원 · 서울 기준은 0원으로 봅니다',
       );
       expect(screen.getByTestId('detail-row-tuition-SFU').props.className).toContain(
-        'bg-light',
+        'bg-selected',
       );
       expect(
         screen.getByTestId('detail-row-tuition-UBC').props.className,
-      ).not.toContain('bg-light');
+      ).not.toContain('bg-selected');
       // 목록 순서는 선택과 무관하다 (금액 순서).
       expect(
         within(screen.getByTestId('detail-tuition-list'))
@@ -901,7 +904,7 @@ describe('DetailScreen', () => {
         });
 
         const row = screen.getByTestId('detail-picker-change-tuition');
-        expect(row.props.className).toContain('bg-light');
+        expect(row.props.className).toContain('bg-selected');
         expect(row.props.accessibilityState).toEqual({ selected: true });
         expect(within(row).getByText('2,450,000원')).toBeTruthy();
         // 막대 기준(최댓값)에 직접 입력 값도 들어간다 — UBC 3,675,000 이 여전히 최대.
@@ -920,7 +923,7 @@ describe('DetailScreen', () => {
         // 학교 줄은 더 이상 고른 줄이 아니다.
         expect(
           screen.getByTestId('detail-row-tuition-UBC').props.className,
-        ).not.toContain('bg-light');
+        ).not.toContain('bg-selected');
       });
 
       it('직접 입력 뒤 학교 줄을 누르면 preset 으로 돌아간다', async () => {
@@ -939,7 +942,7 @@ describe('DetailScreen', () => {
         });
         expect(
           screen.getByTestId('detail-picker-change-tuition').props.className,
-        ).not.toContain('bg-light');
+        ).not.toContain('bg-selected');
       });
     });
 
@@ -1083,11 +1086,11 @@ describe('DetailScreen', () => {
     it('고른 줄은 기본 선택(첫 tier) — 금액 순서와 무관하게 표식이 붙는다', async () => {
       await renderTax();
       const picked = screen.getByTestId('detail-row-tax-60000');
-      expect(picked.props.className).toContain('bg-light');
-      expect(within(picked).getByText('선택')).toBeTruthy();
+      expect(picked.props.className).toContain('bg-selected');
+      expect(picked.props.accessibilityState).toEqual({ selected: true });
       expect(
         screen.getByTestId('detail-row-tax-100000').props.className,
-      ).not.toContain('bg-light');
+      ).not.toContain('bg-selected');
     });
 
     it('줄 탭 → setTaxChoice + 요약 카드 갱신 (시트를 거치지 않는다)', async () => {
@@ -1222,7 +1225,7 @@ describe('DetailScreen', () => {
       const settle = screen.getByTestId('detail-row-visa-settle');
       expect(settle.props.accessibilityRole).toBeUndefined();
       expect(settle.props.accessibilityState).toBeUndefined();
-      expect(settle.props.className).not.toContain('bg-light');
+      expect(settle.props.className).not.toContain('bg-selected');
       expect(within(settle).queryByText('선택')).toBeNull();
       expect(screen.queryByTestId('detail-picker-change-visa')).toBeNull();
       expect(screen.queryByTestId('detail-picker-empty-visa')).toBeNull();

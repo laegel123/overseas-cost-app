@@ -29,6 +29,14 @@ import type { DiffKind } from '@/lib';
 
 import { DiffBar, DIFF_TEXT_COLOR } from './DiffBar';
 import { Small, Tiny } from './typography/Text';
+import type { TextColor } from './typography/Text';
+
+/** 고른 줄(`bg-selected`) 위의 차이 글자색 — 진한 배경에서 대비를 지킨다 (ADR-107). */
+const SELECTED_DIFF_TEXT_COLOR: Record<DiffKind, TextColor> = {
+  up: 'orange-deep',
+  same: 'gray',
+  down: 'blue',
+};
 
 export type DiffRowProps = {
   /** 항목 이름 — 예: "식당 한 끼" */
@@ -49,9 +57,11 @@ export type DiffRowProps = {
   /** 줄 탭 핸들러 — 지정 시 Pressable 로 감싼다. 미지정 시 일반 View (종전 렌더). */
   onPress?: () => void;
   /**
-   * 고르는 목록에서 고른 줄 (ADR-103). **색만으로 표시하지 않는다** — 배경 tint
-   * (`bg-light`) + 이름 앞 체크 표시 + `accessibilityState.selected` 3중 인코딩.
-   * 막대의 주황·파랑과 섞이지 않는 중성 배경이라 막대가 묻히지 않는다.
+   * 고르는 목록에서 고른 줄 (ADR-103 → ADR-107). 눈에 보이는 표식은 배경
+   * (`bg-selected`) 하나이고 화면 읽기에는 `accessibilityState.selected` 가 전한다.
+   * 막대의 주황·파랑과 섞이지 않는 중성 배경이라 막대가 묻히지 않는다. 진한 배경
+   * 위에서 작은 글자가 흐려지지 않게 고른 줄만 글자색을 한 단계 진하게 쓴다
+   * (`gray-2` → `gray`, `orange` → `orange-deep`).
    */
   selected?: boolean;
   testID?: string;
@@ -69,43 +79,19 @@ export function DiffRow({
   testID,
 }: DiffRowProps): React.ReactElement {
   const rowClassName = `flex-row items-center px-3 py-2.5 gap-2.5 ${
-    selected ? 'bg-light ' : ''
+    selected ? 'bg-selected ' : ''
   }${isLast ? '' : 'border-b border-line'}`;
   const accessibilityLabel = [name, baseLabel, cityPrice, diff?.label]
     .filter((part) => part !== undefined)
     .join(', ');
 
-  // 고른 줄은 이름 앞에 체크 표시가 붙는다 — 이름 열 폭(88)은 축 안내 줄과 맞물려
-  // 있어 늘리지 않고, 이름이 남는 폭을 쓴다 (`adjustsFontSizeToFit` 이 줄여 준다).
-  const nameText = (
-    <Small
-      color="navy"
-      numberOfLines={1}
-      adjustsFontSizeToFit
-      className={selected ? 'flex-1 font-manrope-bold' : 'font-manrope-bold'}
-    >
-      {name}
-    </Small>
-  );
-
   const content = (
     <>
       <View className="w-[88px]">
-        {selected ? (
-          <View className="flex-row items-center gap-1">
-            <Tiny
-              color="navy"
-              className="shrink-0 font-manrope-extrabold"
-              {...(testID !== undefined ? { testID: `${testID}-check` } : {})}
-            >
-              ✓
-            </Tiny>
-            {nameText}
-          </View>
-        ) : (
-          nameText
-        )}
-        <Tiny numberOfLines={1} adjustsFontSizeToFit>
+        <Small color="navy" numberOfLines={1} adjustsFontSizeToFit className="font-manrope-bold">
+          {name}
+        </Small>
+        <Tiny color={selected ? 'gray' : 'gray-2'} numberOfLines={1} adjustsFontSizeToFit>
           {baseLabel}
         </Tiny>
       </View>
@@ -123,7 +109,7 @@ export function DiffRow({
         </Small>
         {diff !== null && (
           <Tiny
-            color={DIFF_TEXT_COLOR[diff.kind]}
+            color={selected ? SELECTED_DIFF_TEXT_COLOR[diff.kind] : DIFF_TEXT_COLOR[diff.kind]}
             numberOfLines={1} adjustsFontSizeToFit
             className="font-manrope-bold"
             {...(testID !== undefined ? { testID: `${testID}-diff` } : {})}

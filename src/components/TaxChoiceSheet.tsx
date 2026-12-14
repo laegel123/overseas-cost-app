@@ -142,7 +142,7 @@ export function TaxChoiceSheet({
                 accessibilityRole="button"
                 accessibilityState={{ selected: isSelected }}
                 className={`flex-row items-center gap-3 px-3 py-3 rounded-card ${
-                  isSelected ? 'bg-orange' : ''
+                  isSelected ? 'bg-selected' : ''
                 }`}
                 testID={
                   testID !== undefined
@@ -159,14 +159,14 @@ export function TaxChoiceSheet({
                 </View>
                 <View className="flex-1 min-w-0">
                   <Body
-                    color={isSelected ? 'white' : 'navy'}
+                    color="navy"
                     className="font-manrope-bold"
                     numberOfLines={1}
                   >
                     연봉 {e.annualSalary.toLocaleString()} {cityCurrency}
                   </Body>
                   <Tiny
-                    color={isSelected ? 'white' : 'gray-2'}
+                    color={isSelected ? 'gray' : 'gray-2'}
                     numberOfLines={1}
                   >
                     실수령 {(e.takeHomePctApprox * 100).toFixed(0)}% · 월 세금{' '}
@@ -230,8 +230,9 @@ export function TaxChoiceSheet({
                 }
               }}
               accessibilityRole="button"
+              accessibilityState={{ selected: resolved !== null && resolved.isCustom }}
               className={`flex-row items-center gap-3 px-3 py-3 rounded-card ${
-                resolved !== null && resolved.isCustom ? 'bg-orange' : ''
+                resolved !== null && resolved.isCustom ? 'bg-selected' : ''
               }`}
               testID={testID !== undefined ? `${testID}-custom-row` : undefined}
             >
@@ -244,13 +245,13 @@ export function TaxChoiceSheet({
               </View>
               <View className="flex-1 min-w-0">
                 <Body
-                  color={resolved !== null && resolved.isCustom ? 'white' : 'navy'}
+                  color="navy"
                   className="font-manrope-bold"
                 >
                   직접 입력
                 </Body>
                 <Tiny
-                  color={resolved !== null && resolved.isCustom ? 'white' : 'gray-2'}
+                  color={resolved !== null && resolved.isCustom ? 'gray' : 'gray-2'}
                 >
                   {resolved !== null && resolved.isCustom
                     ? `연봉 ${resolved.annualSalary.toLocaleString()} ${cityCurrency}`

@@ -26,6 +26,8 @@ module.exports = {
         'gray-2': '#8A98A0',
         light: '#F0F5F9',
         'light-2': '#F7FAFC',
+        // ADR-107 — 목록에서 고른 줄의 바탕 (light 보다 진한 푸른 회색).
+        selected: '#D8E4EE',
         white: '#FFFFFF',
         line: '#E4ECF2',
       },

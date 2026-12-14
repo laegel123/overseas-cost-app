@@ -1821,7 +1821,8 @@ Detail 항목 행 (36×36 이모지 박스 + 품목명 + `1.2만 → 2.2만` + �
 
 - [x] `onPress` 미지정 → 일반 View (role·state 없음) + 선택 표식 없음 = 종전 렌더 (식비·교통 불변)
 - [x] `onPress` → Pressable (`accessibilityRole='button'`) + 탭 시 호출
-- [x] `selected` → 배경 tint `bg-light` + 이름 앞 `✓` (`<testID>-check`) + `accessibilityState.selected` (행 전체 `bg-orange` 아님)
+- [x] `selected` → 배경 `bg-selected` + `accessibilityState.selected`, `✓` 없음 (ADR-107, 행 전체 `bg-orange` 아님) + 기준 도시 금액 `text-gray`·"비쌈" 글자 `text-orange-deep`
+- [x] `selected` + 쌈 → `text-blue` 그대로 / 비슷 → `text-gray`
 - [x] `selected=false` → 표식 없음 + `accessibilityState.selected=false`
 - [x] 접근성 라벨은 선택 여부와 무관 (선택은 state 로 전한다)
 - [x] `testID` 생략 → 체크 표시에도 testID 없음
@@ -1881,7 +1882,7 @@ testID — 행 `<testID>` / 막대 `<testID>-bar`.
 - [x] `barRatio=1` (최대 금액) → 가득 찬 길이
 - [x] 범위 밖 값은 [0, 1] 로 clamp
 - [x] 기준선(가운데 세로선)·퍼센트 표기가 없다 (`DiffRow` 와 다른 점)
-- [x] `selected` → 배경 tint `bg-light` + 이름 아래 "선택" 글자 + `accessibilityState.selected` (3중 인코딩)
+- [x] `selected` → 배경 `bg-selected` + `accessibilityState.selected`, "선택" 글자 없음 (ADR-107) + 트랙 `bg-white`·단위 글자 `text-gray` (아닌 줄은 `bg-line`·`text-gray-2`)
 - [x] `selected=false` → 표식 없음 + `accessibilityState.selected=false`
 - [x] 접근성 라벨은 선택 여부와 무관 (선택은 state 로 전한다)
 - [x] `onPress` → Pressable (`accessibilityRole='button'`) + 탭 시 호출
@@ -1986,7 +1987,7 @@ useTuitionChoiceStore 와 양방향 — 선택값에 따라 시트 진입 모드
 - [x] 학교 목록 + 직접 입력 행 렌더
 - [x] 금액 줄은 원 단위 (`연 3,800 EUR · 월 475,000원`) — "만원" 없음, 이모지 타일(🎓·✏️) 없음 (ADR-103, 주인 결정 2026-12-14)
 - [x] preset 탭 → store 갱신 + onDismiss 호출
-- [x] 현재 선택이 preset 인 학교 → bg-orange 강조
+- [x] 현재 선택이 preset 인 학교 → `bg-selected` + `accessibilityState.selected` (`bg-orange` 아님, ADR-107), 나머지 줄·"직접 입력" 줄은 `selected: false`
 
 **custom 모드:**
 
@@ -2020,6 +2021,7 @@ useTuitionChoiceStore 와 양방향 — 선택값에 따라 시트 진입 모드
 연봉 기준 선택 시트. tuition sheet 와 구조 동일 — 연봉 tier 목록 + 직접 입력.
 
 - [x] tier 목록 + 직접 입력 행 렌더
+- [x] 현재 선택 tier → `bg-selected` + `accessibilityState.selected` (`bg-orange` 아님, ADR-107), 나머지 줄·"직접 입력" 줄은 `selected: false`
 - [x] preset 탭 → store 갱신 + dismiss
 - [x] custom 저장 → store 에 custom kind
 - [x] 0 / 음수 입력 → save 무시
@@ -2405,7 +2407,7 @@ screens phase step 1 구현 — v1.0 1차 타겟 food + 다른 카테고리는 �
 - [x] 막대 — 2배를 넘는 원룸·셰어 100%(주황), 1베드 87.84% (막대 끝 상한 100%) (`barScalePct` 기준, 정렬 결과는 미사용)
 - [x] 축 안내 화살표 아이콘 + "쌈" / "비쌈" + 화살표 아이콘 (화살표는 `Icon` `arrow-left`·`arrow-right` — 촉이 작고 몸통이 긴 선 아이콘이고 화면 읽기에서 건너뜀, 글자 화살표 `←`·`→` 없음, 기준 도시 없음, 라벨 "막대가 왼쪽이면 서울보다 쌈, 오른쪽이면 비쌈") (`detail-rent-axis`)
 - [x] 요약 카드 — "밴쿠버 셰어하우스 월세는 서울보다" + 큰 글자 "2.7배" (앞말 "평균" 없음) + 금액 2줄(`detail-hero-line-0`·`-1`), 개수 칩·가장 비싼/싼 항목 줄 없음
-- [x] 고른 줄 표식 = 배경 tint `bg-light` + `✓`(`detail-row-<key>-check`) + `accessibilityState.selected` (색만 아님, `bg-orange` 아님)
+- [x] 고른 줄 표식 = 배경 `bg-selected` + `accessibilityState.selected`, `✓` 없음 (ADR-107, `bg-orange` 아님)
 - [x] 다른 줄(oneBed) 탭 → 요약 카드 문구·차이·금액 갱신 + 표식 이동 (목록 순서는 불변)
 - [x] rent 줄은 Pressable (accessibilityRole='button'), food 줄은 일반 View
 - [x] 기본 선택 = 'share' (셰어하우스) / store 에 oneBed 가 미리 박혀 있으면 oneBed 기준으로 mount (영속화)
@@ -2423,7 +2425,7 @@ screens phase step 1 구현 — v1.0 1차 타겟 food + 다른 카테고리는 �
 
 **고르는 목록이 아닌 카테고리:**
 
-- [x] food — 고른 줄 강조(`bg-light`·`✓`) 미적용 + 행 일반 View (`PICK_LIST_CATEGORIES` 밖)
+- [x] food — 고른 줄 강조(`bg-selected`) 미적용 + 행 일반 View (`PICK_LIST_CATEGORIES` 밖)
 
 **transport 카테고리 (ADR-103 step 2 — 식비와 같은 차이 목록 구성, 같은 JSX):**
 
@@ -2454,7 +2456,7 @@ screens phase step 1 구현 — v1.0 1차 타겟 food + 다른 카테고리는 �
 - [x] 목록 (`detail-tuition-list`) — 머리 "학교별 월 환산 학비" (개수 글자 "N곳" 없음), 줄은 **월 환산 금액이 큰 순서**
 - [x] 행 — 학교 이름(데이터의 `school` 그대로) + 월 금액(`formatKRWFull`) + 단위 "월"
 - [x] 막대 — 가장 비싼 학교가 100%, 나머지는 금액 비율, 색은 **진한 살구**(`bg-apricot` — 주황·파랑 아님)
-- [x] 고른 줄 표식 = 배경 tint `bg-light` + "선택" 글자 + `accessibilityState.selected` (색만 아님)
+- [x] 고른 줄 표식 = 배경 `bg-selected` + `accessibilityState.selected`, "선택" 글자 없음 (ADR-107)
 - [x] 다른 학교(SFU) 줄 탭 → `useTuitionChoiceStore` 갱신 + 요약 카드 문구·금액·표식 이동 (시트가 열리지 않는다)
 - [x] store 에 SFU 가 미리 박혀 있으면 SFU 기준으로 mount (영속화 — ADR-061)
 - [x] 미선택 → 첫 entry fallback (vancouver 의 UBC — `resolveTuitionChoice` 정책)
@@ -2499,7 +2501,7 @@ screens phase step 1 구현 — v1.0 1차 타겟 food + 다른 카테고리는 �
 - [x] 목록 (`detail-visa-list`) — 머리 "항목별 비용" (개수 글자 "N 항목" 없음), 줄은 **금액이 큰 순서** (정착 비용 → 신청 수수료)
 - [x] 행 — 종전 이름("비자 신청 수수료" / "정착 비용 (대략)") + 금액(`formatKRWFull`) + 단위 "1회", testID `detail-row-visa-fee`·`-settle` 유지
 - [x] 막대 — 큰 항목이 100%, 나머지는 금액 비율(수수료 10%), 색은 **진한 살구**(`bg-apricot` — 주황·파랑 아님)
-- [x] 고르는 동작 없음 — 줄이 일반 View(`accessibilityRole`·`accessibilityState` 부재) + "선택" 표식·`bg-light` 없음 + `detail-picker-change-visa`·`detail-picker-empty-visa` 없음
+- [x] 고르는 동작 없음 — 줄이 일반 View(`accessibilityRole`·`accessibilityState` 부재) + "선택" 글자·`bg-selected` 없음 + `detail-picker-change-visa`·`detail-picker-empty-visa` 없음
 - [x] 한 항목만 있는 도시 (수수료만) → 있는 줄만 (개수 글자 없음) + 합계도 그것만(147,000원) + 그 줄이 막대 기준
 - [x] 비자 데이터 없는 도시 → 빈 상태 "비자 데이터가 아직 준비되지 않았어요." + 요약 카드·직접 입력 버튼 없음, 환율 띠·출처 띠는 그대로
 - [x] 환율 띠 + 출처 띠 (제목 아래 부제 없음, 기관 이름 "캐나다 이민부 IRCC", "출처 N개" 없음)
@@ -2610,6 +2612,7 @@ visa — 양쪽 모두 실제 값 (ADR-103 step 6 — 식비와 같은 차이 �
 - [x] 초기 상태 → 두 칸 모두 `도시 선택`, `compare-tab-submit` 이 `accessibilityState.disabled`
 - [x] 칸 탭 → 도시 목록 시트에 `compare-tab-option-<id>` 전부(서울 포함) 한글 가나다순
 - [x] 도시 선택 → `useComparePairStore` 반영 + 시트 닫힘 (base·city 칸 각각)
+- [x] 그 칸에 든 도시 줄 → `bg-selected` + `accessibilityState.selected` (`bg-orange` 아님, ADR-107), 나머지는 `selected: false`
 - [x] 반대편 칸에 든 도시는 `disabled` — 눌러도 store 가 바뀌지 않음, 나머지는 `disabled: false`
 - [x] 저장된 id 가 도시 목록에 없으면 그 칸은 빈 칸 + submit 비활성 (store 값은 유지)
 - [x] 두 칸 모두 유효 → submit 활성
@@ -4751,7 +4754,7 @@ Maestro 로 자동화하지 않는다 (§18-A.1). dev build(테스트 광고 단
 
 **07-visual-a11y**
 
-- [x] `screenshots` — 온보딩/홈/Compare/상세/시트/설정 + 출처 목록/도시별 출처/처리방침 **11컷** 캡처(시각 수동 리뷰; takeScreenshot 직후 탭은 조건부 재탭 가드). 08~10 컷은 ADR-071 신규 화면 — 도시는 밴쿠버를 골라 학비·비자 출처가 렌더되는지 함께 본다. **11 컷(`11-detail-rent`)은 ADR-103 step 7 신규** — 상세의 세 모양 가운데 '고르는 목록'(줄 탭 선택 + `✓`)이 스크린샷에 빠져 있었다(차이 목록 = 04 식비, 금액 크기 목록 = 05 학비)
+- [x] `screenshots` — 온보딩/홈/Compare/상세/시트/설정 + 출처 목록/도시별 출처/처리방침 **11컷** 캡처(시각 수동 리뷰; takeScreenshot 직후 탭은 조건부 재탭 가드). 08~10 컷은 ADR-071 신규 화면 — 도시는 밴쿠버를 골라 학비·비자 출처가 렌더되는지 함께 본다. **11 컷(`11-detail-rent`)은 ADR-103 step 7 신규** — 상세의 세 모양 가운데 '고르는 목록'(줄 탭 선택 + 진한 배경 표식, ADR-107 로 `✓` 없음)이 스크린샷에 빠져 있었다(차이 목록 = 04 식비, 금액 크기 목록 = 05 학비)
 
 **08-sources-privacy** (ADR-071 신규 화면)
 
