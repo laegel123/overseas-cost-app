@@ -77,7 +77,7 @@ export function DiffSummaryCard({
 
   return (
     <View
-      style={shadows.summaryCard}
+      style={shadows.card}
       className="rounded-hero p-4 bg-orange-soft"
       testID={testID}
     >

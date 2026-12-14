@@ -35,7 +35,7 @@ export function AmountSummaryCard({
   testID,
 }: AmountSummaryCardProps): React.ReactElement {
   return (
-    <View style={shadows.summaryCard} className="rounded-hero p-4 bg-orange-soft" testID={testID}>
+    <View style={shadows.card} className="rounded-hero p-4 bg-orange-soft" testID={testID}>
       <Small color="navy" className="opacity-75">
         {caption}
       </Small>

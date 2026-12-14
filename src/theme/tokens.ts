@@ -72,17 +72,6 @@ export const shadows = {
     android: { elevation: 8 },
     default: {},
   }),
-  // 살구 요약 카드 (ADR-106) — 옅은 바탕이라 남색 카드 때(0.18)보다 훨씬 옅게.
-  summaryCard: Platform.select({
-    ios: {
-      shadowColor: colors.orange,
-      shadowOpacity: 0.1,
-      shadowRadius: 24,
-      shadowOffset: { width: 0, height: 8 },
-    },
-    android: { elevation: 2 },
-    default: {},
-  }),
 } as const;
 
 /**

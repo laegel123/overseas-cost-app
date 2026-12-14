@@ -29,8 +29,9 @@
 7. **금액 크기 막대 = 새 토큰 `apricot`(`#F5A97A`).** 카드 바탕보다 진한 살구색이고, "기준보다 비쌈" 을 뜻하는
    `orange` 와 눈으로 구별된다 (ADR-103 — 비교가 없는 막대에 주황·청록을 쓰면 거짓말이 된다). `navy-2` 토큰과
    쓰이지 않던 `gradients.navyPersonaCard` 는 지운다.
-8. **그림자.** `shadows.navyCard`(남색 0.18, 반경 32) 를 `shadows.summaryCard`(주황 0.10, 반경 24, y 8) 로 바꾼다.
-   흰 카드용 `card`·`deep` 그림자와 시트 뒤 어둡게 하는 막(`SHEET_BACKDROP_COLOR`, 남색 0.4)은 바탕색이 아니라
+8. **그림자.** `shadows.navyCard`(남색 0.18, 반경 32) 를 지우고 요약 카드는 흰 카드와 같은 `shadows.card`(남색 0.06,
+   반경 24, y 8) 를 쓴다. 주황빛 그림자(0.10)도 시뮬레이터에서 봤지만 카드 둘레에 빛무리가 져서 쓰지 않았다
+   (`docs/UI_GUIDE.md` 안티패턴 — 글로우). 흰 카드용 `card`·`deep` 그림자와 시트 뒤 어둡게 하는 막(`SHEET_BACKDROP_COLOR`, 남색 0.4)은 바탕색이 아니라
    그대로 둔다.
 9. **바꾸지 않는 것.** 문구·배치·크기, 비쌈·쌈 막대(`DiffBar`)의 색, 스위치, 광고, 앱 아이콘·스플래시.
 
@@ -57,7 +58,7 @@
 
 **결과:**
 
-- 토큰: `orange-deep`·`apricot` 추가, `teal-light`·`navy-2`·`gradients`·`shadows.navyCard` 삭제,
-  `shadows.summaryCard` 추가 (`tailwind.config.js` + `src/theme/tokens.ts` 동시 수정).
+- 토큰: `orange-deep`·`apricot` 추가, `teal-light`·`navy-2`·`gradients`·`shadows.navyCard` 삭제
+  (`tailwind.config.js` + `src/theme/tokens.ts` 동시 수정).
 - ADR-102·103 의 "남색 요약 카드"·"막대 색 `bg-navy-2`"·"쌈 `teal-light`" 서술은 이 ADR 로 대체된다 (구성·문구는 불변).
 - 권역 버튼 선택 상태의 흰 글자/주황 대비(3.08:1)는 기존 CTA 와 같은 수준의 한계로 남는다.

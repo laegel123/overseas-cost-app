@@ -104,8 +104,9 @@
 --shadow-deep:        0 20px 50px rgba(17,38,60,0.10)
 --shadow-orange-cta:  0 6px 16px  rgba(252,96,17,0.25)
 --shadow-orange-hero: 0 12px 32px rgba(252,96,17,0.25)
---shadow-summary-card: 0 8px 24px rgba(252,96,17,0.10)   /* 살구 요약 카드 (ADR-106) */
 ```
+
+살구 요약 카드는 `--shadow-card` 를 쓴다 (`--shadow-navy-card` 는 ADR-106 으로 삭제).
 
 RN 에서는 `Platform.select` 로 iOS shadow / Android elevation 모두 처리하되 토큰 값은 동일.
 

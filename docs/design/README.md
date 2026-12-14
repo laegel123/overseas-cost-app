@@ -201,7 +201,7 @@ type ItemComparison = {
 --shadow-deep:  0 20px 50px rgba(17,38,60,0.10)
 --shadow-orange-cta: 0 6px 16px rgba(252,96,17,0.25)
 --shadow-orange-hero: 0 12px 32px rgba(252,96,17,0.25)
---shadow-summary-card: 0 8px 24px rgba(252,96,17,0.10)  /* 살구 요약 카드 (ADR-106 — 남색 카드 바탕은 orange-soft 로 바뀌었다. 위 화면별 서술의 navy fill 은 hifi 시안 기준) */
+/* --shadow-navy-card 는 ADR-106 으로 삭제 — 남색 카드 바탕은 orange-soft 로 바뀌었고 요약 카드는 --shadow-card 를 쓴다. 위 화면별 서술의 navy fill 은 hifi 시안 기준 */
 ```
 
 ### Typography
