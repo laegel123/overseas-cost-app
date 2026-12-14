@@ -1,12 +1,12 @@
 /**
  * DiffSummaryCard — 상세·비교 화면의 남색 요약 카드 (ADR-102 → ADR-103).
  *
- * 식비·교통: "{도시} 식비는 서울보다" / "평균 +24%" / 비쌈·비슷·쌈 개수 칩 / 가장 비싼
- * 항목과 가장 싼 항목. 단가 합계는 보여주지 않는다 — 우유 1L 와 식당 한 끼를 더한 값은
- * 장바구니가 아니라서 읽을 수 있는 숫자가 아니다.
+ * 식비·교통: "{도시} 식비는 서울보다" / "평균 +24%" / 가장 비싼 항목과 가장 싼 항목.
+ * 단가 합계는 보여주지 않는다 — 우유 1L 와 식당 한 끼를 더한 값은 장바구니가 아니라서
+ * 읽을 수 있는 숫자가 아니다.
  *
- * 월세: 카드가 **고른 형태 하나**를 말한다 (ADR-103) — 앞말(`lead`)과 개수 칩을 넘기지
- * 않고, 큰 글자 아래 두 도시의 금액을 `lines` 로 둔다.
+ * 월세: 카드가 **고른 형태 하나**를 말한다 (ADR-103) — 앞말(`lead`)을 넘기지 않고,
+ * 큰 글자 아래 두 도시의 금액을 `lines` 로 둔다.
  *
  * 비교 화면의 합계 카드: 큰 글자가 합계끼리의 차이고(앞말 없음), `lines` 는 금액 3줄
  * (기준 합계·대상 합계·차이), 맨 아래 `footer` 줄이 무엇을 더한 값인지 말한다 (ADR-103
@@ -36,8 +36,6 @@ export type DiffSummaryCardProps = {
   lead?: string;
   /** 큰 글자 — 항목별 차이의 평균 또는 한 항목의 차이. `null` = 비교 불가 → `—`. */
   average: DiffLabel | null;
-  /** 비쌈·비슷·쌈 개수 칩. 넘기지 않으면 칩을 그리지 않는다 (월세). */
-  counts?: Record<DiffKind, number>;
   /**
    * 큰 글자 아래 금액 줄 — 월세의 "{기준} 776,667원" / "{도시} 1,605,578원".
    * 넘기지 않으면 그리지 않는다 (식비·교통 — 단가 합계는 읽을 수 없는 숫자다).
@@ -62,17 +60,10 @@ const AVERAGE_COLOR: Record<DiffKind, TextColor> = {
   down: 'teal-light',
 };
 
-const CHIPS: { kind: DiffKind; label: string; dotClass: string }[] = [
-  { kind: 'up', label: '비쌈', dotClass: 'bg-orange' },
-  { kind: 'same', label: '비슷', dotClass: 'bg-gray-2' },
-  { kind: 'down', label: '쌈', dotClass: 'bg-teal-light' },
-];
-
 export function DiffSummaryCard({
   caption,
   lead,
   average,
-  counts,
   lines,
   mostExpensive,
   cheapest,
@@ -117,21 +108,6 @@ export function DiffSummaryCard({
               <Small color="white" numberOfLines={1} className="flex-1 font-manrope-bold">
                 {line.value}
               </Small>
-            </View>
-          ))}
-        </View>
-      )}
-
-      {counts !== undefined && (
-        <View className="flex-row flex-wrap gap-1.5 mt-2.5">
-          {CHIPS.map((chip) => (
-            <View
-              key={chip.kind}
-              className="flex-row items-center gap-1.5 px-2.5 py-1 rounded-chip bg-white/10"
-              {...(testID !== undefined ? { testID: `${testID}-chip-${chip.kind}` } : {})}
-            >
-              <View className={`w-1.5 h-1.5 rounded-chip ${chip.dotClass}`} />
-              <Small color="white">{`${chip.label} ${counts[chip.kind]}`}</Small>
             </View>
           ))}
         </View>

@@ -6,7 +6,6 @@ const defaultProps: DiffSummaryCardProps = {
   caption: '밴쿠버 식비는 서울보다',
   lead: '평균',
   average: { kind: 'up', label: '+24%' },
-  counts: { up: 6, same: 3, down: 1 },
   mostExpensive: { name: '식당 한 끼', label: '2.1배' },
   cheapest: { name: '사과 1kg', label: '−46%' },
   testID: 'card',
@@ -48,11 +47,10 @@ describe('DiffSummaryCard', () => {
     });
   });
 
-  it('비쌈·비슷·쌈 개수 칩', () => {
+  it('비쌈·비슷·쌈 개수 칩은 그리지 않는다', () => {
     renderCard();
-    expect(within(screen.getByTestId('card-chip-up')).getByText('비쌈 6')).toBeTruthy();
-    expect(within(screen.getByTestId('card-chip-same')).getByText('비슷 3')).toBeTruthy();
-    expect(within(screen.getByTestId('card-chip-down')).getByText('쌈 1')).toBeTruthy();
+    expect(screen.queryByTestId('card-chip-up')).toBeNull();
+    expect(screen.queryByText(/^(비쌈|비슷|쌈) \d+$/)).toBeNull();
   });
 
   it('가장 비싼 항목 · 가장 싼 항목 한 줄씩', () => {
@@ -117,13 +115,6 @@ describe('DiffSummaryCard', () => {
       const second = screen.getByTestId('card-line-1');
       expect(within(second).getByText('밴쿠버')).toBeTruthy();
       expect(within(second).getByText('1,605,578원')).toBeTruthy();
-    });
-
-    it('개수 칩 없음 (counts 미지정)', () => {
-      render(<DiffSummaryCard {...pickProps} />);
-      expect(screen.queryByTestId('card-chip-up')).toBeNull();
-      expect(screen.queryByTestId('card-chip-same')).toBeNull();
-      expect(screen.queryByTestId('card-chip-down')).toBeNull();
     });
 
     it('가장 비싼/싼 항목 줄 없음', () => {

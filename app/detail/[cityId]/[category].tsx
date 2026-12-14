@@ -990,7 +990,7 @@ export default function DetailScreen(): React.ReactElement {
   // 월세는 고르는 목록 (ADR-060) — 아래에서 순서·요약 카드·줄 탭이 갈린다.
   const isPickList = PICK_LIST_CATEGORIES.has(cat);
   // 요약 카드가 평균이 아니라 **한 줄**을 말하는 화면 (월세의 고른 형태 / 학비·세금
-  // 도시끼리의 고른 항목) — 개수 칩·최고/최저 줄 없이 금액 두 줄을 둔다 (ADR-103).
+  // 도시끼리의 고른 항목) — 최고/최저 줄 없이 금액 두 줄을 둔다 (ADR-103).
   const isRowSummary = isPickList || isPairPick;
   // ADR-102·ADR-103 — 차이순 한 목록. 묶음(식비의 외식·식재료)을 풀어 한 번에 정렬한다.
   // 금액 크기 목록 화면은 `buildSections` 가 빈 배열을 돌려주므로 여기도 비어 있다
@@ -1028,10 +1028,10 @@ export default function DetailScreen(): React.ReactElement {
   const hideExtremes = EXTREMES_HIDDEN_CATEGORIES.has(cat);
   const summaryParts: Pick<
     DiffSummaryCardProps,
-    'lead' | 'counts' | 'lines' | 'mostExpensive' | 'cheapest'
+    'lead' | 'lines' | 'mostExpensive' | 'cheapest'
   > = isRowSummary
     ? {
-        // 카드가 한 줄만 말하므로 "평균" 앞말·개수 칩·최고/최저 줄은 없다 (ADR-103).
+        // 카드가 한 줄만 말하므로 "평균" 앞말·최고/최저 줄은 없다 (ADR-103).
         lines: [
           { label: baseCity.name.ko, value: krwOrMissing(selectedRow?.baseVal) },
           { label: city.name.ko, value: krwOrMissing(selectedRow?.cityVal) },
@@ -1041,7 +1041,6 @@ export default function DetailScreen(): React.ReactElement {
       }
     : {
         lead: '평균',
-        counts: diffSummary.counts,
         mostExpensive:
           hideExtremes || diffSummary.mostExpensive === null
             ? null
@@ -1270,18 +1269,16 @@ export default function DetailScreen(): React.ReactElement {
       </View>
 
       <View className="px-screen-x mt-4" testID={`detail-${cat}-list`}>
-        <View className="flex-row items-center justify-between mb-2">
-          {/* 한 줄을 말하는 화면은 차이순이 아니라 묶음 이름 — 월세는 + "눌러서 선택",
-              학비·세금 도시끼리는 줄이 하나뿐이라 오른쪽에 적을 것이 없다 (ADR-103). */}
-          <MonoLabel>
-            {isRowSummary ? singlePickSection?.label ?? '' : '차이가 큰 순서'}
-          </MonoLabel>
-          {isPickList ? (
-            <Tiny color="gray-2">눌러서 선택</Tiny>
-          ) : isPairPick ? null : (
-            <Tiny color="gray-2">{`${listItems.length} 항목`}</Tiny>
-          )}
-        </View>
+        {/* 목록 제목은 한 줄을 말하는 화면에만 있다 (묶음 이름) — 월세는 + "눌러서 선택",
+            학비·세금 도시끼리는 줄이 하나뿐이라 오른쪽에 적을 것이 없다 (ADR-103).
+            차이순 목록(식비·교통·도시끼리 비자)은 제목 없이 축 안내 줄이 머리 노릇을 하고
+            항목 개수도 그 줄 오른쪽에 적는다. */}
+        {isRowSummary ? (
+          <View className="flex-row items-center justify-between mb-2">
+            <MonoLabel>{singlePickSection?.label ?? ''}</MonoLabel>
+            {isPickList ? <Tiny color="gray-2">눌러서 선택</Tiny> : null}
+          </View>
+        ) : null}
         {/* ADR-089 도시끼리 모드의 학비·세금 — 도시마다 선택 줄 1개. 줄을 누르면 그
             도시의 선택 시트가 목록 모드로 열린다 (서울 모드는 화면 목록이 대신한다). */}
         {singlePickSection?.pickerCities !== undefined ? (
@@ -1335,14 +1332,34 @@ export default function DetailScreen(): React.ReactElement {
           </View>
         ) : (
           <>
-            {/* 축 안내 — 두 글자가 DiffRow 의 기준선에서 만난다. 남는 폭을 반씩 나누므로
-                basis 는 DiffRow 의 바깥 열 + 간격 (이름 88 + 10, 가격 72 + 10) 이다. */}
-            <View className="flex-row px-3 mb-1" testID={`detail-${cat}-axis`}>
-              <View className="grow basis-[98px] items-end pr-1.5">
-                <Tiny numberOfLines={1}>{`← ${baseCity.name.ko}보다 쌈`}</Tiny>
+            {/* 축 안내 — 막대 열과 같은 폭에 '← 쌈'(왼쪽 끝)·'비쌈 →'(오른쪽 끝)을 둔다.
+                글자 위치·화살표·색이 아래 막대가 뻗는 방향·색과 같다. 양옆 칸은 DiffRow 의
+                바깥 열 + 간격 (이름 88 + 10, 가격 72 + 10) 이고, 오른쪽 칸(금액 열 위)에는
+                차이순 목록의 항목 개수를 적는다. 기준 도시 이름은 화면에 쓰지 않고 (요약
+                카드가 이미 말한다) 화면 읽기용 라벨에만 남긴다. */}
+            <View className="flex-row items-center px-3 mb-1.5">
+              <View
+                className="flex-1 flex-row items-center"
+                accessible
+                accessibilityLabel={`막대가 왼쪽이면 ${baseCity.name.ko}보다 쌈, 오른쪽이면 비쌈`}
+                testID={`detail-${cat}-axis`}
+              >
+                <View className="w-[98px]" />
+                <View className="flex-1 flex-row items-center justify-between">
+                  <Tiny color="teal" className="font-manrope-bold">
+                    ← 쌈
+                  </Tiny>
+                  <Tiny color="orange" className="font-manrope-bold">
+                    비쌈 →
+                  </Tiny>
+                </View>
               </View>
-              <View className="grow basis-[82px] items-start pl-1.5">
-                <Tiny numberOfLines={1}>비쌈 →</Tiny>
+              <View className="w-[82px] items-end">
+                {isRowSummary ? null : (
+                  <Tiny color="gray-2" numberOfLines={1}>
+                    {`${listItems.length} 항목`}
+                  </Tiny>
+                )}
               </View>
             </View>
             <View className="bg-white rounded-card border border-line overflow-hidden">
