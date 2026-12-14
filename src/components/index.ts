@@ -26,8 +26,14 @@ export type { HeroCardProps, HeroCardVariant } from './cards/HeroCard';
 export { DiffSummaryCard } from './cards/DiffSummaryCard';
 export type { DiffSummaryCardProps } from './cards/DiffSummaryCard';
 
+export { AmountSummaryCard } from './cards/AmountSummaryCard';
+export type { AmountSummaryCardProps } from './cards/AmountSummaryCard';
+
 export { DiffRow } from './DiffRow';
 export type { DiffRowProps } from './DiffRow';
+
+export { AmountRow } from './AmountRow';
+export type { AmountRowProps } from './AmountRow';
 
 export { DiffBar, DIFF_TEXT_COLOR } from './DiffBar';
 export type { DiffBarProps } from './DiffBar';

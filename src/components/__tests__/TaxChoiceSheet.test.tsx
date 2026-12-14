@@ -200,4 +200,46 @@ describe('TaxChoiceSheet', () => {
       expect(screen.queryByTestId('sheet-clear-stale')).toBeNull();
     });
   });
+  // ADR-103 step 5 — TuitionChoiceSheet 와 같은 규칙 (§9.20.5).
+  describe('initialMode (ADR-103 step 5)', () => {
+    it("'custom' → 저장된 선택이 없어도 입력 모드로 열린다", () => {
+      render(
+        <TaxChoiceSheet
+          visible
+          onDismiss={jest.fn()}
+          cityId="vancouver"
+          cityCurrency="CAD"
+          cityTax={tax}
+          fx={fx}
+          initialMode="custom"
+          testID="sheet"
+        />,
+      );
+      expect(screen.getByTestId('sheet-custom-input')).toBeTruthy();
+      expect(screen.queryByTestId('sheet-preset-60000')).toBeNull();
+    });
+
+    it('미지정 → 종전 동작 (목록 모드)', () => {
+      renderSheet();
+      expect(screen.queryByTestId('sheet-custom-input')).toBeNull();
+      expect(screen.getByTestId('sheet-preset-60000')).toBeTruthy();
+    });
+
+    it("entries=0 차단이 'custom' 보다 앞선다 (저장이 silent fail 이 되지 않게)", () => {
+      render(
+        <TaxChoiceSheet
+          visible
+          onDismiss={jest.fn()}
+          cityId="ghostCity"
+          cityCurrency="USD"
+          cityTax={undefined}
+          fx={fx}
+          initialMode="custom"
+          testID="sheet"
+        />,
+      );
+      expect(screen.queryByTestId('sheet-custom-input')).toBeNull();
+      expect(screen.getByTestId('sheet-custom-disabled')).toBeTruthy();
+    });
+  });
 });

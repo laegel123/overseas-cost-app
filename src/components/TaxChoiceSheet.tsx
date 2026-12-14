@@ -32,6 +32,12 @@ export type TaxChoiceSheetProps = {
   cityCurrency: string;
   cityTax: CityCostData['tax'];
   fx: ExchangeRates;
+  /**
+   * 열릴 때의 모드 (ADR-103 step 5) — `TuitionChoiceSheet.initialMode` 와 같은 규칙.
+   * 서울 기준 상세의 "직접 입력" 줄이 `'custom'` 을 넘기고, 도시끼리 모드의 선택 줄은
+   * 넘기지 않는다. 연봉 tier 가 없는 도시는 저장이 silent fail 이라 목록(안내) 모드다.
+   */
+  initialMode?: Mode;
   testID?: string;
 };
 
@@ -44,6 +50,7 @@ export function TaxChoiceSheet({
   cityCurrency,
   cityTax,
   fx,
+  initialMode,
   testID,
 }: TaxChoiceSheetProps): React.ReactElement {
   const { choice, setChoice, clearChoice } = useTaxChoiceStore(
@@ -63,18 +70,20 @@ export function TaxChoiceSheet({
   // resolveTaxChoice 가 null 을 반환해 저장이 silent fail 인 상태에서 입력 폼만
   // 보이는 혼란을 막는다. 안내 섹션 (custom-disabled) 에 clear 버튼 추가로 stale
   // 값 제거 경로 제공.
-  const [mode, setMode] = React.useState<Mode>(
-    choice?.kind === 'custom' && hasEntries ? 'custom' : 'list',
-  );
+  // `initialMode` 가 오면 그것이 이긴다 (ADR-103 step 5). entries=0 차단이 앞선다.
+  const openMode: Mode = !hasEntries
+    ? 'list'
+    : initialMode ?? (choice?.kind === 'custom' ? 'custom' : 'list');
+  const [mode, setMode] = React.useState<Mode>(openMode);
   const [draft, setDraft] = React.useState<string>(
     choice?.kind === 'custom' ? String(choice.annualSalary) : '',
   );
 
   React.useEffect(() => {
     if (!visible) return;
-    setMode(choice?.kind === 'custom' && hasEntries ? 'custom' : 'list');
+    setMode(openMode);
     setDraft(choice?.kind === 'custom' ? String(choice.annualSalary) : '');
-  }, [visible, choice, hasEntries]);
+  }, [visible, choice, openMode]);
 
   const handlePickPreset = (annualSalary: number) => {
     setChoice(cityId, { kind: 'preset', annualSalary });

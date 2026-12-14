@@ -1971,6 +1971,40 @@ disabled + showChevron + rightText. design/README §5 (Settings).
 - [x] `testID` 미지정 → 막대에 testID 없음
 - [x] `DIFF_TEXT_COLOR` = { up: orange, same: gray-2, down: teal }
 
+### 9.20.0g `src/components/AmountRow.tsx` (ADR-103 step 5 — 금액 크기 목록 행)
+
+서울 기준 모드의 학비·세금은 서울이 0원이라 퍼센트 차이를 낼 수 없다 (ADR-103 결정 7).
+그래서 기준선 막대(`DiffBar`) 대신 **왼쪽 끝에서 시작해 그 화면의 최대 금액이 가득 차는**
+막대 하나만 그린다. 열 폭은 `DiffRow` 와 같다 (이름 88 / 막대 flex / 금액 72).
+testID — 행 `<testID>` / 막대 `<testID>-bar`.
+
+- [x] 이름 · 금액 · 단위(금액 아래 작은 글자) 렌더
+- [x] 접근성 라벨 = 이름 + 단위 + 금액
+- [x] `barRatio` → 한쪽 폭 대비 퍼센트, 색은 **남색 계열**(`bg-navy-2`) — 주황·청록 아님
+- [x] `barRatio=1` (최대 금액) → 가득 찬 길이
+- [x] 범위 밖 값은 [0, 1] 로 clamp
+- [x] 기준선(가운데 세로선)·퍼센트 표기가 없다 (`DiffRow` 와 다른 점)
+- [x] `selected` → 배경 tint `bg-light` + 이름 아래 "선택" 글자 + `accessibilityState.selected` (3중 인코딩)
+- [x] `selected=false` → 표식 없음 + `accessibilityState.selected=false`
+- [x] 접근성 라벨은 선택 여부와 무관 (선택은 state 로 전한다)
+- [x] `onPress` → Pressable (`accessibilityRole='button'`) + 탭 시 호출
+- [x] `onPress` 미지정 → 일반 View (role·state 없음)
+- [x] `isLast` → bottom border 없음
+- [x] `testID` 생략 → 막대에도 testID 없음
+
+### 9.20.0h `src/components/cards/AmountSummaryCard.tsx` (ADR-103 step 5 — 금액만 말하는 요약 카드)
+
+`DiffSummaryCard` 와 **겉모습은 같고 할 말이 다른** 카드. 차이를 말하는 카드에 `lead`·
+`counts`·`mostExpensive`·`cheapest`·`diff` 를 전부 `null` 로 넘기는 호출을 만들지 않으려고
+따로 두었다 (ADR-103 결과). testID — 카드 `<testID>` / 큰 글자 `<testID>-amount` /
+작은 줄 `<testID>-note`.
+
+- [x] 문구(`caption`) · 큰 금액(`amount`) · 작은 한 줄(`note`) 렌더
+- [x] 남색 카드 (bg-navy — `DiffSummaryCard` 와 같은 겉모습)
+- [x] 큰 금액은 흰 글자 한 줄 + `adjustsFontSizeToFit` (금액을 잘라내지 않는다)
+- [x] 차이·평균·개수 칩·극값 줄이 없다 (금액만 말하는 카드)
+- [x] `testID` 미지정 → 하위 testID 없음
+
 ### 9.20.0d `src/components/RateBand.tsx` (ADR-103 — 환율 띠 공용 부품)
 
 식비 상세(ADR-102)의 환율 띠를 상세·비교 공용 부품으로 꺼낸 것. 표시할 통화는 호출부가
@@ -2071,6 +2105,14 @@ useTuitionChoiceStore 와 양방향 — 선택값에 따라 시트 진입 모드
 - [x] entries=0 + stale custom → clear-stale 버튼 → store 도시 entry 제거 (PR #25 7차 review)
 - [x] entries=0 + choice 미존재 → clear-stale 버튼 미렌더 (PR #25 7차 review)
 
+**`initialMode` (ADR-103 step 5 — 서울 기준 상세의 "직접 입력" 줄):** 학교 고르기는 화면
+목록(§9.20.0g)이 맡고, 시트는 입력 모드로 바로 연다. 도시끼리 모드는 넘기지 않는다.
+
+- [x] `'custom'` → 저장된 선택이 없어도 입력 모드로 열린다
+- [x] `'custom'` 으로 열려도 `← 학교 목록` 으로 돌아갈 수 있다
+- [x] 미지정 → 종전 동작 (preset 선택이면 목록 모드)
+- [x] entries=0 차단이 `'custom'` 보다 앞선다 (저장이 silent fail 이 되지 않게)
+
 ### 9.20.6 `src/components/TaxChoiceSheet.tsx` (ADR-061)
 
 연봉 기준 선택 시트. tuition sheet 와 구조 동일 — 연봉 tier 목록 + 직접 입력.
@@ -2087,6 +2129,12 @@ useTuitionChoiceStore 와 양방향 — 선택값에 따라 시트 진입 모드
 - [x] entries=0 + stale custom → list 모드 + 안내 섹션 진입 (custom 모드 차단) (PR #25 6차 review)
 - [x] entries=0 + stale custom → clear-stale 버튼 → store 도시 entry 제거 (PR #25 6차 review)
 - [x] entries=0 + choice 미존재 → clear-stale 버튼 미렌더 (PR #25 6차 review)
+
+**`initialMode` (ADR-103 step 5):** tuition sheet 와 같은 규칙 (§9.20.5).
+
+- [x] `'custom'` → 저장된 선택이 없어도 입력 모드로 열린다
+- [x] 미지정 → 종전 동작 (목록 모드)
+- [x] entries=0 차단이 `'custom'` 보다 앞선다
 
 ### 9.20.3 `src/store/lastSyncBridge.ts` (app-shell phase step 4)
 
@@ -2420,10 +2468,11 @@ screens phase step 1 구현 — v1.0 1차 타겟 food + 다른 카테고리는 �
 
 **food 카테고리 (v1.0 우선):**
 
-> ADR-102 로 식비가, ADR-103 step 2·3 으로 교통·월세가 **차이 목록 구성**으로 바뀌었다 (환율 띠 → 요약 카드 → 한 목록 → 출처 띠).
-> 어느 카테고리가 이 구성을 쓰는지는 화면 파일의 `DIFF_LIST_CATEGORIES` 가, 그 가운데 고르는 목록은 `PICK_LIST_CATEGORIES`
-> 가 단일 출처다. 종전의 합계 hero·섹션 묶음·`↑2.1×` 배수·"출처 N개" 헤더 케이스는 세 카테고리에서 없어졌고, 아직 옛
-> 구성인 학비·세금·비자에서 그대로 검증한다 (옛 푸터·환율 부제의 본보기는 **비자**다).
+> ADR-102 로 식비가, ADR-103 step 2·3 으로 교통·월세가, step 5 로 학비·세금이 새 구성으로 바뀌었다 (환율 띠 → 요약 카드
+> → 목록 → 출처 띠). 어느 카테고리가 **차이 목록 구성**을 쓰는지는 화면 파일의 `DIFF_LIST_CATEGORIES` 가, 그 가운데 고르는
+> 목록은 `PICK_LIST_CATEGORIES` 가, **서울 기준 모드에서 금액 크기 목록**을 쓰는 카테고리는 `AMOUNT_LIST_CATEGORIES`
+> (학비·세금) 가 단일 출처다. 종전의 합계 hero·섹션 묶음·`↑2.1×` 배수·"출처 N개" 헤더 케이스는 **비자 하나에만** 남았고
+> (옛 푸터·환율 부제의 본보기도 **비자**다), step 6 에서 그마저 없어진다.
 
 - [x] 외식·식재료 묶음 없이 한 목록에 10 항목 (`detail-food-list`), "차이가 큰 순서" + "10 항목"
 - [x] 차이가 큰 순서(비싼 것부터) 정렬
@@ -2489,28 +2538,49 @@ screens phase step 1 구현 — v1.0 1차 타겟 food + 다른 카테고리는 �
 - [x] 도시끼리 모드: 행 "밴쿠버 102,900원" → "95,400원" / "−7%", 택시 "+31%", 정렬은 택시 → 정기권 → 1회권, "도쿄 교통은 밴쿠버보다", "← 밴쿠버보다 쌈", 환율 띠 두 통화, 출처 묶음 2개("트랜스링크"/"도쿄메트로 · 오사카메트로")
 - [ ] 페르소나=worker 시 섹션 3 "차량 운영" (v1.x)
 
-**tuition 카테고리 (단일 선택 + 직접 입력 — ADR-061):**
+**tuition 카테고리 — 서울 기준 모드 (ADR-103 결정 7 / step 5 — 금액 크기 목록):**
 
-- [x] navy hero: 선택된 학교 단가 (서울 0원 정책 — 한국 거주 기준)
-- [x] "학교 (월 환산)" 섹션 — 1 row (현재 선택)
-- [x] 미선택 → 첫 entry fallback (vancouver 의 UBC)
-- [x] preset 변경 (store) → 다른 학교 row 로 갱신
-- [x] custom 입력값 적용 → row 가 "직접 입력" 으로 표시
-- [x] row 탭 → 시트 visible (`detail-tuition-sheet-body`)
-- [x] 시트 내 학교 선택 → store 갱신 + dismiss (TuitionChoiceSheet 통합)
-- [x] 도시에 tuition 부재 → emptyText "학비 데이터가 아직 준비되지 않았어요." + 직접 입력 버튼
-- [x] hero footer = "선택된 항목 기준 (탭으로 변경)"
-- [x] 서울 학비 부재 (seoulVal=0) → `detail-row-tuition-UBC` 안 배수 텍스트가 `'신규'` 이고 `'1.0×'` 아님 (e2e-defects step 1)
+> 서울 학비가 정책상 0원이라 **서울과 견주지 않는다** (퍼센트를 낼 수 없다 — `priceDiff` 가 throw). 화면은
+> 환율 띠 → `AmountSummaryCard` → `AmountRow` 목록(비싼 순서) → 출처 띠다. 고르기는 **화면 목록의 줄 탭**이고
+> (시트를 거치지 않는다) 시트는 맨 아래 "직접 입력" 줄이 입력 모드로 연다 (§9.20.5 `initialMode`).
+> 서울 모드의 **도시끼리 모드 짝**은 아래 §도시끼리 모드 — 거기선 양쪽에 값이 있어 차이 목록을 쓴다.
 
-**tax 카테고리 (단일 선택 + 직접 입력 — ADR-061):**
+- [x] 옛 구성 없음: `detail-section-학교 (월 환산)`·이모지 타일·`detail-row-…-mult`·`detail-hero-footer`·"학교 변경 / 직접 입력 →" 문구 부재
+- [x] 요약 카드 — "밴쿠버 학비 · UBC" + 큰 글자 "월 3,675,000원" + 작은 줄 "연 44,100,000원 · 서울 기준은 0원으로 봅니다"
+- [x] 퍼센트 차이·기준선 막대·"서울 …원" 줄이 없다 (`detail-row-…-diff`·`detail-tuition-axis` 부재, 화면에 `%` 없음)
+- [x] 목록 (`detail-tuition-list`) — 머리 "학교별 월 환산 학비" + "2곳", 줄은 **월 환산 금액이 큰 순서**
+- [x] 행 — 학교 이름(데이터의 `school` 그대로) + 월 금액(`formatKRWFull`) + 단위 "월"
+- [x] 막대 — 가장 비싼 학교가 100%, 나머지는 금액 비율, 색은 **남색**(`bg-navy-2` — 주황·청록 아님)
+- [x] 고른 줄 표식 = 배경 tint `bg-light` + "선택" 글자 + `accessibilityState.selected` (색만 아님)
+- [x] 다른 학교(SFU) 줄 탭 → `useTuitionChoiceStore` 갱신 + 요약 카드 문구·금액·표식 이동 (시트가 열리지 않는다)
+- [x] store 에 SFU 가 미리 박혀 있으면 SFU 기준으로 mount (영속화 — ADR-061)
+- [x] 미선택 → 첫 entry fallback (vancouver 의 UBC — `resolveTuitionChoice` 정책)
+- [x] 환율 띠 + 출처 띠 (제목 아래 부제 없음, 학비 출처는 기관 표에 없어 **줄인 이름**·영문 없음 — §9.3.3)
+- [x] 광고 footer 는 ready 화면에 그대로 (ADR-077)
 
-- [x] navy hero: 선택된 연봉 tier 의 월 세금 (서울 0원)
-- [x] "월 세금 (대략)" 섹션 — 1 row (현재 선택)
-- [x] 미선택 → 첫 tier fallback (vancouver 의 60000)
-- [x] preset 변경 → 다른 tier row 로 갱신
-- [x] custom 입력값 → row 가 "(직접 입력)" 라벨
-- [x] row 탭 → 세금 시트 visible
-- [x] 도시에 tax 부재 → emptyText "세금 데이터가 아직 준비되지 않았어요."
+직접 입력 (주인 결정 2026-12-11 — 목록 맨 아래 줄, testID 는 종전 `detail-picker-change-tuition` 유지):
+
+- [x] 고른 값이 아니면 이름 + `›` 만 (금액·막대 없음) + **항상 맨 아래** (금액 순서와 무관)
+- [x] 줄 탭 → 시트가 **입력 모드**로 열린다 (`detail-tuition-sheet-preset-UBC` 부재 = 학교 목록을 거치지 않는다)
+- [x] 직접 입력 값이 선택되면 그 줄이 고른 줄 + 금액·막대(막대 기준 최댓값에 직접 입력 값도 들어간다) + 요약 카드 "… · 직접 입력"
+- [x] 직접 입력 뒤 학교 줄을 누르면 preset 으로 돌아간다 (store 규칙대로 덮어쓰기)
+
+학비 데이터가 없는 도시:
+
+- [x] 빈 상태 "학비 데이터가 아직 준비되지 않았어요." + `detail-picker-empty-tuition` 버튼, 요약 카드 없음 (할 말이 없다)
+- [x] 데이터가 없어도 직접 입력 값이 있으면 요약 카드 + "직접 입력" 줄 하나 (`resolveTuitionChoice` 가 custom 을 통과시킨다)
+
+**tax 카테고리 — 서울 기준 모드 (ADR-103 step 5 — 학비와 같은 틀·같은 코드 경로):**
+
+> **v1.0 실데이터는 21개 도시 모두 `tax` 가 비어 있다** (ADR-089) — 값이 있는 경로는 fixture 로만 검증된다.
+
+- [x] 실데이터 모양 (tax 없음) → 빈 상태 "세금 데이터가 아직 준비되지 않았어요." + `detail-picker-empty-tax` 버튼 + 환율 띠·출처 띠는 그대로
+- [x] 옛 구성 없음: `detail-section-월 세금 (대략)`·`detail-row-…-mult`·`detail-hero-footer` 부재
+- [x] 요약 카드 — "밴쿠버 세금 · 연봉 5880만원" + "월 1,274,000원" + "연 15,288,000원 · 서울 기준은 0원으로 봅니다" (연봉 표기는 `taxChoiceName` 의 만원 표기 그대로 — 값이 아니라 **선택지의 이름**이라 시트 안 표기와 같아야 한다)
+- [x] 목록 (`detail-tax-list`) — 머리 "연봉별 월 세금 (대략)" + "3개", **월 세금이 큰 순서**, 행 testID `detail-row-tax-<연봉>`
+- [x] 고른 줄은 기본 선택(첫 tier) — 금액 순서와 무관하게 표식이 붙는다
+- [x] 줄 탭 → `setTaxChoice(cityId, {kind:'preset', annualSalary})` + 요약 카드 갱신 (시트를 거치지 않는다)
+- [x] "직접 입력" 줄 (`detail-picker-change-tax`) → 시트가 입력 모드로 열리고, 값이 있으면 그 줄이 고른 줄 + "(직접 입력)" 꼬리가 요약 카드에
 - [ ] 페르소나=student 시 진입 차단 (v1.x)
 
 **visa 카테고리:**
@@ -2569,27 +2639,28 @@ visa — 양쪽 모두 실제 값 (왼쪽 0원·`'신규'` 는 서울 모드 전
 - [x] `detail-row-visa-fee` = `14.7만원 → 2.7만원` / `↓0.2×`, `'신규'` 부재
 - [x] `detail-row-visa-settle` = `147만원 → 180만원`
 
-학비·세금 도시별 선택 줄 (**이 step 의 핵심 실패 조건** — 한쪽 선택이 반대쪽 계산에 섞이면 실패):
+학비·세금 도시별 선택 줄 (**이 step 의 핵심 실패 조건** — 한쪽 선택이 반대쪽 계산에 섞이면 실패). ADR-103 step 5 로 표기가 원 단위·퍼센트가 됐고 (서울 기준 모드와 달리 양쪽에 값이 있어 **차이 목록 구성**이다) 선택 줄 자체는 종전 그대로다:
 
-- [x] 선택 줄 2개 — `detail-picker-city-vancouver` / `detail-picker-city-tokyo` 에 각 도시 한글명 + 현재 선택 항목 (UBC / 東京大学). 서울 모드 전용 `detail-picker-change-tuition` 은 미렌더
-- [x] 값 1행 `detail-row-tuition-pair` = `367.5만원 → 40.2만원` / `↓0.1×`
-- [x] hero caption `"학비 · 선택 항목"` + footer `"도시별 선택 항목 기준 (바꾸기로 변경)"`
-- [x] 기준 도시 줄 탭 → **그 도시** 학교 목록 시트 (`detail-tuition-sheet-preset-UBC` / `-SFU` 존재, 도쿄 학교 부재) + 시트 선택이 `choices['vancouver']` 에만 기록 (`choices['tokyo']` 는 undefined)
+- [x] 선택 줄 2개 — `detail-picker-city-vancouver` / `detail-picker-city-tokyo` 에 각 도시 한글명 + 현재 선택 항목 (UBC / 東京大学). 서울 기준 모드 전용 "직접 입력" 줄(`detail-picker-change-tuition`) 은 미렌더
+- [x] 값 비교 행 1개 `detail-row-tuition-pair` (이름 "선택 항목") = `밴쿠버 3,675,000원` → `401,850원` / `−89%` + 막대 100% (유일한 행이라 그 화면의 최대 차이) + 축 안내 `detail-tuition-axis`. 옛 `-mult`·`detail-section-학교 (월 환산)`·`detail-hero-footer` 부재
+- [x] 요약 카드 — `"도쿄 학비는 밴쿠버보다"` + 큰 글자 `−89%` (앞말 "평균" 없음) + 금액 두 줄(`detail-hero-line-0`·`-1`), 개수 칩·극값 줄 없음. 목록 머리는 묶음 이름(`학교 (월 환산)`) 이고 오른쪽에 "N 항목"·"눌러서 선택" 모두 없다 (줄이 하나뿐)
+- [x] 환율 띠에 두 통화(`detail-rate-CAD`/`-JPY`) + 제목 아래 부제 없음 + 출처 띠 도시별 묶음 2개 ("출처 N개" 없음)
+- [x] 기준 도시 줄 탭 → **그 도시** 학교 목록 시트 (`detail-tuition-sheet-preset-UBC` / `-SFU` 존재, 도쿄 학교 부재) + 시트 선택이 `choices['vancouver']` 에만 기록 (`choices['tokyo']` 는 undefined). 시트는 **목록 모드** (`initialMode` 를 넘기지 않는다 — §9.20.5)
 - [x] 대상 도시 줄 탭 → 도쿄 학교 목록 시트 (`-preset-東京大学` / `-早稲田大学`, UBC 부재)
-- [x] 대상(도쿄) 선택만 早稲田 로 바꿔도 기준(밴쿠버 SFU 285.8만원) 불변 → `285.8만원 → 112.5만원`
-- [x] tax 양쪽 결측 (v1.0 실데이터 모양) → 빈 상태 **1회** (`세금 데이터가 아직 준비되지 않았어요.` 1개) + 선택 줄 없음 + `detail-picker-empty-tax` 없음 (entries 없으면 직접 입력이 silent fail — ADR-089)
-- [x] tax 양쪽 데이터 있음 (fixture) → 학비와 같은 구조: 선택 줄 `연봉 5880만원` / `연봉 4500만원`, `detail-row-tax-pair` = `127.4만원 → 75만원` / `↓0.6×`, 줄 탭 시 그 도시의 연봉 목록 (`detail-tax-sheet-preset-5000000`, 밴쿠버 tier 부재)
+- [x] 대상(도쿄) 선택만 早稲田 로 바꿔도 기준(밴쿠버 SFU `2,858,333원`) 불변 → 대상만 `1,125,000원` 으로 갱신
+- [x] tax 양쪽 결측 (v1.0 실데이터 모양) → 빈 상태 **1회** (`세금 데이터가 아직 준비되지 않았어요.` 1개) + 선택 줄 없음 + `detail-picker-empty-tax` 없음 (entries 없으면 직접 입력이 silent fail — ADR-089) + 요약 카드 큰 글자 `—` + 축 안내·비교 행 없음
+- [x] tax 양쪽 데이터 있음 (fixture) → 학비와 같은 구조: 선택 줄 `연봉 5880만원` / `연봉 4500만원`, `detail-row-tax-pair` = `밴쿠버 1,274,000원` → `750,000원` / `−41%`, 요약 카드 `"도쿄 세금은 밴쿠버보다"` (조사는 라벨 `세금` → `은`), 줄 탭 시 그 도시의 연봉 목록 (`detail-tax-sheet-preset-5000000`, 밴쿠버 tier 부재)
 
 결측 표기 (한쪽만 값 없음 — 실데이터로는 발생하지 않는 조합, fixture 로만 검증):
 
-- [x] 대상 도시에 학비 없음 → 행 `367.5만원 → —`, 배수(`-mult`) 미표시, **`0원` 표기 없음**, hero 도 `—` + 가운데 배수 미표시 (`신규` 아님)
+- [x] 대상 도시에 학비 없음 → 행 `밴쿠버 3,675,000원` + `—`, 차이(`-diff`)·막대(`-bar`) 미표시, **`0원` 표기 없음**, 요약 카드도 큰 글자 `—` + 그쪽 금액 줄 `—` (배수·`신규` 아님)
 - [x] 결측 쪽 선택 줄은 유지하고 `데이터 없음` 표기
 - [x] 합계 모드 (visa) — 한쪽만 결측인 행은 양쪽 합계에서 제외. 모든 행이 결측이면 hero 좌·우 모두 `—` + 배수 미표시 (0원 표기 없음)
 
 출처 — 도시별 묶음 (ADR-076, 화면에 나온 값의 출처는 화면에):
 
 - [x] 묶음 2개 (`detail-sources-city-vancouver` / `-tokyo`) 에 도시명 소제목 + 그 도시 출처명, 개수는 합 (`출처 2개`)
-- [x] 한쪽 도시에 그 카테고리 출처가 없으면 그 묶음만 `출처 정보가 없어요` (tax: 밴쿠버 1 + 도쿄 0 → `출처 1개`)
+- [x] 한쪽 도시에 그 카테고리 출처가 없으면 그 묶음만 `출처 정보가 없어요` (tax: 밴쿠버 1 + 도쿄 0). 세금도 step 5 로 출처 **띠**를 쓰므로 "출처 N개" 헤더는 없고 기관 이름(`detail-source-vancouver-0`)이 나온다
 
 에러 분기 / 광고:
 
@@ -4738,10 +4809,10 @@ Maestro 로 자동화하지 않는다 (§18-A.1). dev build(테스트 광고 단
 - [x] `category-food` — 식비 상세: 외식/식재료 섹션 + 출처 + 뒤로
 - [x] `category-transport` — 교통 상세 (ADR-103 step 2): Compare 교통 카드 → `detail-hero` + "평균" + `detail-rate` + `detail-transport-list` + `detail-row-monthlyPass` + `detail-sources` → 뒤로 Compare 복귀 (step 3 에서 실기 통과)
 - [x] `rent-inline-cycle` — 월세 상세 (ADR-103 step 3): `detail-rent-list` → 줄 탭으로 주거형태 단일 선택, 요약 카드 문구 반영(`.*1베드룸 월세는.*` → `.*셰어하우스 월세는.*`, ADR-060). Maestro 텍스트 단정은 전체 매칭이라 앞뒤 `.*` 필요
-- [x] `tuition-sheet` — 학교 시트: preset(UBC/SFU/BCIT) + 직접 입력 (ADR-061; 저장은 조건부 재탭)
-- [x] `tax-nodata` — deep link 진입 → 세금 데이터 없음 검증. **시트 본문 텍스트는 접근성 미노출로 backdrop 오픈만 검증** (딥링크 의존)
+- [x] `tuition-sheet` — 학비 서울 기준 상세 (ADR-103 step 5): `detail-tuition-list` → **학교 줄 탭으로 바로 선택**(`detail-row-tuition-SFU` → 요약 카드 `.*학비 · SFU.*`, 시트 안 열림) → 맨 아래 "직접 입력" 줄(`detail-picker-change-tuition`) → 시트가 **입력 모드**(`학비 직접 입력`, 학교 목록 부재) → 저장 → `.*학비 · 직접 입력.*` (ADR-061 의 시트 preset 경로는 §9.20.5 Jest 가 맡는다. 파일 이름은 PLAN.md 배치 인덱스 때문에 유지)
+- [x] `tax-nodata` — deep link 진입 → 세금 데이터 없음 검증. **시트 본문 텍스트는 접근성 미노출로 backdrop 오픈만 검증** (딥링크 의존). step 5 로 화면이 바뀌었지만 빈 상태 문구·`detail-picker-empty-tax` 는 그대로라 flow 무수정
 - [x] `sources` — 상세 하단 '출처 N개' 표기
-- [ ] `city-pair-tuition` — 도시끼리 학비 상세: 도시별 선택 줄 2개, 밴쿠버만 SFU 로 변경 → 배수 `↑1.3×`→`↑1.9×`, 토론토 시트엔 토론토 학교만 (ADR-089 · 두 도시 모두 CAD 라 배수가 환율 무관)
+- [ ] `city-pair-tuition` — 도시끼리 학비 상세: 요약 카드 `.*학비는 밴쿠버보다.*` + `detail-tuition-list`, 도시별 선택 줄 2개, 밴쿠버만 SFU 로 변경 → 차이 `+33%`→`+88%` (`detail-row-tuition-pair-diff`, ADR-103 step 5 로 `-mult` 배수 `↑1.3×`/`↑1.9×` 에서 바뀌었다), 토론토 시트엔 토론토 학교만 (ADR-089 · 두 도시 모두 CAD 라 차이가 환율 무관)
 
 **06-settings**
 

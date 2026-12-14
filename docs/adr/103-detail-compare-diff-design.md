@@ -104,6 +104,32 @@
   `CATEGORY_LABEL` 과 같은 자리에서 한 번만 정한다.
 - 비교 화면의 환율 부제가 사라지므로, `PersonaTag` 편차 행(`docs/UI_GUIDE.md` §v1.0 구현 현황)의 "subtitle
   `1 CAD = 980원 · 04-27`" 서술은 step 4 에서 고친다.
+- **결정 7 의 금액만 보여 주는 구성은 부품 2개로 구현했다 (step 5).** 차이를 말하는 카드·행에 `null` 을 줄줄이
+  넘기는 호출을 만들지 않으려고 겉모습만 같은 작은 부품을 따로 뒀다 — `src/components/cards/AmountSummaryCard.tsx`
+  (`caption`·`amount`·`note` 세 줄, 남색 `DiffSummaryCard` 와 같은 배경·모서리·그림자·글자 크기)와
+  `src/components/AmountRow.tsx`(`name`·`amount`·`unit`·`barRatio`·`selected?`·`onPress?`·`isLast?`·`testID?`).
+  막대 색은 **남색 `bg-navy-2`**, 트랙은 `bg-line` 이다 — 주황·청록(`DIFF_TEXT_COLOR`)은 "기준보다 비쌈/쌈" 의
+  뜻이라 비교가 없는 막대에 쓰면 거짓말이 된다. 열 폭(이름 88 / 막대 flex / 금액 72)은 `DiffRow` 와 같아
+  상세 화면끼리 세로줄이 어긋나지 않는다. 고른 줄 표식은 `DiffRow` 의 `✓` 대신 이름 **아래** "선택" 글자다
+  (이름 열이 88 뿐이라 긴 학교 이름 앞에 글자를 더 붙이지 않는다) — 배경 tint·`accessibilityState.selected` 는 같다.
+- **갈림은 화면 파일의 `AMOUNT_LIST_CATEGORIES`(`tuition`·`tax`) 한 곳이고 서울 기준 모드만 탄다 (step 5).**
+  도시끼리 모드의 학비·세금은 `DIFF_LIST_CATEGORIES` 쪽(식비와 같은 JSX)으로 합쳐 넣었고(`isPairPick`),
+  요약 카드가 평균이 아니라 한 줄을 말하는 화면은 월세와 한 깃발(`isRowSummary`)로 묶었다. 서울 기준 모드의
+  `buildSections` tuition·tax 분기는 빈 배열을 돌려주고 목록은 순수 함수 `buildAmountList` 가 만든다.
+- **선택 시트에 더한 것은 `initialMode?: 'list' | 'custom'` 하나뿐이다 (step 5).** 서울 기준 모드의 "직접 입력"
+  줄만 `'custom'` 을 넘기고(학교·연봉 고르기는 화면 목록이 맡아 시트의 목록 모드를 거칠 이유가 없다),
+  도시끼리 모드의 선택 줄은 넘기지 않아 종전 동작 그대로다. entries=0 도시의 차단(저장이 silent fail 이 되는
+  것을 막는 기존 가드)은 이 prop 보다 앞선다.
+- **testID (step 5)** — 생긴 것: `detail-tuition-list`·`detail-tax-list`, `detail-row-tuition-<school>`·
+  `detail-row-tax-<연봉>`(+`-bar`), `detail-hero-amount`·`detail-hero-note`, 도시끼리의 `detail-tuition-axis`·
+  `detail-tax-axis`·`detail-row-tuition-pair-diff`·`-bar`. 없어진 것: `detail-section-학교 (월 환산)`·
+  `detail-section-월 세금 (대략)`·`detail-row-…-mult`·`detail-hero-footer`(학비·세금). 유지한 것(Maestro flow 3개가
+  의존): `detail-picker-city-<도시 id>`·`detail-picker-change-<kind>`(이제 "직접 입력" 줄)·`detail-picker-empty-<kind>`·
+  `detail-row-tuition-pair`·`detail-row-tax-pair`·`detail-tuition-sheet*`·`detail-tax-sheet*`.
+- **옛 구성 트리에 남은 카테고리는 비자 하나다 (step 5 뒤).** 학비·세금 전용이던 분기 — `heroCaption`·`heroFooter`
+  의 선택 문구, `baseHeroVal`/`cityHeroVal` 의 `selectedRow` 분기, `GroceryRow` 의 `onPress`·`selected` 전달,
+  "학교 변경 / 직접 입력 →" 줄, 빈 상태의 직접 입력 버튼, 섹션 머리의 `pickerKind` 조건 — 은 도달 불가가 되어
+  지웠다. `GroceryRow.tsx`·`HeroCard.tsx` 파일 자체는 비자가 아직 써서 남겼다 (정리는 step 7).
 - Maestro flow 는 화면마다 그 step 에서 맞추고, step 7 에서 전체를 한 번 돌린다.
 
 **알려진 한계:**

@@ -34,6 +34,14 @@ export type TuitionChoiceSheetProps = {
   cityCurrency: string;
   cityTuition: CityCostData['tuition'];
   fx: ExchangeRates;
+  /**
+   * 열릴 때의 모드 (ADR-103 step 5). 서울 기준 상세는 학교 고르기를 화면 목록이 맡고
+   * 시트를 여는 길이 "직접 입력" 줄뿐이라 `'custom'` 을 넘겨 입력 모드로 바로 연다.
+   * 넘기지 않으면 종전 동작 (저장된 custom 선택이 있으면 custom, 아니면 목록) —
+   * 도시끼리 모드의 선택 줄은 넘기지 않는다. 학교 데이터가 없는 도시는 입력이
+   * silent fail 이라 이 prop 과 무관하게 목록(안내) 모드다.
+   */
+  initialMode?: Mode;
   testID?: string;
 };
 
@@ -46,6 +54,7 @@ export function TuitionChoiceSheet({
   cityCurrency,
   cityTuition,
   fx,
+  initialMode,
   testID,
 }: TuitionChoiceSheetProps): React.ReactElement {
   const { choice, setChoice, clearChoice } = useTuitionChoiceStore(
@@ -65,18 +74,21 @@ export function TuitionChoiceSheet({
   // null 처리하는 것과 sheet 동작 사이의 비대칭 (Detail 만 표시) 차단. seoul
   // 호출에도 같은 tuitionChoice 가 패스되어 custom 우회 시 서울 학비 0원 정책
   // 위배 위험이 있어 sheet 단계에서 차단 (TaxChoiceSheet 와 동일 패턴).
-  const [mode, setMode] = React.useState<Mode>(
-    choice?.kind === 'custom' && hasEntries ? 'custom' : 'list',
-  );
+  // `initialMode` 가 오면 그것이 이긴다 (ADR-103 step 5 — 화면의 "직접 입력" 줄).
+  // entries=0 차단은 그보다 앞선다.
+  const openMode: Mode = !hasEntries
+    ? 'list'
+    : initialMode ?? (choice?.kind === 'custom' ? 'custom' : 'list');
+  const [mode, setMode] = React.useState<Mode>(openMode);
   const [draft, setDraft] = React.useState<string>(
     choice?.kind === 'custom' ? String(choice.annual) : '',
   );
 
   React.useEffect(() => {
     if (!visible) return;
-    setMode(choice?.kind === 'custom' && hasEntries ? 'custom' : 'list');
+    setMode(openMode);
     setDraft(choice?.kind === 'custom' ? String(choice.annual) : '');
-  }, [visible, choice, hasEntries]);
+  }, [visible, choice, openMode]);
 
   const handlePickPreset = (school: string) => {
     setChoice(cityId, { kind: 'preset', school });

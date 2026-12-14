@@ -249,4 +249,64 @@ describe('TuitionChoiceSheet', () => {
       expect(screen.queryByTestId('sheet-clear-stale')).toBeNull();
     });
   });
+  // ADR-103 step 5 — 서울 기준 상세의 "직접 입력" 줄이 시트를 입력 모드로 바로 연다
+  // (학교 고르기는 화면 목록이 맡는다). 넘기지 않으면 종전 동작 그대로여야 한다.
+  describe('initialMode (ADR-103 step 5)', () => {
+    it("'custom' → 저장된 선택이 없어도 입력 모드로 열린다", () => {
+      render(
+        <TuitionChoiceSheet
+          visible
+          onDismiss={jest.fn()}
+          cityId="paris"
+          cityCurrency="EUR"
+          cityTuition={tuition}
+          fx={fx}
+          initialMode="custom"
+          testID="sheet"
+        />,
+      );
+      expect(screen.getByTestId('sheet-custom-input')).toBeTruthy();
+      expect(screen.queryByTestId('sheet-preset-Sorbonne')).toBeNull();
+    });
+
+    it("'custom' 으로 열려도 ← 학교 목록 으로 돌아갈 수 있다", () => {
+      render(
+        <TuitionChoiceSheet
+          visible
+          onDismiss={jest.fn()}
+          cityId="paris"
+          cityCurrency="EUR"
+          cityTuition={tuition}
+          fx={fx}
+          initialMode="custom"
+          testID="sheet"
+        />,
+      );
+      fireEvent.press(screen.getByTestId('sheet-back'));
+      expect(screen.getByTestId('sheet-preset-Sorbonne')).toBeTruthy();
+    });
+
+    it('미지정 → 종전 동작 (preset 선택이면 목록 모드)', () => {
+      renderSheet();
+      expect(screen.queryByTestId('sheet-custom-input')).toBeNull();
+      expect(screen.getByTestId('sheet-preset-Sorbonne')).toBeTruthy();
+    });
+
+    it("entries=0 차단이 'custom' 보다 앞선다 (저장이 silent fail 이 되지 않게)", () => {
+      render(
+        <TuitionChoiceSheet
+          visible
+          onDismiss={jest.fn()}
+          cityId="ghostCity"
+          cityCurrency="EUR"
+          cityTuition={undefined}
+          fx={fx}
+          initialMode="custom"
+          testID="sheet"
+        />,
+      );
+      expect(screen.queryByTestId('sheet-custom-input')).toBeNull();
+      expect(screen.getByTestId('sheet-custom-disabled')).toBeTruthy();
+    });
+  });
 });

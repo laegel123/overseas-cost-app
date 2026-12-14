@@ -693,161 +693,401 @@ describe('DetailScreen', () => {
     });
   });
 
-  describe('tuition 카테고리 (ADR-061: 단일 선택 + 시트)', () => {
-    it('도시 데이터 있는 경우 학교 섹션 + 1 row (선택된 학교)', async () => {
-      setupMocks({ category: 'tuition' });
+  describe('tuition 카테고리 — 서울 기준 모드 (ADR-103 결정 7 — 금액 크기 목록)', () => {
+    // fx CAD=980 · 밴쿠버 fixture: UBC 연 45,000 / SFU 연 35,000.
+    // 월 환산 = 연 ÷ 12 × 980 → UBC 3,675,000원 · SFU 2,858,333원.
+    // 서울 학비는 정책상 0원이라 **서울과 견주지 않는다** — 퍼센트·기준선 막대 없음.
+    async function renderTuition(overrides?: Parameters<typeof setupMocks>[0]) {
+      setupMocks({ category: 'tuition', ...overrides });
       render(<DetailScreen />);
       await flush();
-      expect(screen.getByTestId('detail-section-학교 (월 환산)')).toBeTruthy();
-      // 첫 entry fallback — UBC (vancouver fixture)
-      expect(screen.getByTestId('detail-row-tuition-UBC')).toBeTruthy();
-      // 다른 학교 (SFU) 는 노출 안 됨 (단일 선택 1 row)
-      expect(screen.queryByTestId('detail-row-tuition-SFU')).toBeNull();
+    }
+
+    it('옛 구성(섹션 묶음·이모지 타일·배수·hero footer·변경 줄 문구)은 없다', async () => {
+      await renderTuition();
+      expect(screen.queryByTestId('detail-section-학교 (월 환산)')).toBeNull();
+      expect(screen.queryByTestId('detail-hero-footer')).toBeNull();
+      expect(screen.queryByTestId('detail-row-tuition-UBC-mult')).toBeNull();
+      expect(screen.queryByTestId('detail-row-tuition-UBC-emoji-box')).toBeNull();
+      expect(screen.queryByText(/학교 변경/)).toBeNull();
+      // 학비 화면에 만원 표기가 남지 않는다 (ADR-103 결정 2).
+      expect(within(screen.getByTestId('detail-screen')).queryByText(/만원/)).toBeNull();
     });
 
-    it('서울 학비 데이터 부재 — seoulVal=0 정책 (한국 거주 기준)', async () => {
-      // seoul 에 tuition 없음 — 기본 fixture 그대로
-      setupMocks({ category: 'tuition' });
-      render(<DetailScreen />);
-      await flush();
-      // 서울 0원 → computeMultiplier 가 '신규' 반환 → 행 배수도 hero 와 동일하게 '신규'.
-      // 이전엔 호출부가 '신규' 를 1 로 강등해 "1.0×" 로 표기됐다 (E2E 결함 1).
-      const row = screen.getByTestId('detail-row-tuition-UBC');
-      expect(within(row).getByText('신규')).toBeTruthy();
-      expect(within(row).queryByText('1.0×')).toBeNull();
+    it('요약 카드 — "{도시} 학비 · {고른 학교}" / 월 금액 / 연 금액 + 서울 안내', async () => {
+      await renderTuition();
+      const hero = screen.getByTestId('detail-hero');
+      expect(within(hero).getByText('밴쿠버 학비 · UBC')).toBeTruthy();
+      expect(screen.getByTestId('detail-hero-amount').props.children).toBe(
+        '월 3,675,000원',
+      );
+      expect(screen.getByTestId('detail-hero-note').props.children).toBe(
+        '연 44,100,000원 · 서울 기준은 0원으로 봅니다',
+      );
     });
 
-    it('preset 변경 — store 갱신 시 다른 학교가 row 로 표시', async () => {
-      setupMocks({ category: 'tuition' });
-      render(<DetailScreen />);
-      await flush();
-      expect(screen.getByTestId('detail-row-tuition-UBC')).toBeTruthy();
+    it('퍼센트 차이·기준선 막대·"서울 …원" 줄이 없다 (서울 0원과는 견줄 수 없다)', async () => {
+      await renderTuition();
+      const list = screen.getByTestId('detail-tuition-list');
+      expect(within(list).queryByText(/%/)).toBeNull();
+      expect(screen.queryByTestId('detail-row-tuition-UBC-diff')).toBeNull();
+      expect(screen.queryByTestId('detail-tuition-axis')).toBeNull();
+      expect(
+        within(screen.getByTestId('detail-screen')).queryByText(/서울 0원/),
+      ).toBeNull();
+      // 개수 칩·최고/최저 줄도 없다 (금액만 말하는 카드).
+      expect(screen.queryByTestId('detail-hero-chip-up')).toBeNull();
+      expect(screen.queryByTestId('detail-hero-average')).toBeNull();
+    });
+
+    it('목록 — 머리 "학교별 월 환산 학비" + "2곳", 금액이 큰 순서', async () => {
+      await renderTuition();
+      const list = screen.getByTestId('detail-tuition-list');
+      expect(within(list).getByText('학교별 월 환산 학비'.toUpperCase())).toBeTruthy();
+      expect(within(list).getByText('2곳')).toBeTruthy();
+      expect(
+        within(list)
+          .getAllByTestId(/^detail-row-tuition-[^-]+$/)
+          .map((node) => node.props.testID),
+      ).toEqual(['detail-row-tuition-UBC', 'detail-row-tuition-SFU']);
+    });
+
+    it('행 — 학교 이름 + 월 금액 + 단위 "월"', async () => {
+      await renderTuition();
+      const ubc = screen.getByTestId('detail-row-tuition-UBC');
+      expect(within(ubc).getByText('UBC')).toBeTruthy();
+      expect(within(ubc).getByText('3,675,000원')).toBeTruthy();
+      expect(within(ubc).getByText('월')).toBeTruthy();
+      expect(
+        within(screen.getByTestId('detail-row-tuition-SFU')).getByText('2,858,333원'),
+      ).toBeTruthy();
+    });
+
+    it('막대 — 가장 비싼 학교가 가득 차고 나머지는 금액 비율 (남색, 주황·청록 아님)', async () => {
+      await renderTuition();
+      const ubcBar = screen.getByTestId('detail-row-tuition-UBC-bar');
+      expect(ubcBar.props.style).toMatchObject({ width: '100%' });
+      expect(ubcBar.props.className).toContain('bg-navy-2');
+      expect(ubcBar.props.className).not.toContain('bg-orange');
+      expect(ubcBar.props.className).not.toContain('bg-teal');
+      // SFU = 35 / 45
+      expect(
+        parseFloat(screen.getByTestId('detail-row-tuition-SFU-bar').props.style.width),
+      ).toBeCloseTo(77.78, 1);
+    });
+
+    it('고른 줄 표식 — 배경 tint + "선택" + accessibilityState.selected', async () => {
+      await renderTuition();
+      const ubc = screen.getByTestId('detail-row-tuition-UBC');
+      expect(ubc.props.className).toContain('bg-light');
+      expect(ubc.props.accessibilityState).toEqual({ selected: true });
+      expect(within(ubc).getByText('선택')).toBeTruthy();
+
+      const sfu = screen.getByTestId('detail-row-tuition-SFU');
+      expect(sfu.props.className).not.toContain('bg-light');
+      expect(sfu.props.accessibilityState).toEqual({ selected: false });
+      expect(within(sfu).queryByText('선택')).toBeNull();
+    });
+
+    it('SFU 줄 탭 → store 갱신 + 요약 카드·표식이 SFU 로 (시트를 거치지 않는다)', async () => {
+      await renderTuition();
+      expect(screen.queryByTestId('detail-tuition-sheet-body')).toBeNull();
 
       await act(async () => {
-        useTuitionChoiceStore
-          .getState()
-          .setTuitionChoice('vancouver', { kind: 'preset', school: 'SFU' });
+        fireEvent.press(screen.getByTestId('detail-row-tuition-SFU'));
       });
 
-      expect(screen.getByTestId('detail-row-tuition-SFU')).toBeTruthy();
-      expect(screen.queryByTestId('detail-row-tuition-UBC')).toBeNull();
+      expect(useTuitionChoiceStore.getState().choices['vancouver']).toEqual({
+        kind: 'preset',
+        school: 'SFU',
+      });
+      // 시트는 열리지 않는다 (줄 탭은 바로 선택).
+      expect(screen.queryByTestId('detail-tuition-sheet-body')).toBeNull();
+
+      expect(
+        within(screen.getByTestId('detail-hero')).getByText('밴쿠버 학비 · SFU'),
+      ).toBeTruthy();
+      expect(screen.getByTestId('detail-hero-amount').props.children).toBe(
+        '월 2,858,333원',
+      );
+      expect(screen.getByTestId('detail-hero-note').props.children).toBe(
+        '연 34,300,000원 · 서울 기준은 0원으로 봅니다',
+      );
+      expect(screen.getByTestId('detail-row-tuition-SFU').props.className).toContain(
+        'bg-light',
+      );
+      expect(
+        screen.getByTestId('detail-row-tuition-UBC').props.className,
+      ).not.toContain('bg-light');
+      // 목록 순서는 선택과 무관하다 (금액 순서).
+      expect(
+        within(screen.getByTestId('detail-tuition-list'))
+          .getAllByTestId(/^detail-row-tuition-[^-]+$/)
+          .map((node) => node.props.testID)[0],
+      ).toBe('detail-row-tuition-UBC');
     });
 
-    it('custom 입력값 적용 시 row 가 "직접 입력" 으로 표시', async () => {
-      setupMocks({ category: 'tuition' });
-      render(<DetailScreen />);
-      await flush();
+    it('store 에 SFU 가 미리 박혀 있으면 SFU 기준으로 mount (영속화 — ADR-061)', async () => {
+      useTuitionChoiceStore
+        .getState()
+        .setTuitionChoice('vancouver', { kind: 'preset', school: 'SFU' });
+      await renderTuition();
+      expect(
+        within(screen.getByTestId('detail-hero')).getByText('밴쿠버 학비 · SFU'),
+      ).toBeTruthy();
+    });
 
-      await act(async () => {
+    describe('직접 입력 (주인 결정 2026-12-11)', () => {
+      it('고른 값이 아니면 맨 아래 이름 + `›` 줄 (금액·막대 없음)', async () => {
+        await renderTuition();
+        const row = screen.getByTestId('detail-picker-change-tuition');
+        expect(within(row).getByText('직접 입력')).toBeTruthy();
+        expect(within(row).getByText('›')).toBeTruthy();
+        expect(screen.queryByTestId('detail-picker-change-tuition-bar')).toBeNull();
+      });
+
+      it('줄 탭 → 시트가 **입력 모드**로 바로 열린다 (학교 목록을 거치지 않는다)', async () => {
+        await renderTuition();
+        await act(async () => {
+          fireEvent.press(screen.getByTestId('detail-picker-change-tuition'));
+        });
+        expect(screen.getByTestId('detail-tuition-sheet-body')).toBeTruthy();
+        expect(screen.getByTestId('detail-tuition-sheet-custom-input')).toBeTruthy();
+        expect(screen.queryByTestId('detail-tuition-sheet-preset-UBC')).toBeNull();
+      });
+
+      it('직접 입력 값이 선택되면 그 줄이 고른 줄 + 금액·막대 + 요약 카드 갱신', async () => {
+        await renderTuition();
+        await act(async () => {
+          useTuitionChoiceStore
+            .getState()
+            .setTuitionChoice('vancouver', { kind: 'custom', annual: 30000 });
+        });
+
+        const row = screen.getByTestId('detail-picker-change-tuition');
+        expect(row.props.className).toContain('bg-light');
+        expect(row.props.accessibilityState).toEqual({ selected: true });
+        expect(within(row).getByText('2,450,000원')).toBeTruthy();
+        // 막대 기준(최댓값)에 직접 입력 값도 들어간다 — UBC 3,675,000 이 여전히 최대.
+        expect(
+          parseFloat(
+            screen.getByTestId('detail-picker-change-tuition-bar').props.style.width,
+          ),
+        ).toBeCloseTo(66.67, 1);
+
+        expect(
+          within(screen.getByTestId('detail-hero')).getByText('밴쿠버 학비 · 직접 입력'),
+        ).toBeTruthy();
+        expect(screen.getByTestId('detail-hero-note').props.children).toBe(
+          '연 29,400,000원 · 서울 기준은 0원으로 봅니다',
+        );
+        // 학교 줄은 더 이상 고른 줄이 아니다.
+        expect(
+          screen.getByTestId('detail-row-tuition-UBC').props.className,
+        ).not.toContain('bg-light');
+      });
+
+      it('직접 입력 뒤 학교 줄을 누르면 preset 으로 돌아간다', async () => {
+        await renderTuition();
+        await act(async () => {
+          useTuitionChoiceStore
+            .getState()
+            .setTuitionChoice('vancouver', { kind: 'custom', annual: 30000 });
+        });
+        await act(async () => {
+          fireEvent.press(screen.getByTestId('detail-row-tuition-UBC'));
+        });
+        expect(useTuitionChoiceStore.getState().choices['vancouver']).toEqual({
+          kind: 'preset',
+          school: 'UBC',
+        });
+        expect(
+          screen.getByTestId('detail-picker-change-tuition').props.className,
+        ).not.toContain('bg-light');
+      });
+    });
+
+    describe('학비 데이터가 없는 도시', () => {
+      const { tuition: _drop, ...vancouverNoTuition } = vancouverValid;
+
+      it('빈 상태 문구 + "직접 입력" 버튼 (요약 카드 없음)', async () => {
+        await renderTuition({ city: vancouverNoTuition as typeof vancouverValid });
+        const list = screen.getByTestId('detail-tuition-list');
+        expect(
+          within(list).getByText('학비 데이터가 아직 준비되지 않았어요.'),
+        ).toBeTruthy();
+        expect(screen.getByTestId('detail-picker-empty-tuition')).toBeTruthy();
+        expect(screen.queryByTestId('detail-hero')).toBeNull();
+        expect(within(list).queryByText('2곳')).toBeNull();
+      });
+
+      it('직접 입력 값이 있으면 요약 카드 + "직접 입력" 줄 하나', async () => {
         useTuitionChoiceStore
           .getState()
           .setTuitionChoice('vancouver', { kind: 'custom', annual: 30000 });
-      });
+        await renderTuition({ city: vancouverNoTuition as typeof vancouverValid });
 
-      const customRow = screen.getByTestId('detail-row-tuition-custom');
-      expect(within(customRow).getByText('직접 입력')).toBeTruthy();
+        expect(
+          within(screen.getByTestId('detail-hero')).getByText('밴쿠버 학비 · 직접 입력'),
+        ).toBeTruthy();
+        expect(screen.queryByTestId('detail-picker-empty-tuition')).toBeNull();
+        const row = screen.getByTestId('detail-picker-change-tuition');
+        expect(within(row).getByText('2,450,000원')).toBeTruthy();
+        expect(
+          screen.getByTestId('detail-picker-change-tuition-bar').props.style,
+        ).toMatchObject({ width: '100%' });
+      });
     });
 
-    it('row 탭 → 시트 visible (sheet body 노출)', async () => {
-      setupMocks({ category: 'tuition' });
-      render(<DetailScreen />);
-      await flush();
-      // 시트는 처음엔 닫힘
-      expect(screen.queryByTestId('detail-tuition-sheet-body')).toBeNull();
-      fireEvent.press(screen.getByTestId('detail-row-tuition-UBC'));
-      expect(screen.getByTestId('detail-tuition-sheet-body')).toBeTruthy();
-    });
+    it('환율 띠 + 출처 띠 (제목 아래 부제 없음, 학비 출처는 줄인 이름)', async () => {
+      await renderTuition();
+      const topbar = screen.getByTestId('detail-topbar');
+      expect(within(topbar).getByText('학비 · 밴쿠버')).toBeTruthy();
+      expect(within(topbar).queryByText(/CAD/)).toBeNull();
 
-    it('도시에 tuition 데이터 없음 → emptyText + "직접 입력" 버튼', async () => {
-      const { tuition: _drop, ...rest } = vancouverValid;
-      setupMocks({
-        category: 'tuition',
-        city: rest as typeof vancouverValid,
-      });
-      render(<DetailScreen />);
-      await flush();
+      expect(collectTexts(screen.toJSON()).join('')).toContain('1 CAD = 980원');
+      expect(screen.getByTestId('detail-rate-date').props.children).toBe('4월 30일 기준');
+      // 학비 출처는 기관 표에 없다 (한 출처가 학교 여럿을 묶는다 — ADR-103) → 줄인 이름.
       expect(
-        screen.getByText('학비 데이터가 아직 준비되지 않았어요.'),
+        within(screen.getByTestId('detail-source-0')).getByText('UBC International Tuition'),
       ).toBeTruthy();
-      // empty 상태에도 직접 입력 버튼 노출
-      expect(screen.getByTestId('detail-picker-empty-tuition')).toBeTruthy();
+      expect(screen.getByTestId('detail-sources-date').props.children).toBe('4월 30일 갱신');
+      expect(screen.queryByText(/출처 \d+개/)).toBeNull();
     });
 
-    it('hero footer = "선택된 항목 기준 (탭으로 변경)"', async () => {
-      setupMocks({ category: 'tuition' });
-      render(<DetailScreen />);
-      await flush();
-      const footer = screen.getByTestId('detail-hero-footer');
-      expect(within(footer).getByText('선택된 항목 기준 (탭으로 변경)')).toBeTruthy();
+    it('광고 footer 는 그대로 (ADR-077 — ready 화면)', async () => {
+      useAdsStore.setState({ status: 'ready', canRequestAds: true });
+      await renderTuition();
+      expect(screen.getByTestId('ad-banner')).toBeTruthy();
+      await act(async () => {
+        useAdsStore.getState().reset();
+      });
     });
   });
 
-  describe('tax 카테고리 (ADR-061: 단일 선택 + 시트)', () => {
-    it('월 세금 섹션 + 1 row (첫 연봉 tier)', async () => {
-      setupMocks({ category: 'tax' });
+  describe('tax 카테고리 — 서울 기준 모드 (ADR-103 결정 7 — 학비와 같은 틀)', () => {
+    // **v1.0 실데이터는 21개 도시 모두 tax 가 비어 있다** — 값이 있는 경로는 fixture
+    // 전용이다. 밴쿠버 fixture tier: 60k@0.74 / 80k@0.70 / 100k@0.66 (CAD 980).
+    // 월 세금 = 연봉 ÷ 12 × (1 − 실수령률) × 980 → 1,274,000 / 1,960,000 / 2,776,667.
+    async function renderTax(overrides?: Parameters<typeof setupMocks>[0]) {
+      setupMocks({ category: 'tax', ...overrides });
       render(<DetailScreen />);
       await flush();
-      expect(screen.getByTestId('detail-section-월 세금 (대략)')).toBeTruthy();
-      expect(screen.getByTestId('detail-row-tax-60000')).toBeTruthy();
-      expect(screen.queryByTestId('detail-row-tax-80000')).toBeNull();
+    }
+
+    it('실데이터 모양 (tax 없음) → 빈 상태 + "직접 입력" 버튼, 띠는 그대로', async () => {
+      const { tax: _drop, ...vancouverNoTax } = vancouverValid;
+      await renderTax({ city: vancouverNoTax as typeof vancouverValid });
+
+      expect(
+        within(screen.getByTestId('detail-tax-list')).getByText(
+          '세금 데이터가 아직 준비되지 않았어요.',
+        ),
+      ).toBeTruthy();
+      expect(screen.getByTestId('detail-picker-empty-tax')).toBeTruthy();
+      expect(screen.queryByTestId('detail-hero')).toBeNull();
+      // 환율 띠·출처 띠는 그린다 (세금 출처가 있는 도시).
+      expect(screen.getByTestId('detail-rate')).toBeTruthy();
+      expect(screen.getByTestId('detail-sources')).toBeTruthy();
     });
 
-    // PR #25 review — takeHomePctApprox 의 `/100` 버그 회귀 방지.
-    // 60000 CAD * (1 - 0.74) / 12 * 980 = 1,274,000원 = 127.4만원.
-    // 버그 (`/100`) 이면 4,963,740원 ≈ 496.4만원으로 4× 차이가 나므로 명확.
-    it('hero — 첫 tier (60000 CAD, 0.74 takeHome) 월 세금 = 127.4만원', async () => {
-      setupMocks({ category: 'tax' });
-      render(<DetailScreen />);
-      await flush();
+    it('옛 구성(섹션 묶음·배수·hero footer)은 없다', async () => {
+      await renderTax();
+      expect(screen.queryByTestId('detail-section-월 세금 (대략)')).toBeNull();
+      expect(screen.queryByTestId('detail-hero-footer')).toBeNull();
+      expect(screen.queryByTestId('detail-row-tax-60000-mult')).toBeNull();
+      expect(screen.queryByText(/연봉 변경/)).toBeNull();
+      expect(screen.queryByTestId('detail-tax-axis')).toBeNull();
+    });
+
+    it('요약 카드 — "{도시} 세금 · 연봉 …" / 월 세금 / 연 세금 + 서울 안내', async () => {
+      await renderTax();
       const hero = screen.getByTestId('detail-hero');
-      expect(within(hero).getByText('127.4만원')).toBeTruthy();
+      // 연봉 표기는 선택지의 **이름**이라 시트와 같은 만원 표기 그대로다 (주인 결정).
+      expect(within(hero).getByText('밴쿠버 세금 · 연봉 5880만원')).toBeTruthy();
+      expect(screen.getByTestId('detail-hero-amount').props.children).toBe(
+        '월 1,274,000원',
+      );
+      expect(screen.getByTestId('detail-hero-note').props.children).toBe(
+        '연 15,288,000원 · 서울 기준은 0원으로 봅니다',
+      );
     });
 
-    it('preset 변경 → 다른 연봉 tier 의 row 로 변경', async () => {
-      setupMocks({ category: 'tax' });
-      render(<DetailScreen />);
-      await flush();
-      expect(screen.getByTestId('detail-row-tax-60000')).toBeTruthy();
+    it('목록 — 머리 "연봉별 월 세금 (대략)" + "3개", 월 세금이 큰 순서', async () => {
+      await renderTax();
+      const list = screen.getByTestId('detail-tax-list');
+      expect(
+        within(list).getByText('연봉별 월 세금 (대략)'.toUpperCase()),
+      ).toBeTruthy();
+      expect(within(list).getByText('3개')).toBeTruthy();
+      expect(
+        within(list)
+          .getAllByTestId(/^detail-row-tax-\d+$/)
+          .map((node) => node.props.testID),
+      ).toEqual([
+        'detail-row-tax-100000',
+        'detail-row-tax-80000',
+        'detail-row-tax-60000',
+      ]);
+      expect(
+        within(screen.getByTestId('detail-row-tax-100000')).getByText('2,776,667원'),
+      ).toBeTruthy();
+      expect(
+        screen.getByTestId('detail-row-tax-100000-bar').props.style,
+      ).toMatchObject({ width: '100%' });
+      expect(
+        parseFloat(screen.getByTestId('detail-row-tax-60000-bar').props.style.width),
+      ).toBeCloseTo(45.88, 1);
+    });
+
+    it('고른 줄은 기본 선택(첫 tier) — 금액 순서와 무관하게 표식이 붙는다', async () => {
+      await renderTax();
+      const picked = screen.getByTestId('detail-row-tax-60000');
+      expect(picked.props.className).toContain('bg-light');
+      expect(within(picked).getByText('선택')).toBeTruthy();
+      expect(
+        screen.getByTestId('detail-row-tax-100000').props.className,
+      ).not.toContain('bg-light');
+    });
+
+    it('줄 탭 → setTaxChoice + 요약 카드 갱신 (시트를 거치지 않는다)', async () => {
+      await renderTax();
       await act(async () => {
-        useTaxChoiceStore
-          .getState()
-          .setTaxChoice('vancouver', { kind: 'preset', annualSalary: 80000 });
+        fireEvent.press(screen.getByTestId('detail-row-tax-80000'));
       });
-      expect(screen.getByTestId('detail-row-tax-80000')).toBeTruthy();
-      expect(screen.queryByTestId('detail-row-tax-60000')).toBeNull();
+      expect(useTaxChoiceStore.getState().choices['vancouver']).toEqual({
+        kind: 'preset',
+        annualSalary: 80000,
+      });
+      expect(screen.queryByTestId('detail-tax-sheet-body')).toBeNull();
+      expect(
+        within(screen.getByTestId('detail-hero')).getByText('밴쿠버 세금 · 연봉 7840만원'),
+      ).toBeTruthy();
+      expect(screen.getByTestId('detail-hero-amount').props.children).toBe(
+        '월 1,960,000원',
+      );
     });
 
-    it('custom 입력 → row 가 "(직접 입력)" 라벨', async () => {
-      setupMocks({ category: 'tax' });
-      render(<DetailScreen />);
-      await flush();
+    it('"직접 입력" 줄 → 시트가 입력 모드로 열리고, 값이 있으면 그 줄이 고른 줄', async () => {
+      await renderTax();
+      await act(async () => {
+        fireEvent.press(screen.getByTestId('detail-picker-change-tax'));
+      });
+      expect(screen.getByTestId('detail-tax-sheet-custom-input')).toBeTruthy();
+      expect(screen.queryByTestId('detail-tax-sheet-preset-60000')).toBeNull();
+
       await act(async () => {
         useTaxChoiceStore
           .getState()
           .setTaxChoice('vancouver', { kind: 'custom', annualSalary: 75000 });
       });
-      expect(screen.getByTestId('detail-row-tax-custom')).toBeTruthy();
-    });
-
-    it('row 탭 → 세금 시트 visible', async () => {
-      setupMocks({ category: 'tax' });
-      render(<DetailScreen />);
-      await flush();
-      expect(screen.queryByTestId('detail-tax-sheet-body')).toBeNull();
-      fireEvent.press(screen.getByTestId('detail-row-tax-60000'));
-      expect(screen.getByTestId('detail-tax-sheet-body')).toBeTruthy();
-    });
-
-    it('도시에 tax 데이터 없음 → emptyText', async () => {
-      const { tax: _drop, ...rest } = vancouverValid;
-      setupMocks({
-        category: 'tax',
-        city: rest as typeof vancouverValid,
-      });
-      render(<DetailScreen />);
-      await flush();
+      const row = screen.getByTestId('detail-picker-change-tax');
+      expect(row.props.accessibilityState).toEqual({ selected: true });
+      expect(within(row).getByText('1,592,500원')).toBeTruthy();
       expect(
-        screen.getByText('세금 데이터가 아직 준비되지 않았어요.'),
+        within(screen.getByTestId('detail-hero')).getByText(
+          '밴쿠버 세금 · 연봉 7350만원 (직접 입력)',
+        ),
       ).toBeTruthy();
     });
   });
@@ -954,7 +1194,7 @@ describe('DetailScreen', () => {
 
     it('옛 구성 카테고리(비자) 출처 푸터는 종전 그대로: 헤더(N개 + 갱신 MM-DD) + 출처 목록', async () => {
       // 교통은 ADR-103 step 2, 월세는 step 3 으로 띠 구성으로 옮겨갔다 — 옛 푸터의
-      // 본보기는 비자다 (학비·세금·비자가 step 5·6 까지 옛 구성으로 남는다).
+      // 본보기는 비자다 (학비·세금은 step 5 로 옮겨가 비자만 step 6 까지 옛 구성이다).
       setupMocks({ category: 'visa' });
       render(<DetailScreen />);
       await flush();
@@ -1441,30 +1681,73 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
       expect(screen.queryByTestId('detail-picker-change-tuition')).toBeNull();
     });
 
-    it('양쪽 값 — 밴쿠버 UBC 367.5만원 → 도쿄 東大 40.2만원 (↓0.1×)', async () => {
+    it('값 비교 행 1개 — 밴쿠버 3,675,000원 → 도쿄 401,850원 (−89%), 막대·축 안내', async () => {
       setupPairMocks({ category: 'tuition' });
       render(<DetailScreen />);
       await flush();
 
+      const list = screen.getByTestId('detail-tuition-list');
+      expect(
+        within(list).getAllByTestId(/^detail-row-tuition-pair$/),
+      ).toHaveLength(1);
       const row = screen.getByTestId('detail-row-tuition-pair');
-      expect(within(row).getByText('367.5만원 → 40.2만원')).toBeTruthy();
-      expect(within(row).getByTestId('detail-row-tuition-pair-mult').props.children).toBe(
-        '↓0.1×',
+      expect(within(row).getByText('선택 항목')).toBeTruthy();
+      expect(within(row).getByText('밴쿠버 3,675,000원')).toBeTruthy();
+      expect(within(row).getByText('401,850원')).toBeTruthy();
+      expect(screen.getByTestId('detail-row-tuition-pair-diff').props.children).toBe(
+        '−89%',
       );
+      // 막대 끝 = 그 화면의 최대 차이(89%)라 유일한 행이 끝까지 찬다 (ADR-103).
+      expect(screen.getByTestId('detail-row-tuition-pair-bar').props.style).toMatchObject(
+        { width: '100%' },
+      );
+      // 옛 구성 자취 없음
+      expect(screen.queryByTestId('detail-row-tuition-pair-mult')).toBeNull();
+      expect(screen.queryByTestId('detail-section-학교 (월 환산)')).toBeNull();
+      expect(screen.queryByTestId('detail-hero-footer')).toBeNull();
+
+      const axis = screen.getByTestId('detail-tuition-axis');
+      expect(within(axis).getByText('← 밴쿠버보다 쌈')).toBeTruthy();
+      expect(within(axis).getByText('비쌈 →')).toBeTruthy();
     });
 
-    it('hero caption = "{카테고리} · 선택 항목" (양쪽 항목 이름이 달라서)', async () => {
+    it('요약 카드 — "{도시} 학비는 {기준}보다" + 차이 + 금액 두 줄 (평균·칩 없음)', async () => {
       setupPairMocks({ category: 'tuition' });
       render(<DetailScreen />);
       await flush();
 
       const hero = screen.getByTestId('detail-hero');
-      expect(within(hero).getByText('학비 · 선택 항목')).toBeTruthy();
+      expect(within(hero).getByText('도쿄 학비는 밴쿠버보다')).toBeTruthy();
+      const average = screen.getByTestId('detail-hero-average');
+      expect(within(average).getByText('−89%')).toBeTruthy();
+      expect(within(average).queryByText('평균')).toBeNull();
+
       expect(
-        within(screen.getByTestId('detail-hero-footer')).getByText(
-          '도시별 선택 항목 기준 (바꾸기로 변경)',
-        ),
+        within(screen.getByTestId('detail-hero-line-0')).getByText('3,675,000원'),
       ).toBeTruthy();
+      expect(
+        within(screen.getByTestId('detail-hero-line-1')).getByText('401,850원'),
+      ).toBeTruthy();
+      expect(screen.queryByTestId('detail-hero-chip-up')).toBeNull();
+      expect(screen.queryByTestId('detail-hero-most-expensive')).toBeNull();
+      // 목록 머리는 묶음 이름이고 오른쪽에 적을 것이 없다 (줄이 하나뿐).
+      const list = screen.getByTestId('detail-tuition-list');
+      expect(within(list).getByText('학교 (월 환산)'.toUpperCase())).toBeTruthy();
+      expect(within(list).queryByText('1 항목')).toBeNull();
+      expect(within(list).queryByText('눌러서 선택')).toBeNull();
+    });
+
+    it('환율 띠에 두 통화 + 출처 띠 도시별 묶음 2개 (제목 아래 부제 없음)', async () => {
+      setupPairMocks({ category: 'tuition' });
+      render(<DetailScreen />);
+      await flush();
+
+      expect(screen.getByTestId('detail-rate-CAD')).toBeTruthy();
+      expect(screen.getByTestId('detail-rate-JPY')).toBeTruthy();
+      expect(within(screen.getByTestId('detail-topbar')).queryByText(/CAD/)).toBeNull();
+      expect(screen.getByTestId('detail-sources-city-vancouver')).toBeTruthy();
+      expect(screen.getByTestId('detail-sources-city-tokyo')).toBeTruthy();
+      expect(screen.queryByText(/출처 \d+개/)).toBeNull();
     });
 
     it('기준 도시 줄 탭 → 그 도시(밴쿠버) 학교 목록 시트, 선택은 밴쿠버 store 에만 기록', async () => {
@@ -1516,12 +1799,10 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
       render(<DetailScreen />);
       await flush();
 
-      // 기준 = SFU 285.8만원 / 대상 = 東大 40.2만원
-      expect(
-        within(screen.getByTestId('detail-row-tuition-pair')).getByText(
-          '285.8만원 → 40.2만원',
-        ),
-      ).toBeTruthy();
+      // 기준 = SFU 2,858,333원 / 대상 = 東大 401,850원
+      const row = screen.getByTestId('detail-row-tuition-pair');
+      expect(within(row).getByText('밴쿠버 2,858,333원')).toBeTruthy();
+      expect(within(row).getByText('401,850원')).toBeTruthy();
 
       await act(async () => {
         useTuitionChoiceStore
@@ -1529,12 +1810,10 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
           .setTuitionChoice('tokyo', { kind: 'preset', school: '早稲田大学' });
       });
 
-      // 대상만 112.5만원 으로 갱신, 기준은 SFU 그대로
-      expect(
-        within(screen.getByTestId('detail-row-tuition-pair')).getByText(
-          '285.8만원 → 112.5만원',
-        ),
-      ).toBeTruthy();
+      // 대상만 1,125,000원 으로 갱신, 기준은 SFU 그대로
+      const updated = screen.getByTestId('detail-row-tuition-pair');
+      expect(within(updated).getByText('밴쿠버 2,858,333원')).toBeTruthy();
+      expect(within(updated).getByText('1,125,000원')).toBeTruthy();
       expect(
         within(screen.getByTestId('detail-picker-city-vancouver')).getByText('SFU'),
       ).toBeTruthy();
@@ -1560,6 +1839,17 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
       expect(screen.queryByTestId('detail-picker-city-tokyo')).toBeNull();
       // 직접 입력은 서울 모드 전용 (세금은 entries 없으면 저장이 silent fail — ADR-089)
       expect(screen.queryByTestId('detail-picker-empty-tax')).toBeNull();
+      // 요약 카드는 할 말이 없어 큰 글자가 `—` 고, 축 안내·비교 행도 없다 (ADR-103).
+      expect(
+        within(screen.getByTestId('detail-hero-average')).getByText('—'),
+      ).toBeTruthy();
+      expect(screen.queryByTestId('detail-tax-axis')).toBeNull();
+      expect(screen.queryByTestId('detail-row-tax-pair')).toBeNull();
+      expect(
+        within(screen.getByTestId('detail-tax-list')).getByText(
+          '월 세금 (대략)'.toUpperCase(),
+        ),
+      ).toBeTruthy();
     });
 
     it('양쪽 tax 데이터 있음 → 학비와 같은 구조 (선택 줄 2개 + 양쪽 값)', async () => {
@@ -1573,10 +1863,14 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
       expect(within(cityPicker).getByText('연봉 4500만원')).toBeTruthy();
 
       const row = screen.getByTestId('detail-row-tax-pair');
-      expect(within(row).getByText('127.4만원 → 75만원')).toBeTruthy();
-      expect(within(row).getByTestId('detail-row-tax-pair-mult').props.children).toBe(
-        '↓0.6×',
-      );
+      expect(within(row).getByText('밴쿠버 1,274,000원')).toBeTruthy();
+      expect(within(row).getByText('750,000원')).toBeTruthy();
+      expect(screen.getByTestId('detail-row-tax-pair-diff').props.children).toBe('−41%');
+      expect(screen.queryByTestId('detail-row-tax-pair-mult')).toBeNull();
+      // 조사는 라벨 '세금' 으로 고른다 (받침 있음 → '은').
+      expect(
+        within(screen.getByTestId('detail-hero')).getByText('도쿄 세금은 밴쿠버보다'),
+      ).toBeTruthy();
     });
 
     it('양쪽 tax 데이터 있음 — 줄 탭 시 그 도시의 연봉 목록 시트', async () => {
@@ -1604,14 +1898,22 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
       await flush();
 
       const row = screen.getByTestId('detail-row-tuition-pair');
-      expect(within(row).getByText('367.5만원 → —')).toBeTruthy();
-      expect(within(row).queryByText(/0원/)).toBeNull();
-      expect(within(row).queryByTestId('detail-row-tuition-pair-mult')).toBeNull();
+      expect(within(row).getByText('밴쿠버 3,675,000원')).toBeTruthy();
+      expect(within(row).getByText('—')).toBeTruthy();
+      // 결측을 0원으로 꾸미지 않는다 (ADR-089) — `0원` 이라는 값 자체가 없다.
+      expect(within(row).queryByText('0원')).toBeNull();
+      expect(screen.queryByTestId('detail-row-tuition-pair-diff')).toBeNull();
+      expect(screen.queryByTestId('detail-row-tuition-pair-bar')).toBeNull();
 
-      // hero 도 같은 규칙 — 오른쪽 `—` + 가운데 배수 미표시
+      // 요약 카드도 같은 규칙 — 큰 글자 `—` + 그쪽 금액 줄 `—`
+      expect(
+        within(screen.getByTestId('detail-hero-average')).getByText('—'),
+      ).toBeTruthy();
+      expect(
+        within(screen.getByTestId('detail-hero-line-0')).getByText('3,675,000원'),
+      ).toBeTruthy();
+      expect(within(screen.getByTestId('detail-hero-line-1')).getByText('—')).toBeTruthy();
       const hero = screen.getByTestId('detail-hero');
-      expect(within(hero).getByText('367.5만원')).toBeTruthy();
-      expect(within(hero).getByText('—')).toBeTruthy();
       expect(within(hero).queryByText(/×/)).toBeNull();
       expect(within(hero).queryByText('신규')).toBeNull();
 
@@ -1696,16 +1998,15 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
     });
 
     it('한쪽 도시에 그 카테고리 출처가 없으면 그 묶음만 "출처 정보가 없어요"', async () => {
-      // tax 출처는 밴쿠버만 보유 (도쿄 fixture 에 tax 출처 없음)
+      // tax 출처는 밴쿠버만 보유 (도쿄 fixture 에 tax 출처 없음). 세금도 ADR-103 step 5
+      // 로 출처 띠를 쓰므로 "출처 N개" 헤더는 없고 기관 이름이 나온다.
       setupPairMocks({ category: 'tax', city: tokyoWithTax });
       render(<DetailScreen />);
       await flush();
 
-      expect(screen.getByText('출처 1개')).toBeTruthy();
+      expect(screen.queryByText(/출처 \d+개/)).toBeNull();
       expect(
-        within(screen.getByTestId('detail-sources-city-vancouver')).getByText(
-          'Canada Revenue Agency',
-        ),
+        within(screen.getByTestId('detail-source-vancouver-0')).getByText(/캐나다 이민부/),
       ).toBeTruthy();
       expect(
         within(screen.getByTestId('detail-sources-city-tokyo')).getByText(
