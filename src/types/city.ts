@@ -55,7 +55,6 @@ export type CityTaxEntry = {
 export type CityVisa = {
   studentApplicationFee?: number;
   workApplicationFee?: number;
-  settlementApprox?: number;
 };
 
 export type CitySource = {

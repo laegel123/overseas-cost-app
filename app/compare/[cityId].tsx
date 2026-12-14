@@ -4,7 +4,7 @@
  * 구성 (ADR-108): 환율 띠(`compare-rate`) → 합계 카드(`compare-hero` — `DiffSummaryCard`,
  * 합계끼리의 차이 + 금액 3줄) → 축 안내 줄(`compare-axis`) + **항목 목록**
  * (`compare-main-list` — 월세·식비·교통 세 줄, `compare-pair-<카테고리>`) → **"기타 알아보기"**
- * 목록(`compare-extra-list` — 학비·세금·비자/정착, 금액만) → 출처 띠(`compare-sources`).
+ * 목록(`compare-extra-list` — 학비·세금·비자, 금액만) → 출처 띠(`compare-sources`).
  * 금액은 전부 원 단위이고 차이 판정·막대 기준은 `src/lib/priceDiff.ts` 단일 출처다 (ADR-103).
  *
  * **합계는 언제나 월세·식비·교통만 더한다** (ADR-108 — 포함/제외 토글 ADR-062 는 없앴다).
@@ -46,7 +46,7 @@ import { TopBar, type TopBarProps } from '@/components/TopBar';
 import { MonoLabel, Small, Tiny } from '@/components/typography/Text';
 import {
   CATEGORY_LABEL,
-  computeVisaCost,
+  computeVisaFee,
   convertToKRW,
   fetchExchangeRates,
   formatKRWFull,
@@ -187,8 +187,8 @@ const TAX_CONFIG: CategoryConfig = {
 
 const VISA_CONFIG: CategoryConfig = {
   category: 'visa',
-  // 상세 화면의 비자 합계와 같은 함수 — 항목마다 반올림한 뒤 더한다 (`visaCost.ts`).
-  getValue: (city, fx) => computeVisaCost(city, fx).total,
+  // 비자 신청 수수료만이다 (ADR-110) — 상세 화면과 같은 함수 (`visaCost.ts`).
+  getValue: computeVisaFee,
 };
 
 // ADR-108 — 합계·막대 기준에 들어가는 항목은 이 셋뿐이다 (목록 순서 = 화면 순서).

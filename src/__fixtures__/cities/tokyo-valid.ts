@@ -49,7 +49,6 @@ export const tokyoValid: CityCostData = {
   visa: {
     studentApplicationFee: 3_000,
     workApplicationFee: 6_000,
-    settlementApprox: 200_000,
   },
   sources: [
     {

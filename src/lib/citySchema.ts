@@ -204,9 +204,7 @@ function validateVisa(path: string, v: unknown): CityVisa {
       obj.workApplicationFee,
     );
   }
-  if (obj.settlementApprox !== undefined) {
-    visa.settlementApprox = assertPositiveNumber(`${path}.settlementApprox`, obj.settlementApprox);
-  }
+  // 옛 JSON 의 `settlementApprox` (정착 비용 추정) 는 읽지 않고 버린다 (ADR-110).
   return visa;
 }
 

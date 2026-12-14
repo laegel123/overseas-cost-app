@@ -878,7 +878,7 @@ PR #17 review 이슈 2 — 이전 compare 화면 로컬 정의가 Infinity 반�
 
 `topicParticle(word)` — 마지막 글자의 받침 유무로 '은'/'는'.
 
-- [x] 6개 카테고리 라벨 — 월세·식비·학비 `는` / 교통·세금·비자/정착 `은`
+- [x] 6개 카테고리 라벨 — 월세·식비·학비·비자 `는` / 교통·세금 `은`
 - [x] `CATEGORY_LABEL` 전체가 둘 중 하나를 돌려준다 (라벨이 늘어도 빠뜨리지 않는다)
 - [x] 받침 있는/없는 낱말 (합계·서울·도쿄·파리·암스테르담·몬트리올)
 - [x] 한글 음절로 끝나지 않으면 `InvariantError` — 빈 문자열·영문·숫자·한글+영문·자모·이모지
@@ -907,24 +907,24 @@ Home 화면 (`app/(tabs)/index.tsx`) 에서 추출한 단순화 총비용/배수
 - [x] 도시 총비용 / 서울 총비용 배수 (`computeMultiplier` 위임)
 - [x] 서울 총비용 0 + 도시 총비용 > 0 → `'신규'`
 
-### 9.3.5 `src/lib/visaCost.ts` (ADR-104 — 비자 합계 단일 출처)
+### 9.3.5 `src/lib/visaCost.ts` (ADR-110 — 비자 금액 단일 출처)
 
-`computeVisaCost(city, fx): { fee, settle, total }` — 비교 화면의 비자 카드와 상세 화면의 비자 요약·항목 줄이
-함께 쓰는 순수 함수. 합계는 **항목마다 원 단위로 반올림한 뒤** 더한다 (상세의 항목 줄 합 = 합계).
+`computeVisaFee(city, fx): number | null` — 비교 화면의 비자 줄과 상세 화면이 함께 쓰는 순수 함수. 비자 금액은
+신청 수수료 하나다 (ADR-104 의 `computeVisaCost` 합계를 대체).
 
-- [x] 항목마다 반올림한 뒤 더한다 — 먼저 더한 뒤 반올림한 값과 1원 다른 환율 (CAD 921.9703: 2,443,222 vs 2,443,221)
+- [x] 신청 수수료를 원 단위로 환산 (150 CAD × 921.9703 → 138,296)
 - [x] 수수료는 `studentApplicationFee` 우선, 없으면 `workApplicationFee`
-- [x] 한 항목만 있으면 합계 = 그 항목 (없는 항목은 `null`, 0원으로 내지 않는다)
-- [x] 비자 데이터가 없거나 빈 객체 → 전부 `null`
-- [x] 번들 시드의 비자 데이터가 있는 모든 도시 — 합계 = 항목 합 (소수 환율)
+- [x] 비자 데이터가 없거나 빈 객체 → `null` (0원으로 내지 않는다)
+- [x] 기기에 남은 옛 JSON 의 `settlementApprox` 는 더하지 않는다 (정착 비용만 있던 도시 = 수수료 없음 → `null`)
+- [x] 번들 시드의 서울을 뺀 20개 도시 모두 수수료가 있다
 
 #### 두 화면 일치 — `app/compare/__tests__/visaParity.test.tsx`
 
 번들 시드(`data/seed/all.json`)에서 비자 데이터가 있는 도시를 소수 환율로 **두 화면에 실제로 그려** 글자를 비교한다.
 
 - [x] 번들 시드에 비자 데이터가 있는 도시는 서울을 뺀 20개
-- [x] 도시 20개 각각 — 비교 화면 비자 카드 금액 = 상세 화면 요약 카드 금액 = 상세 항목 줄의 합
-- [x] 밴쿠버 — 항목마다 반올림한 뒤 더한 값 (2,443,222원, 먼저 더하면 2,443,221원)
+- [x] 도시 20개 각각 — 비교 화면 비자 줄 금액 = 상세 화면 요약 카드 금액
+- [x] 밴쿠버 — 신청 수수료 150 CAD 만 (138,296원)
 
 ### 9.4 `src/lib/data.ts` (단일 batch fetch)
 
@@ -1637,7 +1637,7 @@ disabled + showChevron + rightText. design/README §5 (Settings).
 
 ### 9.17.1 `src/components/CompareExtraRow.tsx` (ADR-108 — "기타 알아보기" 줄)
 
-학비·세금·비자/정착 — 합계에 더하지 않고 금액만 낸다.
+학비·세금·비자 — 합계에 더하지 않고 금액만 낸다.
 
 - [x] 금액 1개(서울 기준 모드): 이름 + 금액(`<testID>-amount`) + **금액 아래** 기간 글자, 도시 이름은 줄에 없다
 - [x] 금액 1개: `accessibilityLabel` = `학비, 1년, 뉴욕 86,145,312원` (이름, 기간, 도시 + 금액)
@@ -2425,22 +2425,19 @@ screens phase step 1 구현 — v1.0 1차 타겟 food + 다른 카테고리는 �
 - [x] "직접 입력" 줄 (`detail-picker-change-tax`) → 시트가 입력 모드로 열리고, 값이 있으면 그 줄이 고른 줄 + "(직접 입력)" 꼬리가 요약 카드에
 - [ ] 페르소나=student 시 진입 차단 (v1.x)
 
-**visa 카테고리 — 서울 기준 모드 (ADR-103 결정 7 (가) / step 6 — 학비와 같은 틀):**
+**visa 카테고리 — 서울 기준 모드 (ADR-110 — 신청 수수료만):**
 
 > 서울에 비자 데이터가 없어 기준이 0원이다 — **서울과 견주지 않는다** (`priceDiff` 가 throw). 화면은 환율 띠 →
-> `AmountSummaryCard`(두 항목 **합계**) → `AmountRow` 목록(금액 큰 순서) → 출처 띠다. 학비·세금과 달리 **고르는
-> 동작이 없어** 줄 탭·고른 줄 표식·"직접 입력" 줄이 없다. 밴쿠버 fixture: 수수료 150 · 정착 1500 (CAD 980)
-> → 147,000원 / 1,470,000원, 합계 1,617,000원.
+> `AmountSummaryCard`(신청 수수료) → 출처 띠다. **목록이 없다** (항목이 하나라 같은 금액을 되풀이하게 된다).
+> 밴쿠버 fixture: 수수료 150 (CAD 980) → 147,000원.
 
 - [x] 옛 구성 없음: `detail-section-비자/정착`·이모지 타일·`detail-row-…-mult`·배수 `'신규'`·`detail-hero-footer` 부재, 화면에 "만원" 없음
-- [x] 요약 카드 — "밴쿠버 비자/정착 비용" + 큰 글자 "1,617,000원"(합계, "월" 을 붙이지 않는다) + 작은 줄 "한 번 드는 비용"
-- [x] 퍼센트 차이·기준선 막대·"서울 …원" 줄이 없다 (`detail-row-visa-…-diff`·`detail-visa-axis`·개수 칩·`detail-hero-average` 부재, 목록에 `%` 없음)
-- [x] 목록 (`detail-visa-list`) — 머리 "항목별 비용" (개수 글자 "N 항목" 없음), 줄은 **금액이 큰 순서** (정착 비용 → 신청 수수료)
-- [x] 행 — 종전 이름("비자 신청 수수료" / "정착 비용 (대략)") + 금액(`formatKRWFull`) + 단위 "1회", testID `detail-row-visa-fee`·`-settle` 유지
-- [x] 막대 — 큰 항목이 100%, 나머지는 금액 비율(수수료 10%), 색은 **진한 살구**(`bg-apricot` — 주황·파랑 아님)
-- [x] 고르는 동작 없음 — 줄이 일반 View(`accessibilityRole`·`accessibilityState` 부재) + "선택" 글자·`bg-selected` 없음 + `detail-picker-change-visa`·`detail-picker-empty-visa` 없음
-- [x] 한 항목만 있는 도시 (수수료만) → 있는 줄만 (개수 글자 없음) + 합계도 그것만(147,000원) + 그 줄이 막대 기준
-- [x] 비자 데이터 없는 도시 → 빈 상태 "비자 데이터가 아직 준비되지 않았어요." + 요약 카드·직접 입력 버튼 없음, 환율 띠·출처 띠는 그대로
+- [x] 요약 카드 — "밴쿠버 비자 신청 수수료" + 큰 글자 "147,000원"("월" 을 붙이지 않는다) + 작은 줄 "한 번 드는 비용"
+- [x] 목록 없음 — `detail-visa-list`·`detail-row-visa-fee`·`-settle` 부재, "항목별 비용"·"정착" 글자 없음, 금액 글자는 화면에 한 번
+- [x] 퍼센트 차이·기준선 막대·"서울 …원" 줄·고르는 동작이 없다 (`detail-visa-axis`·개수 칩·`detail-hero-average`·`detail-picker-change-visa`·`detail-picker-empty-visa` 부재)
+- [x] 학생 수수료가 없으면 취업 수수료 (255 CAD → 249,900원)
+- [x] 기기에 남은 옛 JSON 의 `settlementApprox` 는 금액에 더하지 않는다 (147,000원, 1,617,000원 아님)
+- [x] 비자 데이터 없음 / visa 가 빈 객체 → 빈 상태 문구(`detail-visa-list`, 머리 글자 없음) + 요약 카드·`0원`·직접 입력 버튼 없음 + 환율 띠·출처 띠 유지
 - [x] 환율 띠 + 출처 띠 (제목 아래 부제 없음, 기관 이름 "캐나다 이민부 IRCC", "출처 N개" 없음)
 - [ ] 정부 페이지 링크 (v1.x)
 
@@ -2491,12 +2488,12 @@ screens phase step 1 구현 — v1.0 1차 타겟 food + 다른 카테고리는 �
 - [x] 기준·대상을 맞바꾸면 배수 반전 (share `↑1.6×`)
 - [x] transport `monthlyPass` 10.3만원 / 9.5만원, `taxiBase` `↑1.3×`
 
-visa — 양쪽 모두 실제 값 (ADR-103 step 6 — 식비와 같은 차이 목록. 서울 모드의 금액 크기 목록과 구성이 **다르다**):
+visa — 양쪽 모두 실제 값 (ADR-110 — 신청 수수료 한 줄. 서울 모드의 요약 카드만 있는 화면과 구성이 **다르다**):
 
-- [x] 요약 카드 — `"도쿄 비자/정착은 밴쿠버보다"`(조사는 `topicParticle('비자/정착')` = `은`) + 앞말 `평균` + `−30%`, 개수 칩 없음. **"가장 비싼/싼 항목" 줄은 없다** — 항목이 2개뿐이라 바로 아래 목록과 같은 말이 된다 (ADR-103 결정 6)
-- [x] 목록 (`detail-visa-list`) — 목록 제목 "차이가 큰 순서"·개수 글자 "N 항목" 없음, **차이순** (정착 비용 `+22%` → 신청 수수료 `−82%`)
-- [x] 행 — `밴쿠버 147,000원` → `27,000원` / `−82%` (막대 100% = 그 화면의 최대 차이), `밴쿠버 1,470,000원` → `1,800,000원` / `+22%` (막대 27.5%). 옛 `-mult`·`detail-section-비자/정착`·"만원" 부재 + 축 안내 `detail-visa-axis`
-- [x] 기준 도시에 비자 없음 → 두 행 모두 `밴쿠버 —` + 차이(`-diff`)·막대(`-bar`) 없음 + 요약 카드 큰 글자 `—` (`0원`·배수·`신규` 표기 없음)
+- [x] 요약 카드 — `"도쿄 비자는 밴쿠버보다"`(조사는 `topicParticle('비자')` = `는`) + `−82%`("평균" 앞말 없음) + 두 도시 금액 줄(`밴쿠버 147,000원` / `도쿄 27,000원`), 개수 칩·"가장 비싼/싼 항목" 줄 없음
+- [x] 목록 (`detail-visa-list`) — 1행 `detail-row-visa-fee`: "비자 신청 수수료" + `밴쿠버 147,000원` → `27,000원` / `−82%` (막대 100%) + 축 안내 `detail-visa-axis`. 줄은 누를 수 없고 도시별 선택 줄·"눌러서 선택"·"정착"·"만원"·옛 `-mult` 없음
+- [x] 기기에 남은 옛 JSON 의 `settlementApprox` → `detail-row-visa-settle` 없음 + 차이는 수수료만(`−82%`)
+- [x] 기준 도시에 비자 없음 → 수수료 줄 `밴쿠버 —` + 차이(`-diff`)·막대(`-bar`) 없음 + 요약 카드 큰 글자 `—`·금액 줄 `—` / `27,000원` (`0원`·배수·`신규` 표기 없음)
 - [x] 양쪽 모두 비자 없음 → 빈 상태 "비자 데이터가 아직 준비되지 않았어요." **1회** + 행·축 안내 없음 + 요약 카드 `—`
 
 학비·세금 도시별 선택 줄 (**이 step 의 핵심 실패 조건** — 한쪽 선택이 반대쪽 계산에 섞이면 실패). ADR-103 step 5 로 표기가 원 단위·퍼센트가 됐고 (서울 기준 모드와 달리 양쪽에 값이 있어 **차이 목록 구성**이다) 선택 줄 자체는 종전 그대로다:
@@ -2929,7 +2926,7 @@ ADR-071 / in-app-policy-pages step 1. 라벨은 `app/detail/[cityId]/[category].
 **`CATEGORY_LABEL`:**
 
 - [x] 6 카테고리 (`SourceCategory` 전수) 를 빠짐없이 갖는다 — 키 집합 일치
-- [x] rent=`월세` / food=`식비` / transport=`교통` / tuition=`학비` / tax=`세금` / visa=`비자/정착` 각각 일치 (6건)
+- [x] rent=`월세` / food=`식비` / transport=`교통` / tuition=`학비` / tax=`세금` / visa=`비자` 각각 일치 (6건)
 
 **`CATEGORY_ICON`:**
 
@@ -3848,7 +3845,7 @@ afterEach(() => {
 
 - [x] 도시별 비자 페이지 매핑 (`VISA_REGISTRY`)
 - [x] 정부 페이지 reachability check (HTML 파싱 미구현, static 항상 반환)
-- [x] 정착 비용 추정 (정적 + 비자료) — VISA_REGISTRY.settlementApprox
+- [x] 등록부에 `settlementApprox` 없음 (ADR-110) + 수수료 변동 0 이어도 도시 JSON 에 남은 옛 `settlementApprox` 는 변경(`newValue: null`)으로 잡아 지운다 — visa 밖의 값 불변, 재실행은 no-op
 - [x] 페이지 변경 시 graceful fail — fetchedFromPage:false 면 warnings 에 기록, errors 미추가 (ADR-079)
 - [x] 워크플로우에서 `--useStatic` 강제 (refresh-visa.yml, PR #20 review round 7)
 - [x] `VISA_REGISTRY[code].name` 기관 표기 non-empty (11개국)
@@ -4566,7 +4563,7 @@ it('비교 화면 모든 카드에 a11y label', () => {
 
 - [ ] 설정 "데이터 출처 보기" 우측 수가 실제 보유 데이터를 반영 (번들 시드만이면 10개 → 새로고침 후 증가)
 - [ ] 탭 → `/sources` 진입: 서울이 맨 위, 이후 북미→유럽→아시아→오세아니아→중동, 권역 안은 가나다 순
-- [ ] 도시 행 탭 → `/sources/[cityId]`: 카테고리 그룹 헤더(아이콘 + 라벨)가 월세→식비→교통→학비→비자/정착 순. 출처가 없는 그룹은 아예 렌더 안 됨 — 세금(tax)은 전 도시, 서울은 학비·비자도 없음
+- [ ] 도시 행 탭 → `/sources/[cityId]`: 카테고리 그룹 헤더(아이콘 + 라벨)가 월세→식비→교통→학비→비자 순. 출처가 없는 그룹은 아예 렌더 안 됨 — 세금(tax)은 전 도시, 서울은 학비·비자도 없음
 - [ ] 긴 출처명이 말줄임 없이 여러 줄로 전부 보임 (ADR-070 원문 유지)
 - [ ] "페이지 열기 →" 탭 → 외부 브라우저가 **해당 기관 공식 페이지**로 열림 (github.com 아님 — ADR-071 결정 4)
 - [ ] `/sources` 하단 `Rates By Exchange Rate API` 탭 → exchangerate-api.com 이 외부 브라우저로 열림 (ADR-076 필수 표기)
@@ -4679,7 +4676,7 @@ Maestro 로 자동화하지 않는다 (§18-A.1). dev build(테스트 광고 단
 - [x] `rent-inline-cycle` — 월세 상세 (ADR-103 step 3): `detail-rent-list` → 줄 탭으로 주거형태 단일 선택, 요약 카드 문구 반영(`.*1베드룸 월세는.*` → `.*셰어하우스 월세는.*`, ADR-060). Maestro 텍스트 단정은 전체 매칭이라 앞뒤 `.*` 필요
 - [x] `tuition-sheet` — 학비 서울 기준 상세 (ADR-103 step 5): `detail-tuition-list` → **학교 줄 탭으로 바로 선택**(`detail-row-tuition-SFU` → 요약 카드 `.*학비 · SFU.*`, 시트 안 열림) → 맨 아래 "직접 입력" 줄(`detail-picker-change-tuition`) → 시트가 **입력 모드**(`학비 직접 입력`, 학교 목록 부재) → 저장 → `.*학비 · 직접 입력.*` (ADR-061 의 시트 preset 경로는 §9.20.5 Jest 가 맡는다. 파일 이름은 PLAN.md 배치 인덱스 때문에 유지)
 - [x] `tax-nodata` — deep link 진입 → 세금 데이터 없음 안내 문구 + **`직접 입력` 버튼(`detail-picker-empty-tax`)·글자 부재** 검증 (딥링크 의존). 2026-12-14 에 버튼을 없애면서 시트 오픈 단정을 부재 단정으로 바꿨다 (ADR-103)
-- [x] `category-visa` — 비자/정착 상세 (ADR-103 결정 7 (가), step 6): Compare 비자 카드(6번째라 scrollUntilVisible) → `detail-hero` + `한 번 드는 비용` + `detail-rate` + `detail-visa-list` + `detail-row-visa-fee` + `detail-sources` → 뒤로 Compare 복귀 (step 6 에서 실기 통과)
+- [x] `category-visa` — 비자 상세 (ADR-110 — 신청 수수료만): Compare 비자 줄(화면 밖이라 scrollUntilVisible) → `detail-hero` + `밴쿠버 비자 신청 수수료` + `한 번 드는 비용` + `detail-rate` + 목록 없음(`detail-visa-list` notVisible) + `detail-sources` → 뒤로 Compare 복귀
 - [x] `sources` — 상세 하단 출처 띠 (`detail-source-0` + `M월 D일 갱신`). ADR-102 로 '출처 N개' 헤더가 없어졌고 step 6 으로 그 표기를 쓰는 카테고리가 하나도 남지 않았다
 - [x] `city-pair-tuition` — 도시끼리 학비 상세: 요약 카드 `.*학비는 밴쿠버보다.*` + `detail-tuition-list`, 도시별 선택 줄 2개, 밴쿠버만 SFU 로 변경 → 차이 `+33%`→`+88%` (`detail-row-tuition-pair-diff`, ADR-103 step 5 로 `-mult` 배수 `↑1.3×`/`↑1.9×` 에서 바뀌었다), 토론토 시트엔 토론토 학교만 (ADR-089 · 두 도시 모두 CAD 라 차이가 환율 무관)
 

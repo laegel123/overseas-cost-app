@@ -29,7 +29,7 @@ describe('CATEGORY_LABEL', () => {
     ['transport', '교통'],
     ['tuition', '학비'],
     ['tax', '세금'],
-    ['visa', '비자/정착'],
+    ['visa', '비자'],
   ] as [SourceCategory, string][])('%s → "%s"', (category, label) => {
     expect(CATEGORY_LABEL[category]).toBe(label);
   });

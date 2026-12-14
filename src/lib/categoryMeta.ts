@@ -20,7 +20,7 @@ export const CATEGORY_LABEL: Record<SourceCategory, string> = {
   transport: '교통',
   tuition: '학비',
   tax: '세금',
-  visa: '비자/정착',
+  visa: '비자',
 };
 
 /** 카테고리 아이콘 — Icon 컴포넌트 이름 단일 출처. */

@@ -326,10 +326,13 @@ describe('validateCity — 타입 위반', () => {
     expect(() => validateCity(v)).toThrow(/workApplicationFee/);
   });
 
-  it('visa.settlementApprox: 0 → throws (양수만)', () => {
-    const v = clone(vancouverValid);
-    v.visa!.settlementApprox = 0;
-    expect(() => validateCity(v)).toThrow(/settlementApprox/);
+  it('visa.settlementApprox: 옛 JSON 에 남아 있어도 통과하고 결과에서 빠진다 (ADR-110)', () => {
+    // 출시된 앱이 기기에 저장해 둔 JSON 에는 이 필드가 있다. 값이 이상해도 읽지 않는다.
+    for (const legacy of [1500, 0, 'x']) {
+      const v = clone(vancouverValid) as unknown as { visa: Record<string, unknown> };
+      v.visa.settlementApprox = legacy;
+      expect(validateCity(v).visa).toEqual(vancouverValid.visa);
+    }
   });
 
   it('parseAllCitiesText: JSON.parse 실패 (Error 아닌 cause)', () => {

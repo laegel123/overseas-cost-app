@@ -13,7 +13,7 @@ describe('topicParticle', () => {
     ['교통', '은'],
     ['학비', '는'],
     ['세금', '은'],
-    ['비자/정착', '은'],
+    ['비자', '는'],
   ])('카테고리 라벨 %s → %s', (label, particle) => {
     expect(topicParticle(label)).toBe(particle);
   });

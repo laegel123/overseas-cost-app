@@ -93,6 +93,7 @@ describe('iterNumericFields', () => {
       rent: {},
       food: { groceries: {} },
       transport: {},
+      // settlementApprox 는 ADR-110 으로 없앤 필드 — 옛 JSON 에 남아 있어도 추적하지 않는다.
       visa: { studentApplicationFee: 130, workApplicationFee: 200, settlementApprox: 5000 },
     };
 
@@ -102,9 +103,10 @@ describe('iterNumericFields', () => {
     expect(visaPaths).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ path: 'visa.studentApplicationFee', oldVal: 100, newVal: 130 }),
-        expect.objectContaining({ path: 'visa.settlementApprox', oldVal: null, newVal: 5000 }),
+        expect.objectContaining({ path: 'visa.workApplicationFee', oldVal: 200, newVal: 200 }),
       ]),
     );
+    expect(visaPaths.map((f: NumericField) => f.path)).not.toContain('visa.settlementApprox');
   });
 
   it('null 값은 그대로 null 로 yield (예: rent.share=null)', () => {

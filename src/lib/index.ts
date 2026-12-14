@@ -33,8 +33,7 @@ export {
   scaleRateUnit,
 } from './format';
 export { computeCityTotal, multFromTotals } from './homeTotals';
-export { computeVisaCost } from './visaCost';
-export type { VisaCost } from './visaCost';
+export { computeVisaFee } from './visaCost';
 export { objectParticle, topicParticle } from './josa';
 export type { DiffKind, PriceDiff, PriceDiffItem, PriceDiffSummary } from './priceDiff';
 export { BAR_MAX_SCALE_PCT, BAR_MIN_SCALE_PCT, DIFF_SIMILAR_PCT, priceDiff, summarizePriceDiffs } from './priceDiff';

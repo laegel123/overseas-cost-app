@@ -70,7 +70,7 @@ import { TuitionChoiceSheet } from '@/components/TuitionChoiceSheet';
 import { MonoLabel, Small, Tiny } from '@/components/typography/Text';
 import {
   CATEGORY_LABEL,
-  computeVisaCost,
+  computeVisaFee,
   convertToKRW,
   fetchExchangeRates,
   formatKRW,
@@ -109,8 +109,8 @@ const MISSING_VALUE = '—';
  */
 const PAIR_ROW_NAME = { tuition: '1년 학비', tax: '월 세금' } as const;
 
-/** 비자 두 항목의 줄 이름 — 서울 기준 모드(금액 크기 목록)와 도시끼리 모드가 함께 쓴다. */
-const VISA_ROW_NAME = { fee: '비자 신청 수수료', settle: '정착 비용 (대략)' } as const;
+/** 비자 금액의 이름 — 서울 기준 모드의 요약 카드와 도시끼리 모드의 줄이 함께 쓴다 (ADR-110). */
+const VISA_FEE_NAME = '비자 신청 수수료';
 
 /** 대상 도시에 비자 데이터가 없을 때의 빈 상태 문구 (두 모드 공통). */
 const VISA_EMPTY_TEXT = '비자 데이터가 아직 준비되지 않았어요.';
@@ -154,16 +154,9 @@ const PICK_LIST_CATEGORIES = new Set<SourceCategory>(['rent']);
 
 /**
  * 도시끼리 모드에서 **도시별 선택 줄 + 한 줄 요약**인 카테고리 (ADR-061 + ADR-089).
- * 같은 도시끼리 모드라도 비자는 양쪽 항목이 2개씩 다 있어 식비와 똑같은 평균 요약을 쓴다.
+ * 비자도 줄이 하나(신청 수수료)라 요약은 한 줄을 말하지만 고를 것이 없어 선택 줄이 없다.
  */
 const PAIR_PICK_CATEGORIES = new Set<SourceCategory>(['tuition', 'tax']);
-
-/**
- * 요약 카드의 "가장 비싼 항목 / 가장 싼 항목" 줄을 그리지 않는 카테고리 (ADR-103 결정 6) —
- * 비자는 항목이 2개(신청 수수료·정착 비용)뿐이라 두 줄이 바로 아래 목록과 같은 말을
- * 되풀이한다.
- */
-const EXTREMES_HIDDEN_CATEGORIES = new Set<SourceCategory>(['visa']);
 
 type Row = {
   key: string;
@@ -336,15 +329,18 @@ type AmountItem = {
 
 /** 서울 기준 모드의 금액 크기 화면이 그릴 것 전부 (ADR-103 결정 7). */
 type AmountList = {
-  /** 목록 머리 글자 — "학교별 1년 학비" / "연봉별 월 세금 (대략)" / "항목별 비용". */
-  heading: string;
-  /** 금액 아래 작은 글자 — "1년"(학비) / "월"(세금) / "1회"(비자). */
+  /**
+   * 목록 머리 글자 — "학교별 1년 학비" / "연봉별 월 세금 (대략)". `null` = 목록이 없다
+   * (비자 — 금액이 하나뿐이라 요약 카드가 전부다, ADR-110). 그때는 빈 상태 문구만 그린다.
+   */
+  heading: string | null;
+  /** 금액 아래 작은 글자 — "1년"(학비) / "월"(세금). */
   unit: string;
   /** 줄을 **금액이 큰 순서**로. "직접 입력" 줄은 화면이 맨 아래에 따로 붙인다. */
   items: AmountItem[];
   /**
    * 요약 카드 세 줄. `null` = 할 말이 없음 (빈 상태) → 카드를 그리지 않는다.
-   * 학비·세금은 고른 값 하나를, 비자는 두 항목의 **합계**를 말한다.
+   * 학비·세금은 고른 값 하나를, 비자는 신청 수수료를 말한다.
    */
   summary: { caption: string; amount: string; note?: string } | null;
   /**
@@ -368,7 +364,7 @@ type AmountList = {
  *
  * 순수 함수 — 선택값은 `resolveTuitionChoice`·`resolveTaxChoice` 단일 정책을 그대로 쓴다
  * (세금의 custom 은 entries 가 없으면 `null` — 시트의 silent fail 차단과 같은 규칙).
- * 비자는 고를 것이 없어 선택값을 보지 않고, 요약 카드가 두 항목의 합계를 말한다.
+ * 비자는 고를 것이 없어 선택값을 보지 않고, 요약 카드가 신청 수수료를 말한다 (목록 없음).
  */
 function buildAmountList(
   category: AmountCategory,
@@ -476,36 +472,25 @@ function buildAmountList(
     };
   }
 
-  // visa — 고르는 동작이 없다 (ADR-103 결정 7 (가)). 수수료 행은 서울 모드와 같은 규칙
-  // (`studentApplicationFee ?? workApplicationFee`) 이고, 한쪽만 있으면 있는 것만 그린다.
-  const cost = computeVisaCost(city, fx);
-  const items: AmountItem[] = [];
-  if (cost.fee !== null) {
-    items.push({ key: 'visa-fee', name: VISA_ROW_NAME.fee, amount: cost.fee });
-  }
-  if (cost.settle !== null) {
-    items.push({ key: 'visa-settle', name: VISA_ROW_NAME.settle, amount: cost.settle });
-  }
-  items.sort((a, b) => b.amount - a.amount);
-  // 합계는 **그린 줄만** 더한다 — 없는 항목을 0원으로 더하지 않는다. 비교 화면의 비자
-  // 카드와 같은 값이다 (`computeVisaCost` 단일 출처).
-  const total = cost.total ?? 0;
+  // visa — 금액이 신청 수수료 하나뿐이라 요약 카드만 그린다 (ADR-110). 같은 금액을
+  // 되풀이하는 목록은 없다. 비교 화면의 비자 줄과 같은 값이다 (`computeVisaFee` 단일 출처).
+  const fee = computeVisaFee(city, fx);
   return {
-    heading: '항목별 비용',
+    heading: null,
     unit: '1회',
-    items,
+    items: [],
     summary:
-      items.length === 0
+      fee === null
         ? null
         : {
-            caption: `${city.name.ko} ${categoryLabel} 비용`,
+            caption: `${city.name.ko} ${VISA_FEE_NAME}`,
             // 한 번 드는 비용이라 "월" 을 붙이지 않는다 (ADR-103 결정 7 (가)).
-            amount: formatKRWFull(total),
+            amount: formatKRWFull(fee),
             note: '한 번 드는 비용',
           },
     pickedKey: null,
     custom: null,
-    maxAmount: Math.max(0, ...items.map((i) => i.amount)),
+    maxAmount: 0,
     emptyText: VISA_EMPTY_TEXT,
   };
 }
@@ -707,7 +692,7 @@ function buildSections(
   // 서울에 비자 데이터가 없어 기준이 0원이다). 화면이 `buildAmountList` 로 따로 그린다.
   if (pair === null) return [];
 
-  // ADR-089 도시끼리 — 양쪽 모두 실제 값.
+  // ADR-089 도시끼리 — 양쪽 모두 실제 값. 줄은 신청 수수료 하나다 (ADR-110).
   const rows: Row[] = [];
   const feeVals = rowValues(
     base.visa ? base.visa.studentApplicationFee ?? base.visa.workApplicationFee : undefined,
@@ -720,23 +705,8 @@ function buildSections(
   if (feeVals !== null) {
     rows.push({
       key: 'visa-fee',
-      name: VISA_ROW_NAME.fee,
+      name: VISA_FEE_NAME,
       ...feeVals,
-    });
-  }
-  const settleVals = rowValues(
-    base.visa?.settlementApprox,
-    city.visa?.settlementApprox,
-    base,
-    city,
-    fx,
-    true,
-  );
-  if (settleVals !== null) {
-    rows.push({
-      key: 'visa-settle',
-      name: VISA_ROW_NAME.settle,
-      ...settleVals,
     });
   }
   return [
@@ -941,6 +911,9 @@ export default function DetailScreen(): React.ReactElement {
   const cat = category as SourceCategory;
   const { base: baseCity, city, fx, lastSync } = state.data;
 
+  // 도시끼리 모드의 비자 — 줄이 신청 수수료 하나라 요약 카드가 그 줄을 말한다 (ADR-110).
+  const isPairVisa = isCityPair && cat === 'visa';
+
   // 단일 선택 섹션 (rent / 도시끼리 모드의 tuition·tax) — 요약 카드가 "고른 줄 1개" 를
   // 말한다. rent 는 줄 탭으로 고르고, 학비·세금은 도시별 선택 줄이 시트를 연다.
   const singlePickSection = sections.find((s) => s.selectable || s.pickerKind);
@@ -958,7 +931,9 @@ export default function DetailScreen(): React.ReactElement {
           singlePickSection.rows[0]
         : // 도시끼리 모드의 tuition/tax: rows 가 항상 0 또는 1 개 (resolveX 결과)
           singlePickSection.rows[0]
-      : undefined;
+      : isPairVisa
+        ? sections[0]?.rows[0]
+        : undefined;
 
   // 서울 모드 = 대상 도시 통화 1개. 도시끼리 모드 = 두 도시 통화 모두 (같은 통화면
   // 한 번만, KRW 는 생략 — ADR-089). 환율 띠(`RateBand`)의 입력이다.
@@ -975,13 +950,14 @@ export default function DetailScreen(): React.ReactElement {
       ? buildAmountList(cat, city, fx, tuitionChoice, taxChoice)
       : null;
   // 도시끼리 모드의 학비·세금 — 차이 목록이되 목록이 한 줄(고른 항목)이고 그 위에
-  // 도시별 선택 줄이 붙는다 (ADR-089). 비자는 양쪽에 두 항목이 다 있어 해당 없다.
+  // 도시별 선택 줄이 붙는다 (ADR-089). 비자는 고를 것이 없어 해당 없다.
   const isPairPick = isCityPair && PAIR_PICK_CATEGORIES.has(cat);
   // 월세는 고르는 목록 (ADR-060) — 아래에서 순서·요약 카드·줄 탭이 갈린다.
   const isPickList = PICK_LIST_CATEGORIES.has(cat);
   // 요약 카드가 평균이 아니라 **한 줄**을 말하는 화면 (월세의 고른 형태 / 학비·세금
-  // 도시끼리의 고른 항목) — 최고/최저 줄 없이 금액 두 줄을 둔다 (ADR-103).
-  const isRowSummary = isPickList || isPairPick;
+  // 도시끼리의 고른 항목 / 도시끼리의 비자 수수료) — 최고/최저 줄 없이 금액 두 줄을 둔다
+  // (ADR-103).
+  const isRowSummary = isPickList || isPairPick || isPairVisa;
   // ADR-102·ADR-103 — 차이순 한 목록. 묶음(식비의 외식·식재료)을 풀어 한 번에 정렬한다.
   // 금액 크기 목록 화면은 `buildSections` 가 빈 배열을 돌려주므로 여기도 비어 있다
   // (서울 0원을 `priceDiff` 에 넣지 않는다 — throw 한다).
@@ -1006,7 +982,7 @@ export default function DetailScreen(): React.ReactElement {
     isRowSummary && selectedRow !== undefined
       ? listItems.find((item) => item.key === selectedRow.key)
       : undefined;
-  // 요약 카드의 큰 글자: 식비·교통은 평균, 월세·학비·세금은 고른 줄 하나의 차이 (ADR-103).
+  // 요약 카드의 큰 글자: 식비·교통은 평균, 월세·학비·세금·비자는 줄 하나의 차이 (ADR-103).
   const summaryDiff = isRowSummary ? selectedItem?.diff ?? null : diffSummary.average;
   // 고른 형태는 카테고리 라벨 앞 수식어 — 조사는 라벨("월세") 로 고르므로 흔들리지 않는다.
   // 학비·세금 도시끼리는 양쪽 항목 이름이 달라 (UBC vs 東京大学) 항목 이름을 붙이지 않는다.
@@ -1017,8 +993,6 @@ export default function DetailScreen(): React.ReactElement {
       : isPairPick && cat === 'tuition'
         ? `1년 ${categoryLabel}`
         : categoryLabel;
-  // 비자는 항목이 2개뿐이라 극값 두 줄이 아래 목록과 같은 말이 된다 (ADR-103 결정 6).
-  const hideExtremes = EXTREMES_HIDDEN_CATEGORIES.has(cat);
   const summaryParts: Pick<
     DiffSummaryCardProps,
     'lead' | 'lines' | 'mostExpensive' | 'cheapest'
@@ -1035,14 +1009,14 @@ export default function DetailScreen(): React.ReactElement {
     : {
         lead: '평균',
         mostExpensive:
-          hideExtremes || diffSummary.mostExpensive === null
+          diffSummary.mostExpensive === null
             ? null
             : {
                 name: diffSummary.mostExpensive.name,
                 label: diffSummary.mostExpensive.diff.label,
               },
         cheapest:
-          hideExtremes || diffSummary.cheapest === null
+          diffSummary.cheapest === null
             ? null
             : {
                 name: diffSummary.cheapest.name,
@@ -1118,10 +1092,10 @@ export default function DetailScreen(): React.ReactElement {
 
   // 서울 기준 모드의 학비·세금·비자 — 금액 크기 목록 (ADR-103 결정 7). 서울 값이 0원이라
   // 퍼센트·기준선 막대·"서울 …원" 줄이 없다. 할 말이 없으면 (학비·세금은 데이터도 직접
-  // 입력도 없을 때, 비자는 두 값 모두 없을 때) 요약 카드 없이 빈 상태만 보여 준다.
+  // 입력도 없을 때, 비자는 수수료가 없을 때) 요약 카드 없이 빈 상태만 보여 준다.
   if (amountList !== null) {
     // 직접 입력 줄(학비·세금)은 금액 순서와 무관하게 **항상 맨 아래** (주인 결정
-    // 2026-12-11). 비자는 `custom` 이 `null` 이라 그 줄도 빈 상태 버튼도 없다.
+    // 2026-12-11). 비자는 `custom` 이 `null` 이고 줄도 없다.
     const { custom } = amountList;
     const customAmount = custom?.amount ?? null;
     const barRatioOf = (amount: number): number =>
@@ -1146,10 +1120,14 @@ export default function DetailScreen(): React.ReactElement {
           </View>
         )}
 
+        {/* 비자는 목록이 없다 (ADR-110) — 수수료가 없을 때의 빈 상태 문구만 이 자리에 온다. */}
+        {(amountList.heading !== null || amountList.summary === null) && (
         <View className="px-screen-x mt-4" testID={`detail-${cat}-list`}>
-          <View className="mb-2">
-            <MonoLabel>{amountList.heading}</MonoLabel>
-          </View>
+          {amountList.heading !== null && (
+            <View className="mb-2">
+              <MonoLabel>{amountList.heading}</MonoLabel>
+            </View>
+          )}
           {amountList.items.length === 0 && customAmount === null ? (
             // 안내만 둔다 — 데이터가 없는 도시는 직접 입력도 계산할 수 없어 (시트가
             // "지원되지 않아요" 로 끝난다) 버튼을 두지 않는다 (ADR-103, 주인 결정).
@@ -1159,7 +1137,7 @@ export default function DetailScreen(): React.ReactElement {
           ) : (
             <View className="bg-white rounded-card border border-line overflow-hidden">
               {amountList.items.map((item, idx) => {
-                // 고를 수 있는 줄만 Pressable 이 된다 — 비자는 `choice` 가 없어 일반 View 다.
+                // 고를 수 있는 줄만 Pressable 이 된다.
                 const choice = item.choice;
                 return (
                   <AmountRow
@@ -1213,6 +1191,7 @@ export default function DetailScreen(): React.ReactElement {
             </View>
           )}
         </View>
+        )}
 
         <View className="px-screen-x mt-3">
           <SourceBand
@@ -1261,9 +1240,9 @@ export default function DetailScreen(): React.ReactElement {
       <View className="px-screen-x mt-4" testID={`detail-${cat}-list`}>
         {/* 목록 제목은 한 줄을 말하는 화면에만 있다 (묶음 이름) — 월세는 + "눌러서 선택",
             학비·세금 도시끼리는 줄이 하나뿐이라 오른쪽에 적을 것이 없다 (ADR-103).
-            차이순 목록(식비·교통·도시끼리 비자)은 제목 없이 축 안내 줄이 머리 노릇을 하고
+            차이순 목록(식비·교통)과 도시끼리 비자는 제목 없이 축 안내 줄이 머리 노릇을 하고
             항목 개수도 그 줄 오른쪽에 적는다. */}
-        {isRowSummary ? (
+        {isPickList || isPairPick ? (
           <View className="flex-row items-center justify-between mb-2">
             <MonoLabel>{singlePickSection?.label ?? ''}</MonoLabel>
             {isPickList ? <Tiny color="gray-2">눌러서 선택</Tiny> : null}
