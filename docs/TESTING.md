@@ -1510,8 +1510,8 @@ import 금지.
 
 **전체:**
 
-- [x] 26 IconName (`home, compare, star, settings, search, back, more, house, fork, bus, passport, graduation, briefcase, globe, chev-right, chev-down, info, refresh, mail, shield, book, user, plus, filter, up, close`) 각각 렌더
-- [x] ICON_NAMES 배열은 26개 + 중복 없음
+- [x] 28 IconName (`home, compare, star, settings, search, back, more, house, fork, bus, passport, graduation, briefcase, globe, chev-right, chev-down, info, refresh, mail, shield, book, user, plus, filter, up, close, arrow-left, arrow-right`) 각각 렌더
+- [x] ICON_NAMES 배열은 28개 + 중복 없음
 - [ ] 잘못된 name (TypeScript 차단) — 런타임 도달 불가, 테스트 불요
 - [ ] snapshot per icon (TESTING.md §6 안티패턴 — props 검증으로 대체)
 
@@ -2382,7 +2382,7 @@ screens phase step 1 구현 — v1.0 1차 타겟 food + 다른 카테고리는 �
 - [x] 행 — "서울 10,400원" + 도시 가격 원 단위, 화면 어디에도 "만원" 없음, 2배 이상은 "2.1배"
 - [x] 차이 표기 — "+50%" / "비슷" / "−27%"
 - [x] 막대 — 2배를 넘는 차이는 100%(막대 끝 상한), 사과 −26.5% → 26.5%, 싼 항목 파랑·비싼 항목 주황·비슷 회색
-- [x] 축 안내 "← 쌈" / "비쌈 →" (기준 도시 없음, 라벨 "막대가 왼쪽이면 서울보다 쌈, 오른쪽이면 비쌈")
+- [x] 축 안내 화살표 아이콘 + "쌈" / "비쌈" + 화살표 아이콘 (화살표는 `Icon` `arrow-left`·`arrow-right` 선 아이콘이고 화면 읽기에서 건너뜀, 글자 화살표 `←`·`→` 없음, 기준 도시 없음, 라벨 "막대가 왼쪽이면 서울보다 쌈, 오른쪽이면 비쌈")
 - [x] 이모지 타일 없음 + 행은 Pressable 아님
 - [x] 요약 카드 — 문구·평균·가장 비싼/싼 항목, 개수 칩·"항목 단가 합" 없음
 - [x] 제목 아래 부제 없음, 환율 띠 "1 CAD = 980원"(원화만 굵게) + "4월 30일 기준"
@@ -2403,7 +2403,7 @@ screens phase step 1 구현 — v1.0 1차 타겟 food + 다른 카테고리는 �
 - [x] 순서는 차이순이 아니라 **고정** — 셰어하우스 → 원룸·스튜디오 → 1베드룸 → 2베드룸 (주인 결정 2026-12-11), 선택을 바꿔도 불변
 - [x] 행 — "서울 350,000원" + "931,000원" / "2.7배", 1베드룸 "+88%", 2베드룸 "+85%"
 - [x] 막대 — 2배를 넘는 원룸·셰어 100%(주황), 1베드 87.84% (막대 끝 상한 100%) (`barScalePct` 기준, 정렬 결과는 미사용)
-- [x] 축 안내 "← 쌈" / "비쌈 →" (기준 도시 없음, 라벨 "막대가 왼쪽이면 서울보다 쌈, 오른쪽이면 비쌈") (`detail-rent-axis`)
+- [x] 축 안내 화살표 아이콘 + "쌈" / "비쌈" + 화살표 아이콘 (화살표는 `Icon` `arrow-left`·`arrow-right` 선 아이콘이고 화면 읽기에서 건너뜀, 글자 화살표 `←`·`→` 없음, 기준 도시 없음, 라벨 "막대가 왼쪽이면 서울보다 쌈, 오른쪽이면 비쌈") (`detail-rent-axis`)
 - [x] 요약 카드 — "밴쿠버 셰어하우스 월세는 서울보다" + 큰 글자 "2.7배" (앞말 "평균" 없음) + 금액 2줄(`detail-hero-line-0`·`-1`), 개수 칩·가장 비싼/싼 항목 줄 없음
 - [x] 고른 줄 표식 = 배경 tint `bg-light` + `✓`(`detail-row-<key>-check`) + `accessibilityState.selected` (색만 아님, `bg-orange` 아님)
 - [x] 다른 줄(oneBed) 탭 → 요약 카드 문구·차이·금액 갱신 + 표식 이동 (목록 순서는 불변)
@@ -2432,7 +2432,7 @@ screens phase step 1 구현 — v1.0 1차 타겟 food + 다른 카테고리는 �
 - [x] 차이가 큰 순서 정렬 — 1회권 → 정기권 → 택시 기본요금
 - [x] 행 — "서울 65,000원" + "102,900원" / "+58%", 1회권은 2배 이상이라 "2.2배", 택시 "−29%"
 - [x] 막대 — 1회권 100%(주황), 택시 28.5%(파랑, 막대 끝 상한 100%)
-- [x] 축 안내 "← 쌈" / "비쌈 →" (기준 도시 없음, 라벨 "막대가 왼쪽이면 서울보다 쌈, 오른쪽이면 비쌈") (`detail-transport-axis`)
+- [x] 축 안내 화살표 아이콘 + "쌈" / "비쌈" + 화살표 아이콘 (화살표는 `Icon` `arrow-left`·`arrow-right` 선 아이콘이고 화면 읽기에서 건너뜀, 글자 화살표 `←`·`→` 없음, 기준 도시 없음, 라벨 "막대가 왼쪽이면 서울보다 쌈, 오른쪽이면 비쌈") (`detail-transport-axis`)
 - [x] 요약 카드 — "밴쿠버 교통은 서울보다" (`topicParticle('교통')` = `은`), 평균 "+50%", 개수 칩 없음, 가장 비싼 "1회권 2.2배" / 가장 싼 "택시 기본요금 −29%"
 - [x] 제목 아래 부제 없음, 환율 띠 "1 CAD = 980원" + "4월 30일 기준"
 - [x] 출처 띠 — "트랜스링크 TransLink"(`detail-source-0` 굵게) + "4월 30일 갱신", "출처 N개"·`›` 없음

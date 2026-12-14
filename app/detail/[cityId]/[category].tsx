@@ -60,6 +60,7 @@ import {
 } from '@/components/cards/DiffSummaryCard';
 import { DiffRow } from '@/components/DiffRow';
 import { ErrorView } from '@/components/ErrorView';
+import { Icon } from '@/components/Icon';
 import { RateBand } from '@/components/RateBand';
 import { Screen } from '@/components/Screen';
 import { SourceBand } from '@/components/SourceBand';
@@ -118,6 +119,10 @@ const VISA_EMPTY_TEXT = '비자 데이터가 아직 준비되지 않았어요.';
  * 금액 요약 카드의 꼬리말 (ADR-103 결정 7) — 서울과 견주지 않는다는 안내. 서울 값이
  * 0원이면 퍼센트의 기준이 없어 차이를 내지 않으므로, 그 사실을 화면에 적는다.
  */
+/** 축 안내 화살표 — 11px 글자 옆에서 굵은 글자와 무게가 맞는 크기·선 굵기 (UI_GUIDE §아이콘 1.8~2.2). */
+const AXIS_ARROW_SIZE = 14;
+const AXIS_ARROW_STROKE = 2.2;
+
 const SEOUL_ZERO_NOTE = '서울 기준은 0원으로 봅니다';
 
 const VALID_CATEGORIES = new Set<SourceCategory>([
@@ -1333,6 +1338,8 @@ export default function DetailScreen(): React.ReactElement {
         ) : (
           <>
             {/* 축 안내 — 막대 열과 같은 폭에 '← 쌈'(왼쪽 끝)·'비쌈 →'(오른쪽 끝)을 둔다.
+                화살표는 글꼴 글자가 아니라 선 아이콘(Icon arrow-left·arrow-right)이고 화면
+                읽기에서는 읽히지 않는다 (라벨이 대신 말한다).
                 글자 위치·화살표·색이 아래 막대가 뻗는 방향·색과 같다. 양옆 칸은 DiffRow 의
                 바깥 열 + 간격 (이름 88 + 10, 가격 72 + 10) 이고, 오른쪽 칸(금액 열 위)에는
                 차이순 목록의 항목 개수를 적는다. 기준 도시 이름은 화면에 쓰지 않고 (요약
@@ -1345,13 +1352,32 @@ export default function DetailScreen(): React.ReactElement {
                 testID={`detail-${cat}-axis`}
               >
                 <View className="w-[98px]" />
-                <View className="flex-1 flex-row items-center justify-between">
-                  <Tiny color="blue" className="font-manrope-bold">
-                    ← 쌈
-                  </Tiny>
-                  <Tiny color="orange" className="font-manrope-bold">
-                    비쌈 →
-                  </Tiny>
+                {/* -mx-[3px]: 아이콘 상자 안쪽 여백(14 × 5/24 ≈ 3)만큼 밀어 화살촉이 막대 끝에 닿게 한다 */}
+                <View className="flex-1 flex-row items-center justify-between -mx-[3px]">
+                  <View className="flex-row items-center gap-[3px]">
+                    <Icon
+                      name="arrow-left"
+                      size={AXIS_ARROW_SIZE}
+                      strokeWidth={AXIS_ARROW_STROKE}
+                      color={colors.blue}
+                      testID={`detail-${cat}-axis-arrow-left`}
+                    />
+                    <Tiny color="blue" className="font-manrope-bold">
+                      쌈
+                    </Tiny>
+                  </View>
+                  <View className="flex-row items-center gap-[3px]">
+                    <Tiny color="orange" className="font-manrope-bold">
+                      비쌈
+                    </Tiny>
+                    <Icon
+                      name="arrow-right"
+                      size={AXIS_ARROW_SIZE}
+                      strokeWidth={AXIS_ARROW_STROKE}
+                      color={colors.orange}
+                      testID={`detail-${cat}-axis-arrow-right`}
+                    />
+                  </View>
                 </View>
               </View>
               <View className="w-[82px] items-end">

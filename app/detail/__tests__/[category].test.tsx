@@ -224,11 +224,18 @@ describe('DetailScreen', () => {
       expect(screen.getByTestId('detail-row-cafe-bar').props.className).toContain('bg-gray-2');
     });
 
-    it('축 안내 — "← 쌈" / "비쌈 →" (기준 도시는 화면 읽기용 라벨에만)', async () => {
+    it('축 안내 — 화살표 아이콘 + "쌈" / "비쌈" + 화살표 아이콘 (기준 도시는 화면 읽기용 라벨에만)', async () => {
       await renderFood();
       const axis = screen.getByTestId('detail-food-axis');
-      expect(within(axis).getByText('← 쌈')).toBeTruthy();
-      expect(within(axis).getByText('비쌈 →')).toBeTruthy();
+      expect(within(axis).getByText('쌈')).toBeTruthy();
+      expect(within(axis).getByText('비쌈')).toBeTruthy();
+      // 화살표는 글자가 아니라 선 아이콘 — 화면 읽기에서는 건너뛴다
+      for (const side of ['left', 'right']) {
+        const arrow = within(axis).getByTestId(`${axis.props.testID}-arrow-${side}`);
+        expect(arrow.props.accessible).toBe(false);
+        expect(arrow.props.importantForAccessibility).toBe('no');
+      }
+      expect(within(axis).queryByText(/[←→]/)).toBeNull();
       // 기준 도시는 화면에 없고 화면 읽기용 라벨에만 남는다
       expect(within(axis).queryByText(/서울/)).toBeNull();
       expect(axis.props.accessibilityLabel).toBe(
@@ -376,11 +383,18 @@ describe('DetailScreen', () => {
       ).toBeCloseTo(87.84, 1);
     });
 
-    it('축 안내 — "← 쌈" / "비쌈 →" (기준 도시는 화면 읽기용 라벨에만)', async () => {
+    it('축 안내 — 화살표 아이콘 + "쌈" / "비쌈" + 화살표 아이콘 (기준 도시는 화면 읽기용 라벨에만)', async () => {
       await renderRent();
       const axis = screen.getByTestId('detail-rent-axis');
-      expect(within(axis).getByText('← 쌈')).toBeTruthy();
-      expect(within(axis).getByText('비쌈 →')).toBeTruthy();
+      expect(within(axis).getByText('쌈')).toBeTruthy();
+      expect(within(axis).getByText('비쌈')).toBeTruthy();
+      // 화살표는 글자가 아니라 선 아이콘 — 화면 읽기에서는 건너뛴다
+      for (const side of ['left', 'right']) {
+        const arrow = within(axis).getByTestId(`${axis.props.testID}-arrow-${side}`);
+        expect(arrow.props.accessible).toBe(false);
+        expect(arrow.props.importantForAccessibility).toBe('no');
+      }
+      expect(within(axis).queryByText(/[←→]/)).toBeNull();
       // 기준 도시는 화면에 없고 화면 읽기용 라벨에만 남는다
       expect(within(axis).queryByText(/서울/)).toBeNull();
       expect(axis.props.accessibilityLabel).toBe(
@@ -624,11 +638,18 @@ describe('DetailScreen', () => {
       expect(parseFloat(taxiBar.props.style.width)).toBeCloseTo(28.5, 1);
     });
 
-    it('축 안내 — "← 쌈" / "비쌈 →" (기준 도시는 화면 읽기용 라벨에만)', async () => {
+    it('축 안내 — 화살표 아이콘 + "쌈" / "비쌈" + 화살표 아이콘 (기준 도시는 화면 읽기용 라벨에만)', async () => {
       await renderTransport();
       const axis = screen.getByTestId('detail-transport-axis');
-      expect(within(axis).getByText('← 쌈')).toBeTruthy();
-      expect(within(axis).getByText('비쌈 →')).toBeTruthy();
+      expect(within(axis).getByText('쌈')).toBeTruthy();
+      expect(within(axis).getByText('비쌈')).toBeTruthy();
+      // 화살표는 글자가 아니라 선 아이콘 — 화면 읽기에서는 건너뛴다
+      for (const side of ['left', 'right']) {
+        const arrow = within(axis).getByTestId(`${axis.props.testID}-arrow-${side}`);
+        expect(arrow.props.accessible).toBe(false);
+        expect(arrow.props.importantForAccessibility).toBe('no');
+      }
+      expect(within(axis).queryByText(/[←→]/)).toBeNull();
       // 기준 도시는 화면에 없고 화면 읽기용 라벨에만 남는다
       expect(within(axis).queryByText(/서울/)).toBeNull();
       expect(axis.props.accessibilityLabel).toBe(
@@ -1874,8 +1895,15 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
       expect(screen.queryByTestId('detail-hero-footer')).toBeNull();
 
       const axis = screen.getByTestId('detail-tuition-axis');
-      expect(within(axis).getByText('← 쌈')).toBeTruthy();
-      expect(within(axis).getByText('비쌈 →')).toBeTruthy();
+      expect(within(axis).getByText('쌈')).toBeTruthy();
+      expect(within(axis).getByText('비쌈')).toBeTruthy();
+      // 화살표는 글자가 아니라 선 아이콘 — 화면 읽기에서는 건너뛴다
+      for (const side of ['left', 'right']) {
+        const arrow = within(axis).getByTestId(`${axis.props.testID}-arrow-${side}`);
+        expect(arrow.props.accessible).toBe(false);
+        expect(arrow.props.importantForAccessibility).toBe('no');
+      }
+      expect(within(axis).queryByText(/[←→]/)).toBeNull();
       // 기준 도시는 화면에 없고 화면 읽기용 라벨에만 남는다
       expect(within(axis).queryByText(/밴쿠버/)).toBeNull();
       expect(axis.props.accessibilityLabel).toBe(

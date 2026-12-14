@@ -17,7 +17,9 @@ import * as React from 'react';
 import { View } from 'react-native';
 
 import {
+  ArrowLeft,
   ArrowLeftRight,
+  ArrowRight,
   ArrowUp,
   Book,
   BookMarked,
@@ -79,6 +81,8 @@ export const ICON_NAMES = [
   'filter',
   'up',
   'close',
+  'arrow-left',
+  'arrow-right',
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];
@@ -127,6 +131,8 @@ const ICON_MAP: Record<IconName, LucideComponent> = {
   filter: SlidersHorizontal,
   up: ArrowUp,
   close: X,
+  'arrow-left': ArrowLeft,
+  'arrow-right': ArrowRight,
 };
 
 const DEFAULT_SIZE = 22;
