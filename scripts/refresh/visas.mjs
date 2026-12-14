@@ -323,6 +323,8 @@ export default async function refresh(opts = {}) {
 
     // 등록부에 없는 필드가 도시 JSON 에 남아 있으면 지운다 (ADR-110 — settlementApprox).
     // 아래에서 visa 를 통째로 바꿔 쓰므로 변경으로 잡기만 하면 사라진다.
+    // 주의: visa 에 필드를 새로 넣을 때는 등록부(VISA_REGISTRY)에도 넣어야 한다 — 등록부에 없으면
+    // 다음 갱신에서 지워진다 (changes 에 `newValue: null` 로 기록된다).
     for (const field of Object.keys(oldVisa)) {
       if (visa[field] === undefined) {
         fields.push(`visa.${field}`);
