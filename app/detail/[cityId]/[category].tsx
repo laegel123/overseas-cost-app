@@ -121,9 +121,12 @@ const VISA_EMPTY_TEXT = '비자 데이터가 아직 준비되지 않았어요.';
  */
 const SEOUL_ZERO_NOTE = '서울 기준은 0원으로 봅니다';
 
-/** 축 안내 화살표 — 11px 글자 옆에서 굵은 글자와 무게가 맞는 크기·선 굵기 (UI_GUIDE §아이콘 1.8~2.2). */
+/**
+ * 축 안내 화살표 — 촉이 작고 몸통이 긴 모양 (Icon arrow-left·arrow-right). 11px 글자 옆에서
+ * 굵은 글자와 무게가 맞는 크기·선 굵기다. 몸통이 가로로만 길어 2.4 가 얇아 보이지 않는 최소다.
+ */
 const AXIS_ARROW_SIZE = 14;
-const AXIS_ARROW_STROKE = 2.2;
+const AXIS_ARROW_STROKE = 2.4;
 
 const VALID_CATEGORIES = new Set<SourceCategory>([
   'rent',
@@ -348,7 +351,7 @@ type AmountItem = {
 type AmountList = {
   /** 목록 머리 글자 — "학교별 월 환산 학비" / "연봉별 월 세금 (대략)" / "항목별 비용". */
   heading: string;
-  /** 머리 오른쪽 개수 — 그릴 항목이 없으면 `null` ("0곳" 을 적지 않는다). */
+  /** 머리 오른쪽 개수 ("3곳"·"4개") — 그릴 항목이 없으면 `null` ("0곳" 을 적지 않는다). 비자는 항상 `null`. */
   count: string | null;
   /** 금액 아래 작은 글자 — "월" / "1회" (비자는 한 번 드는 비용이라 "월" 이 거짓이 된다). */
   unit: string;
@@ -506,7 +509,7 @@ function buildAmountList(
   const total = cost.total ?? 0;
   return {
     heading: '항목별 비용',
-    count: items.length > 0 ? `${items.length} 항목` : null,
+    count: null,
     unit: '1회',
     items,
     summary:
@@ -1341,8 +1344,8 @@ export default function DetailScreen(): React.ReactElement {
                 화살표는 글꼴 글자가 아니라 선 아이콘(Icon arrow-left·arrow-right)이고 화면
                 읽기에서는 읽히지 않는다 (라벨이 대신 말한다).
                 글자 위치·화살표·색이 아래 막대가 뻗는 방향·색과 같다. 양옆 칸은 DiffRow 의
-                바깥 열 + 간격 (이름 88 + 10, 가격 72 + 10) 이고, 오른쪽 칸(금액 열 위)에는
-                차이순 목록의 항목 개수를 적는다. 기준 도시 이름은 화면에 쓰지 않고 (요약
+                바깥 열 + 간격 (이름 88 + 10, 가격 72 + 10) 이고 비어 있다 (항목 개수 "N 항목"
+                은 2026-12-14 에 없앴다). 기준 도시 이름은 화면에 쓰지 않고 (요약
                 카드가 이미 말한다) 화면 읽기용 라벨에만 남긴다. */}
             <View className="flex-row items-center px-3 mb-1.5">
               <View
@@ -1352,16 +1355,19 @@ export default function DetailScreen(): React.ReactElement {
                 testID={`detail-${cat}-axis`}
               >
                 <View className="w-[98px]" />
-                {/* -mx-[3px]: 아이콘 상자 안쪽 여백(14 × 5/24 ≈ 3)만큼 밀어 화살촉이 막대 끝에 닿게 한다 */}
-                <View className="flex-1 flex-row items-center justify-between -mx-[3px]">
+                {/* -mx-px: 아이콘 상자 안쪽 여백(14 × 2/24 ≈ 1)만큼 밀어 화살촉이 막대 끝에 닿게 한다.
+                    -translate-y-px: 한글 글자가 줄 가운데보다 조금 위에 앉아, 화살표를 1 올려 맞춘다. */}
+                <View className="flex-1 flex-row items-center justify-between -mx-px">
                   <View className="flex-row items-center gap-[3px]">
-                    <Icon
-                      name="arrow-left"
-                      size={AXIS_ARROW_SIZE}
-                      strokeWidth={AXIS_ARROW_STROKE}
-                      color={colors.blue}
-                      testID={`detail-${cat}-axis-arrow-left`}
-                    />
+                    <View className="-translate-y-px">
+                      <Icon
+                        name="arrow-left"
+                        size={AXIS_ARROW_SIZE}
+                        strokeWidth={AXIS_ARROW_STROKE}
+                        color={colors.blue}
+                        testID={`detail-${cat}-axis-arrow-left`}
+                      />
+                    </View>
                     <Tiny color="blue" className="font-manrope-bold">
                       쌈
                     </Tiny>
@@ -1370,23 +1376,19 @@ export default function DetailScreen(): React.ReactElement {
                     <Tiny color="orange" className="font-manrope-bold">
                       비쌈
                     </Tiny>
-                    <Icon
-                      name="arrow-right"
-                      size={AXIS_ARROW_SIZE}
-                      strokeWidth={AXIS_ARROW_STROKE}
-                      color={colors.orange}
-                      testID={`detail-${cat}-axis-arrow-right`}
-                    />
+                    <View className="-translate-y-px">
+                      <Icon
+                        name="arrow-right"
+                        size={AXIS_ARROW_SIZE}
+                        strokeWidth={AXIS_ARROW_STROKE}
+                        color={colors.orange}
+                        testID={`detail-${cat}-axis-arrow-right`}
+                      />
+                    </View>
                   </View>
                 </View>
               </View>
-              <View className="w-[82px] items-end">
-                {isRowSummary ? null : (
-                  <Tiny color="gray-2" numberOfLines={1}>
-                    {`${listItems.length} 항목`}
-                  </Tiny>
-                )}
-              </View>
+              <View className="w-[82px]" />
             </View>
             <View className="bg-white rounded-card border border-line overflow-hidden">
               {listItems.map((row, idx) => (

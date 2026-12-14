@@ -173,7 +173,7 @@ describe('DetailScreen', () => {
       const list = screen.getByTestId('detail-food-list');
       expect(within(list).getAllByTestId(/^detail-row-[A-Za-z0-9]+$/)).toHaveLength(10);
       expect(within(list).queryByText('차이가 큰 순서')).toBeNull();
-      expect(within(list).getByText('10 항목')).toBeTruthy();
+      expect(within(list).queryByText(/\d+ 항목/)).toBeNull();
     });
 
     it('차이가 큰 순서 (비싼 것부터) 로 정렬', async () => {
@@ -592,7 +592,7 @@ describe('DetailScreen', () => {
       const list = screen.getByTestId('detail-transport-list');
       expect(within(list).getAllByTestId(/^detail-row-[A-Za-z0-9]+$/)).toHaveLength(3);
       expect(within(list).queryByText('차이가 큰 순서')).toBeNull();
-      expect(within(list).getByText('3 항목')).toBeTruthy();
+      expect(within(list).queryByText(/\d+ 항목/)).toBeNull();
       // 교통 화면에 만원 표기가 남지 않는다 (ADR-103 결정 2).
       expect(within(screen.getByTestId('detail-screen')).queryByText(/만원/)).toBeNull();
     });
@@ -1180,11 +1180,11 @@ describe('DetailScreen', () => {
       expect(screen.queryByTestId('detail-hero-average')).toBeNull();
     });
 
-    it('목록 — 머리 "항목별 비용" + "2 항목", 금액이 큰 순서', async () => {
+    it('목록 — 머리 "항목별 비용" (개수 글자 없음), 금액이 큰 순서', async () => {
       await renderVisa();
       const list = screen.getByTestId('detail-visa-list');
       expect(within(list).getByText('항목별 비용')).toBeTruthy();
-      expect(within(list).getByText('2 항목')).toBeTruthy();
+      expect(within(list).queryByText(/\d+ 항목/)).toBeNull();
       expect(
         within(list)
           .getAllByTestId(/^detail-row-visa-[a-z]+$/)
@@ -1236,8 +1236,8 @@ describe('DetailScreen', () => {
       expect(screen.queryByTestId('detail-row-visa-settle')).toBeNull();
       expect(screen.getByTestId('detail-hero-amount').props.children).toBe('147,000원');
       expect(
-        within(screen.getByTestId('detail-visa-list')).getByText('1 항목'),
-      ).toBeTruthy();
+        within(screen.getByTestId('detail-visa-list')).queryByText(/\d+ 항목/),
+      ).toBeNull();
       // 유일한 줄이 막대 기준이 된다.
       expect(screen.getByTestId('detail-row-visa-fee-bar').props.style).toMatchObject({
         width: '100%',
@@ -1819,7 +1819,7 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
 
       const list = screen.getByTestId('detail-visa-list');
       expect(within(list).queryByText('차이가 큰 순서')).toBeNull();
-      expect(within(list).getByText('2 항목')).toBeTruthy();
+      expect(within(list).queryByText(/\d+ 항목/)).toBeNull();
       expect(
         within(list)
           .getAllByTestId(/^detail-row-visa-[a-z]+$/)

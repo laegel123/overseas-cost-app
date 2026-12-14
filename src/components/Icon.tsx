@@ -17,9 +17,7 @@ import * as React from 'react';
 import { View } from 'react-native';
 
 import {
-  ArrowLeft,
   ArrowLeftRight,
-  ArrowRight,
   ArrowUp,
   Book,
   BookMarked,
@@ -36,6 +34,8 @@ import {
   type LucideProps,
   Mail,
   MoreHorizontal,
+  MoveLeft,
+  MoveRight,
   Plus,
   RefreshCw,
   Search,
@@ -131,8 +131,8 @@ const ICON_MAP: Record<IconName, LucideComponent> = {
   filter: SlidersHorizontal,
   up: ArrowUp,
   close: X,
-  'arrow-left': ArrowLeft,
-  'arrow-right': ArrowRight,
+  'arrow-left': MoveLeft,
+  'arrow-right': MoveRight,
 };
 
 const DEFAULT_SIZE = 22;
