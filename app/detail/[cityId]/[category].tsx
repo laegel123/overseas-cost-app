@@ -1335,15 +1335,32 @@ export default function DetailScreen(): React.ReactElement {
           </View>
         ) : (
           <>
-            {/* 축 안내 — 두 글자가 DiffRow 의 기준선에서 만난다. 남는 폭을 반씩 나누므로
-                basis 는 DiffRow 의 바깥 열 + 간격 (이름 88 + 10, 가격 72 + 10) 이다. */}
-            <View className="flex-row px-3 mb-1" testID={`detail-${cat}-axis`}>
-              <View className="grow basis-[98px] items-end pr-1.5">
-                <Tiny numberOfLines={1}>{`← ${baseCity.name.ko}보다 쌈`}</Tiny>
+            {/* 축 안내 — 막대 열과 같은 폭에 '쌈'(왼쪽 끝)·'비쌈'(오른쪽 끝)을 둔다. 글자
+                위치·색이 아래 막대가 뻗는 방향·색과 같다. 양옆 빈 칸은 DiffRow 의 바깥 열 +
+                간격 (이름 88 + 10, 가격 72 + 10) 이다. 기준 도시 이름은 화면에 쓰지 않고
+                (요약 카드가 이미 말한다) 화면 읽기용 라벨에만 남긴다. */}
+            <View
+              className="flex-row items-center px-3 mb-1.5"
+              accessible
+              accessibilityLabel={`막대가 왼쪽이면 ${baseCity.name.ko}보다 쌈, 오른쪽이면 비쌈`}
+              testID={`detail-${cat}-axis`}
+            >
+              <View className="w-[98px]" />
+              <View className="flex-1 flex-row items-center justify-between">
+                <View className="flex-row items-center gap-1">
+                  <View className="w-1.5 h-1.5 rounded-chip bg-teal" />
+                  <Tiny color="teal" className="font-manrope-bold">
+                    쌈
+                  </Tiny>
+                </View>
+                <View className="flex-row items-center gap-1">
+                  <Tiny color="orange" className="font-manrope-bold">
+                    비쌈
+                  </Tiny>
+                  <View className="w-1.5 h-1.5 rounded-chip bg-orange" />
+                </View>
               </View>
-              <View className="grow basis-[82px] items-start pl-1.5">
-                <Tiny numberOfLines={1}>비쌈 →</Tiny>
-              </View>
+              <View className="w-[82px]" />
             </View>
             <View className="bg-white rounded-card border border-line overflow-hidden">
               {listItems.map((row, idx) => (
