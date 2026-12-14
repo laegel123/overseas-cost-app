@@ -69,6 +69,7 @@ import { TuitionChoiceSheet } from '@/components/TuitionChoiceSheet';
 import { MonoLabel, Small, Tiny } from '@/components/typography/Text';
 import {
   CATEGORY_LABEL,
+  computeVisaCost,
   convertToKRW,
   fetchExchangeRates,
   formatKRW,
@@ -486,26 +487,18 @@ function buildAmountList(
 
   // visa — 고르는 동작이 없다 (ADR-103 결정 7 (가)). 수수료 행은 서울 모드와 같은 규칙
   // (`studentApplicationFee ?? workApplicationFee`) 이고, 한쪽만 있으면 있는 것만 그린다.
-  const visa = city.visa;
-  const fee = visa ? visa.studentApplicationFee ?? visa.workApplicationFee : undefined;
+  const cost = computeVisaCost(city, fx);
   const items: AmountItem[] = [];
-  if (fee !== undefined) {
-    items.push({
-      key: 'visa-fee',
-      name: VISA_ROW_NAME.fee,
-      amount: convertToKRW(fee, city.currency, fx),
-    });
+  if (cost.fee !== null) {
+    items.push({ key: 'visa-fee', name: VISA_ROW_NAME.fee, amount: cost.fee });
   }
-  if (visa?.settlementApprox !== undefined) {
-    items.push({
-      key: 'visa-settle',
-      name: VISA_ROW_NAME.settle,
-      amount: convertToKRW(visa.settlementApprox, city.currency, fx),
-    });
+  if (cost.settle !== null) {
+    items.push({ key: 'visa-settle', name: VISA_ROW_NAME.settle, amount: cost.settle });
   }
   items.sort((a, b) => b.amount - a.amount);
-  // 합계는 **그린 줄만** 더한다 — 없는 항목을 0원으로 더하지 않는다.
-  const total = items.reduce((sum, i) => sum + i.amount, 0);
+  // 합계는 **그린 줄만** 더한다 — 없는 항목을 0원으로 더하지 않는다. 비교 화면의 비자
+  // 카드와 같은 값이다 (`computeVisaCost` 단일 출처).
+  const total = cost.total ?? 0;
   return {
     heading: '항목별 비용',
     count: items.length > 0 ? `${items.length} 항목` : null,
