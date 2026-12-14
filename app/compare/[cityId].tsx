@@ -48,6 +48,7 @@ import { TopBar, type TopBarProps } from '@/components/TopBar';
 import { Small, Tiny } from '@/components/typography/Text';
 import {
   CATEGORY_LABEL,
+  computeVisaCost,
   convertToKRW,
   fetchExchangeRates,
   formatKRWFull,
@@ -187,14 +188,8 @@ const TAX_CONFIG: CategoryConfig = {
 
 const VISA_CONFIG: CategoryConfig = {
   category: 'visa',
-  getValue: (city, fx) => {
-    if (!city.visa) return null;
-    const fee = city.visa.studentApplicationFee ?? city.visa.workApplicationFee ?? 0;
-    const settle = city.visa.settlementApprox ?? 0;
-    const total = fee + settle;
-    if (total === 0) return null;
-    return convertToKRW(total, city.currency, fx);
-  },
+  // 상세 화면의 비자 합계와 같은 함수 — 항목마다 반올림한 뒤 더한다 (`visaCost.ts`).
+  getValue: (city, fx) => computeVisaCost(city, fx).total,
 };
 
 // ADR-067 — 페르소나 제거로 Compare 는 항상 6 카테고리 (통합 뷰).
