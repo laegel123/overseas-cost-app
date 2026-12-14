@@ -776,11 +776,11 @@ describe('DetailScreen', () => {
       expect(screen.queryByTestId('detail-hero-average')).toBeNull();
     });
 
-    it('목록 — 머리 "학교별 월 환산 학비" + "2곳", 금액이 큰 순서', async () => {
+    it('목록 — 머리 "학교별 월 환산 학비" (개수 글자 "N곳" 없음), 금액이 큰 순서', async () => {
       await renderTuition();
       const list = screen.getByTestId('detail-tuition-list');
       expect(within(list).getByText('학교별 월 환산 학비'.toUpperCase())).toBeTruthy();
-      expect(within(list).getByText('2곳')).toBeTruthy();
+      expect(within(list).queryByText('2곳')).toBeNull();
       expect(
         within(list)
           .getAllByTestId(/^detail-row-tuition-[^-]+$/)
@@ -1053,13 +1053,13 @@ describe('DetailScreen', () => {
       );
     });
 
-    it('목록 — 머리 "연봉별 월 세금 (대략)" + "3개", 월 세금이 큰 순서', async () => {
+    it('목록 — 머리 "연봉별 월 세금 (대략)" (개수 글자 "N개" 없음), 월 세금이 큰 순서', async () => {
       await renderTax();
       const list = screen.getByTestId('detail-tax-list');
       expect(
         within(list).getByText('연봉별 월 세금 (대략)'.toUpperCase()),
       ).toBeTruthy();
-      expect(within(list).getByText('3개')).toBeTruthy();
+      expect(within(list).queryByText('3개')).toBeNull();
       expect(
         within(list)
           .getAllByTestId(/^detail-row-tax-\d+$/)

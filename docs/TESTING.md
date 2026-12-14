@@ -2451,7 +2451,7 @@ screens phase step 1 구현 — v1.0 1차 타겟 food + 다른 카테고리는 �
 - [x] 옛 구성 없음: `detail-section-학교 (월 환산)`·이모지 타일·`detail-row-…-mult`·`detail-hero-footer`·"학교 변경 / 직접 입력 →" 문구 부재
 - [x] 요약 카드 — "밴쿠버 학비 · UBC" + 큰 글자 "월 3,675,000원" + 작은 줄 "연 44,100,000원 · 서울 기준은 0원으로 봅니다"
 - [x] 퍼센트 차이·기준선 막대·"서울 …원" 줄이 없다 (`detail-row-…-diff`·`detail-tuition-axis` 부재, 화면에 `%` 없음)
-- [x] 목록 (`detail-tuition-list`) — 머리 "학교별 월 환산 학비" + "2곳", 줄은 **월 환산 금액이 큰 순서**
+- [x] 목록 (`detail-tuition-list`) — 머리 "학교별 월 환산 학비" (개수 글자 "N곳" 없음), 줄은 **월 환산 금액이 큰 순서**
 - [x] 행 — 학교 이름(데이터의 `school` 그대로) + 월 금액(`formatKRWFull`) + 단위 "월"
 - [x] 막대 — 가장 비싼 학교가 100%, 나머지는 금액 비율, 색은 **진한 살구**(`bg-apricot` — 주황·파랑 아님)
 - [x] 고른 줄 표식 = 배경 tint `bg-light` + "선택" 글자 + `accessibilityState.selected` (색만 아님)
@@ -2480,7 +2480,7 @@ screens phase step 1 구현 — v1.0 1차 타겟 food + 다른 카테고리는 �
 - [x] 실데이터 모양 (tax 없음) → 빈 상태 "세금 데이터가 아직 준비되지 않았어요." 안내만 — 주황 `직접 입력` 버튼(`detail-picker-empty-tax`) 없음 (주인 결정 2026-12-14) + 환율 띠·출처 띠는 그대로
 - [x] 옛 구성 없음: `detail-section-월 세금 (대략)`·`detail-row-…-mult`·`detail-hero-footer` 부재
 - [x] 요약 카드 — "밴쿠버 세금 · 연봉 5880만원" + "월 1,274,000원" + "연 15,288,000원 · 서울 기준은 0원으로 봅니다" (연봉 표기는 `taxChoiceName` 의 만원 표기 그대로 — 값이 아니라 **선택지의 이름**이라 시트 안 표기와 같아야 한다)
-- [x] 목록 (`detail-tax-list`) — 머리 "연봉별 월 세금 (대략)" + "3개", **월 세금이 큰 순서**, 행 testID `detail-row-tax-<연봉>`
+- [x] 목록 (`detail-tax-list`) — 머리 "연봉별 월 세금 (대략)" (개수 글자 "N개" 없음), **월 세금이 큰 순서**, 행 testID `detail-row-tax-<연봉>`
 - [x] 고른 줄은 기본 선택(첫 tier) — 금액 순서와 무관하게 표식이 붙는다
 - [x] 줄 탭 → `setTaxChoice(cityId, {kind:'preset', annualSalary})` + 요약 카드 갱신 (시트를 거치지 않는다)
 - [x] "직접 입력" 줄 (`detail-picker-change-tax`) → 시트가 입력 모드로 열리고, 값이 있으면 그 줄이 고른 줄 + "(직접 입력)" 꼬리가 요약 카드에
