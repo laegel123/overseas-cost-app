@@ -91,7 +91,7 @@ const MISSING_VALUE = '—';
 type CategoryConfig = {
   category: SourceCategory;
   /**
-   * 카테고리 월 비용 (KRW). 사용자 선택 (`rentChoice` / `tuitionChoice` /
+   * 카테고리 금액 (KRW) — 월세·식비·교통·세금은 월, 학비는 1년(ADR-109), 비자는 1회. 사용자 선택 (`rentChoice` / `tuitionChoice` /
    * `taxChoice`) 에 따라 값이 바뀜 — Detail 의 단일 선택이 Compare hero / 카드
    * 에도 그대로 반영되도록 단일 출처화 (ADR-060 / ADR-061). 다른 카테고리는
    * 무시하는 인자도 항상 전달 — 호출부 일관성 유지.
@@ -165,7 +165,9 @@ const TUITION_CONFIG: CategoryConfig = {
     if (!city.tuition || city.tuition.length === 0) return null;
     const resolved = resolveTuitionChoice(city.tuition, tuitionChoice);
     if (resolved === null) return null;
-    return convertToKRW(resolved.annual / 12, city.currency, fx);
+    // ADR-109 — 학비는 월 환산이 아니라 **1년 금액**이다. 현지 통화 연 학비를 바로 원으로
+    // 바꾼다 (월로 나눠 반올림한 값에 12 를 곱하지 않는다).
+    return convertToKRW(resolved.annual, city.currency, fx);
   },
 };
 
@@ -196,10 +198,11 @@ type ExtraCategory = 'tuition' | 'tax' | 'visa';
 
 /**
  * "기타 알아보기" 줄 (ADR-108) — 합계에 더하지 않고 금액만 보여 준다. `unit` 은 금액 아래
- * 작은 글자(기간)다. 비자는 한 번 드는 비용이라 "월" 을 붙이면 거짓이 된다.
+ * 작은 글자(기간)다. 학비는 1년 금액이고(ADR-109), 비자는 한 번 드는 비용이다 — "월" 을
+ * 붙이면 거짓이 된다.
  */
 const EXTRA_CATEGORIES: { config: CategoryConfig; category: ExtraCategory; unit: string }[] = [
-  { config: TUITION_CONFIG, category: 'tuition', unit: '월' },
+  { config: TUITION_CONFIG, category: 'tuition', unit: '1년' },
   { config: TAX_CONFIG, category: 'tax', unit: '월' },
   { config: VISA_CONFIG, category: 'visa', unit: '1회' },
 ];

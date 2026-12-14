@@ -107,7 +107,7 @@ const MISSING_VALUE = '—';
  * 東京大学) 한 이름으로 묶을 수 없으므로 무엇의 금액인지만 적는다 (ADR-103).
  * 각 도시의 실제 선택 항목은 위 선택 줄에 적힌다.
  */
-const PAIR_ROW_NAME = { tuition: '월 학비', tax: '월 세금' } as const;
+const PAIR_ROW_NAME = { tuition: '1년 학비', tax: '월 세금' } as const;
 
 /** 비자 두 항목의 줄 이름 — 서울 기준 모드(금액 크기 목록)와 도시끼리 모드가 함께 쓴다. */
 const VISA_ROW_NAME = { fee: '비자 신청 수수료', settle: '정착 비용 (대략)' } as const;
@@ -331,7 +331,7 @@ type AmountItem = {
   key: string;
   /** 줄 왼쪽 이름 — 학교 이름(데이터의 `school` 그대로)·연봉 표기·비자 항목 이름. */
   name: string;
-  /** 금액 (KRW). 학비·세금은 월 환산, 비자는 한 번 드는 값이다. */
+  /** 금액 (KRW). 학비는 1년(ADR-109), 세금은 월 환산, 비자는 한 번 드는 값이다. */
   amount: number;
   /**
    * 이 줄을 눌렀을 때의 선택값. **고르는 목록만** 가진다 — 비자는 고르는 동작이 없어
@@ -342,9 +342,9 @@ type AmountItem = {
 
 /** 서울 기준 모드의 금액 크기 화면이 그릴 것 전부 (ADR-103 결정 7). */
 type AmountList = {
-  /** 목록 머리 글자 — "학교별 월 환산 학비" / "연봉별 월 세금 (대략)" / "항목별 비용". */
+  /** 목록 머리 글자 — "학교별 1년 학비" / "연봉별 월 세금 (대략)" / "항목별 비용". */
   heading: string;
-  /** 금액 아래 작은 글자 — "월" / "1회" (비자는 한 번 드는 비용이라 "월" 이 거짓이 된다). */
+  /** 금액 아래 작은 글자 — "1년"(학비) / "월"(세금) / "1회"(비자). */
   unit: string;
   /** 줄을 **금액이 큰 순서**로. "직접 입력" 줄은 화면이 맨 아래에 따로 붙인다. */
   items: AmountItem[];
@@ -392,12 +392,12 @@ function buildAmountList(
       .map((e) => ({
         key: `tuition-${e.school}`,
         name: e.school,
-        amount: convertToKRW(e.annual / 12, city.currency, fx),
+        amount: convertToKRW(e.annual, city.currency, fx),
         choice: { kind: 'preset' as const, school: e.school },
       }))
       .sort((a, b) => b.amount - a.amount);
-    // `annual` 은 월 금액 ×12 가 아니라 **원 값에서 바로** 환산한다 (반올림한 월 금액을
-    // 12배 하면 몇 원이 어긋난다).
+    // ADR-109 — 학비는 **1년 금액**이다. 현지 통화 연 학비를 바로 원으로 바꾼다 (월로 나눠
+    // 반올림한 값에 12 를 곱하면 몇 원이 어긋난다).
     const picked =
       resolved === null
         ? null
@@ -406,24 +406,25 @@ function buildAmountList(
             isCustom: resolved.isCustom,
             // resolved.school 은 custom 일 때 이미 '직접 입력' 문자열 (resolver 정책).
             name: resolved.school,
-            monthly: convertToKRW(resolved.annual / 12, city.currency, fx),
             annual: convertToKRW(resolved.annual, city.currency, fx),
           };
     return {
-      heading: '학교별 월 환산 학비',
-      unit: '월',
+      heading: '학교별 1년 학비',
+      unit: '1년',
       items,
       summary:
         picked === null
           ? null
           : {
               caption: `${city.name.ko} ${categoryLabel} · ${picked.name}`,
-              amount: `월 ${formatKRWFull(picked.monthly)}`,
-              note: `연 ${formatKRWFull(picked.annual)} · ${SEOUL_ZERO_NOTE}`,
+              // "1년" 을 함께 적는다 — 입학부터 졸업까지의 금액으로 읽히지 않게. 작은 줄은
+              // 같은 금액을 되풀이하지 않고 서울 기준 안내만 남긴다.
+              amount: `1년 ${formatKRWFull(picked.annual)}`,
+              note: SEOUL_ZERO_NOTE,
             },
       pickedKey: picked?.key ?? null,
-      custom: { amount: picked !== null && picked.isCustom ? picked.monthly : null },
-      maxAmount: Math.max(0, ...items.map((i) => i.amount), picked?.monthly ?? 0),
+      custom: { amount: picked !== null && picked.isCustom ? picked.annual : null },
+      maxAmount: Math.max(0, ...items.map((i) => i.amount), picked?.annual ?? 0),
       emptyText: '학비 데이터가 아직 준비되지 않았어요.',
     };
   }
@@ -594,7 +595,7 @@ function buildSections(
 
   if (category === 'tuition') {
     // ADR-061 — 합산 비교는 의미 없어 사용자 선택 1개를 단일 출처로.
-    const label = '학교 (월 환산)';
+    const label = '학교별 1년 학비';
     const emptyText = '학비 데이터가 아직 준비되지 않았어요.';
     // 서울 기준 모드는 **금액 크기 목록**이라 섹션을 만들지 않는다 (ADR-103 결정 7 —
     // 서울이 0원이라 견주지 않는다). 화면이 `buildAmountList` 로 따로 그린다.
@@ -612,14 +613,14 @@ function buildSections(
         ? null
         : {
             choice: resolvedBase.school,
-            value: convertToKRW(resolvedBase.annual / 12, base.currency, fx),
+            value: convertToKRW(resolvedBase.annual, base.currency, fx),
           };
     const cityPick =
       resolved === null
         ? null
         : {
             choice: resolved.school,
-            value: convertToKRW(resolved.annual / 12, city.currency, fx),
+            value: convertToKRW(resolved.annual, city.currency, fx),
           };
     return [
       {
@@ -1015,11 +1016,14 @@ export default function DetailScreen(): React.ReactElement {
   // 요약 카드의 큰 글자: 식비·교통은 평균, 월세·학비·세금은 고른 줄 하나의 차이 (ADR-103).
   const summaryDiff = isRowSummary ? selectedItem?.diff ?? null : diffSummary.average;
   // 고른 형태는 카테고리 라벨 앞 수식어 — 조사는 라벨("월세") 로 고르므로 흔들리지 않는다.
-  // 학비·세금 도시끼리는 양쪽 항목 이름이 달라 (UBC vs 東京大学) 수식어를 붙이지 않는다.
+  // 학비·세금 도시끼리는 양쪽 항목 이름이 달라 (UBC vs 東京大学) 항목 이름을 붙이지 않는다.
+  // 학비는 "1년" 을 붙인다 — 요약 카드의 금액이 1년 금액임을 카드 안에서 말한다 (ADR-109).
   const summarySubject =
     isPickList && selectedRow !== undefined
       ? `${selectedRow.name} ${categoryLabel}`
-      : categoryLabel;
+      : isPairPick && cat === 'tuition'
+        ? `1년 ${categoryLabel}`
+        : categoryLabel;
   // 비자는 항목이 2개뿐이라 극값 두 줄이 아래 목록과 같은 말이 된다 (ADR-103 결정 6).
   const hideExtremes = EXTREMES_HIDDEN_CATEGORIES.has(cat);
   const summaryParts: Pick<

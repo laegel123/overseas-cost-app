@@ -804,7 +804,7 @@ describe('CompareScreen', () => {
       const list = within(getByTestId('compare-extra-list'));
       expect(list.getByText('기타 알아보기')).toBeTruthy();
       const expected: [SourceCategory, string, string, string][] = [
-        ['tuition', '학비', '3,675,000원', '월'],
+        ['tuition', '학비', '44,100,000원', '1년'],
         ['tax', '세금', '1,274,000원', '월'],
         ['visa', '비자/정착', '1,617,000원', '1회'],
       ];
@@ -993,12 +993,12 @@ describe('CompareScreen', () => {
       await act(async () => {
         await flushPromises();
       });
-      // UBC annual 45000 CAD / 12 = 3750 CAD/월 = 3,675,000원 (FX 980)
+      // UBC annual 45000 CAD × 980 = 44,100,000원 — 1년 금액 (ADR-109)
       const tuitionCard = getByTestId('compare-pair-tuition');
-      expect(within(tuitionCard).getByText('3,675,000원')).toBeTruthy();
+      expect(within(tuitionCard).getByText('44,100,000원')).toBeTruthy();
     });
 
-    it('tuition: store 에 SFU preset → SFU 기준 (35000/12*980 = 2,858,333원)', async () => {
+    it('tuition: store 에 SFU preset → SFU 기준 (35000*980 = 34,300,000원)', async () => {
       useTuitionChoiceStore
         .getState()
         .setTuitionChoice('vancouver', { kind: 'preset', school: 'SFU' });
@@ -1008,10 +1008,10 @@ describe('CompareScreen', () => {
         await flushPromises();
       });
       const tuitionCard = getByTestId('compare-pair-tuition');
-      expect(within(tuitionCard).getByText('2,858,333원')).toBeTruthy();
+      expect(within(tuitionCard).getByText('34,300,000원')).toBeTruthy();
     });
 
-    it('tuition: custom 18000 CAD/year → 월 1500 CAD = 1,470,000원', async () => {
+    it('tuition: custom 18000 CAD/year → 17,640,000원', async () => {
       useTuitionChoiceStore
         .getState()
         .setTuitionChoice('vancouver', { kind: 'custom', annual: 18000 });
@@ -1021,7 +1021,7 @@ describe('CompareScreen', () => {
         await flushPromises();
       });
       const tuitionCard = getByTestId('compare-pair-tuition');
-      expect(within(tuitionCard).getByText('1,470,000원')).toBeTruthy();
+      expect(within(tuitionCard).getByText('17,640,000원')).toBeTruthy();
     });
 
     it('tuition: 마운트된 상태에서 store 갱신 → 카드 실시간 갱신', async () => {
@@ -1032,7 +1032,7 @@ describe('CompareScreen', () => {
       });
       // 초기 UBC
       let card = getByTestId('compare-pair-tuition');
-      expect(within(card).getByText('3,675,000원')).toBeTruthy();
+      expect(within(card).getByText('44,100,000원')).toBeTruthy();
       // SFU 로 갱신
       await act(async () => {
         useTuitionChoiceStore
@@ -1040,7 +1040,7 @@ describe('CompareScreen', () => {
           .setTuitionChoice('vancouver', { kind: 'preset', school: 'SFU' });
       });
       card = getByTestId('compare-pair-tuition');
-      expect(within(card).getByText('2,858,333원')).toBeTruthy();
+      expect(within(card).getByText('34,300,000원')).toBeTruthy();
     });
 
     // PR #25 3차 review — TUITION_CONFIG.getValue 가 seoul 도 동일 호출에 통과
@@ -1057,8 +1057,8 @@ describe('CompareScreen', () => {
         await flushPromises();
       });
       const card = getByTestId('compare-pair-tuition');
-      // 도시 측은 custom 18000 / 12 * 980 = 1,470,000원
-      expect(within(card).getByText('1,470,000원')).toBeTruthy();
+      // 도시 측은 custom 18000 * 980 = 17,640,000원
+      expect(within(card).getByText('17,640,000원')).toBeTruthy();
       // 서울 측은 null → 견주지 않고 금액만. 직접 입력값이 서울 줄로 새지 않는다.
       expect(within(card).queryByText(/서울/)).toBeNull();
       expect(cardDiffLabel('tuition')).toBeNull();
@@ -1408,12 +1408,12 @@ describe('CompareScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
         await flushPromises();
       });
 
-      // 기준: SFU 35000 CAD / 12 * 980 = 2,858,333원
-      expect(extraAmount('tuition', 0)).toBe('2,858,333원');
-      // 대상: 早稲田 1,500,000 JPY / 12 * 9 = 1,125,000원
-      expect(extraAmount('tuition', 1)).toBe('1,125,000원');
-      // 대상 선택값이 기준 줄에 섞이면 UBC fallback (3,675,000원) 이 나온다 — 없어야 한다.
-      expect(within(getByTestId('compare-pair-tuition')).queryByText('3,675,000원')).toBeNull();
+      // 기준: SFU 35000 CAD * 980 = 34,300,000원
+      expect(extraAmount('tuition', 0)).toBe('34,300,000원');
+      // 대상: 早稲田 1,500,000 JPY * 9 = 13,500,000원
+      expect(extraAmount('tuition', 1)).toBe('13,500,000원');
+      // 대상 선택값이 기준 줄에 섞이면 UBC fallback (44,100,000원) 이 나온다 — 없어야 한다.
+      expect(within(getByTestId('compare-pair-tuition')).queryByText('44,100,000원')).toBeNull();
     });
 
     it('한쪽 선택만 바꿔도 반대쪽 값은 불변', async () => {
@@ -1436,10 +1436,10 @@ describe('CompareScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
           .setTuitionChoice('tokyo', { kind: 'preset', school: '慶應義塾大学' });
       });
 
-      // 대상만 1,600,000 / 12 * 9 = 1,200,000원 으로 갱신
-      expect(extraAmount('tuition', 1)).toBe('1,200,000원');
+      // 대상만 1,600,000 * 9 = 14,400,000원 으로 갱신
+      expect(extraAmount('tuition', 1)).toBe('14,400,000원');
       // 기준(밴쿠버 SFU) 은 그대로
-      expect(extraAmount('tuition', 0)).toBe('2,858,333원');
+      expect(extraAmount('tuition', 0)).toBe('34,300,000원');
     });
   });
 
@@ -1454,14 +1454,14 @@ describe('CompareScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
 
       const tuition = getByTestId('compare-pair-tuition');
       expect(within(tuition).getByText('학비')).toBeTruthy();
-      expect(within(tuition).getByText('월')).toBeTruthy();
+      expect(within(tuition).getByText('1년')).toBeTruthy();
       expect(within(tuition).getByText('밴쿠버')).toBeTruthy();
       expect(within(tuition).getByText('도쿄')).toBeTruthy();
-      // 밴쿠버 UBC 3,675,000원 / 도쿄 東京大学 401,850원
-      expect(extraAmount('tuition', 0)).toBe('3,675,000원');
-      expect(extraAmount('tuition', 1)).toBe('401,850원');
+      // 밴쿠버 UBC 44,100,000원 / 도쿄 東京大学 4,822,200원
+      expect(extraAmount('tuition', 0)).toBe('44,100,000원');
+      expect(extraAmount('tuition', 1)).toBe('4,822,200원');
       expect(tuition.props.accessibilityLabel).toBe(
-        '학비, 월, 밴쿠버 3,675,000원, 도쿄 401,850원',
+        '학비, 1년, 밴쿠버 44,100,000원, 도쿄 4,822,200원',
       );
       expect(cardDiffLabel('tuition')).toBeNull();
       expect(screen.queryByTestId('compare-pair-tuition-bar')).toBeNull();

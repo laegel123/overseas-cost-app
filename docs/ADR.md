@@ -76,7 +76,7 @@
 | [058](adr/058-persona-card-tokens.md) | PersonaCard 전용 토큰 | Active | (페르소나 제거로 실질 폐기) |
 | [059](adr/059-automation-estimation.md) | 데이터 자동화 추정·보정 결정 | Active | CPI→실가 보정계수, 정적 관리, 미국 BLS 우유 단위·닭고기 품목은 ADR-096 이 정정 |
 | [060](adr/060-rent-category-store.md) | 월세 카테고리 — 단일 선택 + 전역 store | Active | useRentChoiceStore 전역값 |
-| [061](adr/061-tuition-tax-category.md) | 학비·세금 카테고리 — 도시별 선택 + 직접입력 | Active | 도시별 map + 직접입력 시트 |
+| [061](adr/061-tuition-tax-category.md) | 학비·세금 카테고리 — 도시별 선택 + 직접입력 | Active | 도시별 map + 직접입력 시트 (학비 금액 표기는 ADR-109 — 1년 금액) |
 | [062](adr/062-inclusion-toggle.md) | Compare 카테고리 포함/제외 토글 | Superseded (ADR-108) | 토글·저장소 제거 — 합계는 언제나 월세·식비·교통 |
 | [063](adr/063-eas-build-android.md) | EAS Build 출시 전략 — Android 단독 v1.0 | Active | iOS v1.1+, Android 우선 출시 |
 | [064](adr/064-eas-update-track.md) | EAS Update 도입 + 비공개 테스트 트랙 | Active | Closed testing 14일 게이트 |
@@ -124,3 +124,4 @@
 | [106](adr/106-apricot-base-color.md) | 강조 카드의 바탕을 남색에서 연한 살구색으로, "쌈" 색을 청록에서 파랑으로 바꾼다 — `orange-deep`·`apricot`·`blue` 토큰 | Active | 요약 카드·홈 즐겨찾기 첫 카드·설정 데이터 최신화 카드 바탕 = `orange-soft`, 카드 안 글자 남색, 살구 바탕 위 비쌈 = `orange-deep` `#BF3F0A`(4.56:1), 쌈 = 앱 전체 `blue` `#1B63D8`(흰 바탕 5.49:1·살구 4.69:1, `teal` 삭제), 권역 버튼 선택 = 주황 + 흰 글자, 금액 크기 막대 = `apricot` `#F5A97A`, `teal-light`·`navy-2`·`gradients`·`shadows.navyCard` 삭제 → 요약 카드는 `shadows.card`, 글자색 남색·비쌈 주황·스위치·광고는 불변 |
 | [107](adr/107-selected-row-background-only.md) | 목록에서 고른 줄은 연한 파랑 배경 하나로 표시한다 — `selected` 토큰, `✓`·"선택" 글자 제거 | Active | 월세·학비·세금 상세 목록과 학교·연봉·도시 선택 창의 고른 줄 = `bg-selected`(`#C2DAFB`) + `accessibilityState.selected`, 고른 줄에서만 작은 글자 `gray-2`→`selected-gray` `#4A5963`(5.07:1)·`orange`→`selected-orange` `#A83406`(4.66:1)·`blue`→`selected-blue` `#124AA8`(5.72:1)·트랙 `bg-white`, 선택 창의 주황 줄 대체(ADR-106 결정 6 일부) |
 | [108](adr/108-compare-groups-no-toggle.md) | 비교 화면은 월세·식비·교통 한 목록 + "기타 알아보기" — 포함 토글 제거 (Supersedes ADR-062) | Active | 합계 = 언제나 월세 + 식비 + 교통, 요약 카드 맨 아래 `월세·식비·교통을 더한 금액`(더한 항목만), 세 항목은 한 목록(아이콘·기준 금액·기준선 막대·차이) + 축 안내 줄, 학비·세금·비자는 금액 + 기간 + 꺾쇠만(막대·차이·"서울 기준 0원" 없음), 도시끼리는 두 도시 금액을 이름과 함께, `useCategoryInclusionStore` 삭제·옛 `categoryInclusion:v1` 은 고아 키로 둠 |
+| [109](adr/109-tuition-annual-total.md) | 학비는 월 환산이 아니라 1년 금액으로 적는다 (앱 전체) | Active | 상세·비교·학교 선택 창 모두 `1년 …원`, 연 학비를 바로 원으로 환산(월 반올림 × 12 금지), 세금·월세·교통의 월 표기는 그대로 |
