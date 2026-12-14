@@ -131,6 +131,7 @@ const ICON_MAP: Record<IconName, LucideComponent> = {
   filter: SlidersHorizontal,
   up: ArrowUp,
   close: X,
+  // 촉이 작고 몸통이 긴 화살표 (lucide Move*) — `up` 의 Arrow* 와 모양이 다르다. 상세 축 안내용.
   'arrow-left': MoveLeft,
   'arrow-right': MoveRight,
 };
