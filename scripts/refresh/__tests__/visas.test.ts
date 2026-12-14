@@ -44,7 +44,6 @@ type VisaRegistryEntry = {
   url: string;
   studentApplicationFee: number;
   workApplicationFee: number;
-  settlementApprox: number;
 };
 
 describe('VISA_REGISTRY', () => {
@@ -60,8 +59,13 @@ describe('VISA_REGISTRY', () => {
       expect(registry.studentApplicationFee).toBeGreaterThan(0);
       expect(typeof registry.workApplicationFee).toBe('number');
       expect(registry.workApplicationFee).toBeGreaterThan(0);
-      expect(typeof registry.settlementApprox).toBe('number');
-      expect(registry.settlementApprox).toBeGreaterThan(0);
+    }
+  });
+
+  // 정착 비용 추정은 내역도 공식 출처도 없어 없앴다 (ADR-110).
+  it('등록부에 settlementApprox 가 없다', () => {
+    for (const registry of Object.values(VISA_REGISTRY)) {
+      expect(registry).not.toHaveProperty('settlementApprox');
     }
   });
 
@@ -80,7 +84,7 @@ describe('VISA_REGISTRY', () => {
       if (rate === undefined || registry === undefined) {
         throw new Error(`${cityId}: 환율(${currency}) 또는 registry(${countryCode}) 없음`);
       }
-      for (const field of ['studentApplicationFee', 'workApplicationFee', 'settlementApprox'] as const) {
+      for (const field of ['studentApplicationFee', 'workApplicationFee'] as const) {
         const krw = registry[field] * rate;
         if (krw < MIN_KRW) {
           violations.push(`${cityId} visa.${field} = ${registry[field]} ${currency} ≈ ${Math.round(krw)}원`);
@@ -199,7 +203,7 @@ describe('fetchVisaFees', () => {
     expect(result.visa).toBeDefined();
     expect((result.visa as any).studentApplicationFee).toBe(VISA_REGISTRY.CA.studentApplicationFee);
     expect((result.visa as any).workApplicationFee).toBe(VISA_REGISTRY.CA.workApplicationFee);
-    expect((result.visa as any).settlementApprox).toBe(VISA_REGISTRY.CA.settlementApprox);
+    expect(result.visa).not.toHaveProperty('settlementApprox');
     expect(result.fetchedFromPage).toBe(true);
   }, 30000);
 
@@ -227,7 +231,7 @@ describe('getVisaForCity', () => {
     expect(result.visa).toBeDefined();
     expect((result.visa as any).studentApplicationFee).toBe(VISA_REGISTRY.CA.studentApplicationFee);
     expect((result.visa as any).workApplicationFee).toBe(VISA_REGISTRY.CA.workApplicationFee);
-    expect((result.visa as any).settlementApprox).toBe(VISA_REGISTRY.CA.settlementApprox);
+    expect(result.visa).not.toHaveProperty('settlementApprox');
   });
 
   it('알 수 없는 도시: null + 에러', async () => {
@@ -246,16 +250,16 @@ describe('getVisaForCity', () => {
     expect((laResult.visa as any).studentApplicationFee).toBe((sfResult.visa as any).studentApplicationFee);
   });
 
-  it('일본 도시: JPY 단위 settlementApprox', async () => {
+  it('일본 도시: JPY 단위 수수료', async () => {
     const result = await getVisaForCity('tokyo', { useStatic: true });
 
-    expect((result.visa as any).settlementApprox).toBeGreaterThan(10000);
+    expect((result.visa as any).studentApplicationFee).toBeGreaterThanOrEqual(1000);
   });
 
-  it('호치민: VND 단위 settlementApprox', async () => {
+  it('호치민: VND 단위 수수료', async () => {
     const result = await getVisaForCity('hochiminh', { useStatic: true });
 
-    expect((result.visa as any).settlementApprox).toBeGreaterThan(100000);
+    expect((result.visa as any).studentApplicationFee).toBeGreaterThan(100000);
   });
 });
 
@@ -319,7 +323,6 @@ describe('refresh (integration)', () => {
       visa: {
         studentApplicationFee: 100,
         workApplicationFee: 200,
-        settlementApprox: 2000,
       },
       sources: [{ category: 'rent', name: 'CMHC', url: 'https://cmhc.ca/', accessedAt: '2026-04-01' }],
     };
@@ -353,7 +356,6 @@ describe('refresh (integration)', () => {
       visa: {
         studentApplicationFee: ca.studentApplicationFee,
         workApplicationFee: ca.workApplicationFee,
-        settlementApprox: ca.settlementApprox,
       },
       // 이전 상태: 구 한국어 출처명 + 우리 저장소를 가리키던 url.
       sources: [
@@ -380,6 +382,50 @@ describe('refresh (integration)', () => {
 
     // 이전 완료 후 재실행 = 쓸 이유 없음.
     const second = await refreshVisas({ useStatic: true, cities: ['vancouver'] });
+    expect(second.cities).not.toContain('vancouver');
+  }, 30000);
+
+  it('수수료 변동 0 + 옛 settlementApprox 잔존: 그 필드만 지운다 (ADR-110) — 재실행은 no-op', async () => {
+    const cityPath = path.join(testDir, 'cities', 'vancouver.json');
+    const ca = VISA_REGISTRY.CA;
+    const source = buildSource('vancouver');
+    const existingData = {
+      id: 'vancouver',
+      name: { ko: '밴쿠버', en: 'Vancouver' },
+      country: 'CA',
+      currency: 'CAD',
+      region: 'na',
+      lastUpdated: '2026-04-01',
+      rent: { share: 1000, studio: 1500, oneBed: 1800, twoBed: 2200 },
+      food: { restaurantMeal: 2000, cafe: 500, groceries: { milk1L: 300, eggs12: 400, rice1kg: 350, chicken1kg: 1400, bread: 350 } },
+      transport: { monthlyPass: 10000, singleRide: 300, taxiBase: 400 },
+      visa: {
+        studentApplicationFee: ca.studentApplicationFee,
+        workApplicationFee: ca.workApplicationFee,
+        settlementApprox: 2500,
+      },
+      sources: [{ category: 'visa', name: source.name, url: source.url, accessedAt: '2026-04-01' }],
+    };
+    fs.writeFileSync(cityPath, JSON.stringify(existingData));
+
+    const first = await refreshVisas({ useStatic: true, cities: ['vancouver'] });
+    expect(first.changes).toEqual([
+      { cityId: 'vancouver', field: 'visa.settlementApprox', oldValue: 2500, newValue: null, pctChange: -100 },
+    ]);
+    expect(first.cities).toEqual(['vancouver']);
+
+    const written = JSON.parse(fs.readFileSync(cityPath, 'utf-8'));
+    expect(written.visa).toEqual({
+      studentApplicationFee: ca.studentApplicationFee,
+      workApplicationFee: ca.workApplicationFee,
+    });
+    // visa 밖의 값은 그대로다.
+    expect(written.rent).toEqual(existingData.rent);
+    expect(written.food).toEqual(existingData.food);
+    expect(written.transport).toEqual(existingData.transport);
+
+    const second = await refreshVisas({ useStatic: true, cities: ['vancouver'] });
+    expect(second.changes).toHaveLength(0);
     expect(second.cities).not.toContain('vancouver');
   }, 30000);
 
@@ -412,13 +458,13 @@ describe('refresh (integration)', () => {
     const vnChanges = result.changes.filter((c: RefreshChange) => c.cityId === 'hochiminh');
 
     for (const change of jpChanges) {
-      if (change.field === 'visa.settlementApprox') {
-        expect(change.newValue).toBeGreaterThan(10000);
+      if (change.field === 'visa.studentApplicationFee') {
+        expect(change.newValue).toBeGreaterThanOrEqual(1000);
       }
     }
 
     for (const change of vnChanges) {
-      if (change.field === 'visa.settlementApprox') {
+      if (change.field === 'visa.studentApplicationFee') {
         expect(change.newValue).toBeGreaterThan(100000);
       }
     }

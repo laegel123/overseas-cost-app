@@ -141,7 +141,7 @@ export function* iterNumericFields(oldData, newData) {
 
   const oldVisa = oldData.visa ?? {};
   const newVisa = newData.visa ?? {};
-  for (const f of ['studentApplicationFee', 'workApplicationFee', 'settlementApprox']) {
+  for (const f of ['studentApplicationFee', 'workApplicationFee']) {
     const o = oldVisa[f];
     const n = newVisa[f];
     if (o === undefined && n === undefined) continue;

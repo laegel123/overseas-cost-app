@@ -35,77 +35,66 @@ export const VISA_REGISTRY = {
     url: 'https://www.canada.ca/en/immigration-refugees-citizenship/services/study-canada/study-permit.html',
     studentApplicationFee: 150,
     workApplicationFee: 255,
-    settlementApprox: 2500,
   },
   US: {
     name: '미국 국무부 영사국',
     url: 'https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/fees.html',
     studentApplicationFee: 185,
     workApplicationFee: 190,
-    settlementApprox: 3000,
   },
   GB: {
     name: '영국 정부(GOV.UK)',
     url: 'https://www.gov.uk/government/publications/visa-regulations-revised-table',
     studentApplicationFee: 490,
     workApplicationFee: 719,
-    settlementApprox: 3500,
   },
   DE: {
     name: '독일 연방이주난민청(BAMF)',
     url: 'https://www.bamf.de/EN/Themen/MigrationAufenthalt/ZuwandererDrittstaaten/zuwandererdrittstaaten-node.html',
     studentApplicationFee: 75,
     workApplicationFee: 100,
-    settlementApprox: 1500,
   },
   FR: {
     name: '프랑스 France-Visas',
     url: 'https://france-visas.gouv.fr/',
     studentApplicationFee: 99,
     workApplicationFee: 225,
-    settlementApprox: 2000,
   },
   NL: {
     name: '네덜란드 이민귀화청(IND)',
     url: 'https://ind.nl/en/Pages/Costs.aspx',
     studentApplicationFee: 210,
     workApplicationFee: 350,
-    settlementApprox: 2500,
   },
   AU: {
     name: '호주 내무부',
     url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing',
     studentApplicationFee: 710,
     workApplicationFee: 450,
-    settlementApprox: 4000,
   },
   JP: {
     name: '일본 외무성',
     url: 'https://www.mofa.go.jp/j_info/visit/visa/short/novisa.html',
     studentApplicationFee: 3000,
     workApplicationFee: 6000,
-    settlementApprox: 200000,
   },
   SG: {
     name: '싱가포르 이민검문청(ICA)',
     url: 'https://www.ica.gov.sg/enter-transit-depart/entering-singapore',
     studentApplicationFee: 30,
     workApplicationFee: 105,
-    settlementApprox: 1500,
   },
   VN: {
     name: '베트남 출입국관리국',
     url: 'https://immigration.gov.vn/en/',
     studentApplicationFee: 25 * VN_USD_TO_VND, // 단수 비자 25 USD
     workApplicationFee: 50 * VN_USD_TO_VND, // 복수 비자(90일 이하) 50 USD
-    settlementApprox: 5000000,
   },
   AE: {
     name: 'UAE 정부 포털(u.ae)',
     url: 'https://u.ae/en/information-and-services/visa-and-emirates-id',
     studentApplicationFee: 500,
     workApplicationFee: 1200,
-    settlementApprox: 8000,
   },
 };
 
@@ -181,7 +170,7 @@ export function buildSource(cityId) {
  * 일관된 갱신 경로 확보가 목적.
  *
  * @param {string} countryCode
- * @returns {Promise<{visa: {studentApplicationFee: number, workApplicationFee: number, settlementApprox: number} | null, fetchedFromPage: boolean, error?: string}>}
+ * @returns {Promise<{visa: {studentApplicationFee: number, workApplicationFee: number} | null, fetchedFromPage: boolean, error?: string}>}
  */
 export async function fetchVisaFees(countryCode) {
   const registry = VISA_REGISTRY[countryCode];
@@ -198,7 +187,6 @@ export async function fetchVisaFees(countryCode) {
         visa: {
           studentApplicationFee: registry.studentApplicationFee,
           workApplicationFee: registry.workApplicationFee,
-          settlementApprox: registry.settlementApprox,
         },
         fetchedFromPage: false,
       };
@@ -207,7 +195,6 @@ export async function fetchVisaFees(countryCode) {
       visa: {
         studentApplicationFee: registry.studentApplicationFee,
         workApplicationFee: registry.workApplicationFee,
-        settlementApprox: registry.settlementApprox,
       },
       fetchedFromPage: true,
     };
@@ -219,7 +206,6 @@ export async function fetchVisaFees(countryCode) {
       visa: {
         studentApplicationFee: registry.studentApplicationFee,
         workApplicationFee: registry.workApplicationFee,
-        settlementApprox: registry.settlementApprox,
       },
       fetchedFromPage: false,
     };
@@ -230,7 +216,7 @@ export async function fetchVisaFees(countryCode) {
  * 도시별 visa 객체 생성
  * @param {string} cityId
  * @param {{useStatic?: boolean}} [opts]
- * @returns {Promise<{visa: {studentApplicationFee: number, workApplicationFee: number, settlementApprox: number} | null, errors: string[], warnings: string[]}>}
+ * @returns {Promise<{visa: {studentApplicationFee: number, workApplicationFee: number} | null, errors: string[], warnings: string[]}>}
  */
 export async function getVisaForCity(cityId, opts = {}) {
   const countryCode = CITY_TO_COUNTRY[cityId];
@@ -251,7 +237,6 @@ export async function getVisaForCity(cityId, opts = {}) {
       visa: {
         studentApplicationFee: registry.studentApplicationFee,
         workApplicationFee: registry.workApplicationFee,
-        settlementApprox: registry.settlementApprox,
       },
       errors,
       warnings,
@@ -324,7 +309,7 @@ export default async function refresh(opts = {}) {
     const oldVisa = oldData?.visa ?? {};
     let hasChanges = false;
 
-    for (const field of ['studentApplicationFee', 'workApplicationFee', 'settlementApprox']) {
+    for (const field of ['studentApplicationFee', 'workApplicationFee']) {
       const oldVal = oldVisa[field] ?? null;
       const newVal = visa[field];
 
@@ -332,6 +317,24 @@ export default async function refresh(opts = {}) {
         fields.push(`visa.${field}`);
         const pctChange = computePctChange(oldVal, newVal);
         changes.push({ cityId, field: `visa.${field}`, oldValue: oldVal, newValue: newVal, pctChange });
+        hasChanges = true;
+      }
+    }
+
+    // 등록부에 없는 필드가 도시 JSON 에 남아 있으면 지운다 (ADR-110 — settlementApprox).
+    // 아래에서 visa 를 통째로 바꿔 쓰므로 변경으로 잡기만 하면 사라진다.
+    // 주의: visa 에 필드를 새로 넣을 때는 등록부(VISA_REGISTRY)에도 넣어야 한다 — 등록부에 없으면
+    // 다음 갱신에서 지워진다 (changes 에 `newValue: null` 로 기록된다).
+    for (const field of Object.keys(oldVisa)) {
+      if (visa[field] === undefined) {
+        fields.push(`visa.${field}`);
+        changes.push({
+          cityId,
+          field: `visa.${field}`,
+          oldValue: oldVisa[field],
+          newValue: null,
+          pctChange: computePctChange(oldVisa[field], null),
+        });
         hasChanges = true;
       }
     }

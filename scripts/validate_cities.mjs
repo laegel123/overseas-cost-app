@@ -303,7 +303,7 @@ function validateVisa(visa, id) {
   if (typeof visa !== 'object' || visa === null) {
     throw new Error('visa: must be object');
   }
-  const optionalPositive = ['studentApplicationFee', 'workApplicationFee', 'settlementApprox'];
+  const optionalPositive = ['studentApplicationFee', 'workApplicationFee'];
   for (const key of optionalPositive) {
     if (visa[key] !== undefined) {
       if (typeof visa[key] !== 'number' || visa[key] <= 0) {

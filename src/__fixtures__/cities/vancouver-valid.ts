@@ -50,7 +50,6 @@ export const vancouverValid: CityCostData = {
   visa: {
     studentApplicationFee: 150,
     workApplicationFee: 155,
-    settlementApprox: 1500,
   },
   sources: [
     {

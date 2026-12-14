@@ -161,14 +161,14 @@ describe('iterNumericFields', () => {
       food: { restaurantMeal: 20, cafe: 5, groceries: {} },
       transport: { monthlyPass: 100, singleRide: 2.5, taxiBase: 3 },
       tuition: [],
-      visa: { studentApplicationFee: 100, workApplicationFee: 200, settlementApprox: 3000 },
+      visa: { studentApplicationFee: 100, workApplicationFee: 200 },
     };
     const newData = {
       rent: { share: 1100, studio: 1600, oneBed: 1900, twoBed: 2300, censusMedian: 2400 },
       food: { restaurantMeal: 20, cafe: 5, groceries: {} },
       transport: { monthlyPass: 100, singleRide: 2.5, taxiBase: 3 },
       tuition: [],
-      visa: { studentApplicationFee: 100, workApplicationFee: 200, settlementApprox: 3000 },
+      visa: { studentApplicationFee: 100, workApplicationFee: 200 },
     };
 
     const paths = [...iterNumericFields(oldData, newData)].map((f) => f.path);

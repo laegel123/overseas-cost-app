@@ -7,7 +7,7 @@
   "country": "DE",
   "currency": "EUR",
   "region": "eu",
-  "lastUpdated": "2026-09-07",
+  "lastUpdated": "2026-12-14",
   "rent": {
     "share": 750,
     "studio": 1150,
@@ -47,8 +47,7 @@
   ],
   "visa": {
     "studentApplicationFee": 75,
-    "workApplicationFee": 100,
-    "settlementApprox": 1500
+    "workApplicationFee": 100
   },
   "sources": [
     {
@@ -79,7 +78,7 @@
       "category": "visa",
       "name": "독일 연방이주난민청(BAMF) 공식 비자 수수료 페이지 (정적 추정치)",
       "url": "https://www.bamf.de/EN/Themen/MigrationAufenthalt/ZuwandererDrittstaaten/zuwandererdrittstaaten-node.html",
-      "accessedAt": "2026-09-07"
+      "accessedAt": "2026-12-14"
     }
   ]
 }

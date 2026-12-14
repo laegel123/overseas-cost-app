@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-13T11:10:53.205Z",
-  "fxBaseDate": "2026-12-13",
+  "generatedAt": "2026-12-14T07:28:31.527Z",
+  "fxBaseDate": "2026-12-14",
   "cities": {
     "amsterdam": {
       "id": "amsterdam",
@@ -12,7 +12,7 @@
       "country": "NL",
       "currency": "EUR",
       "region": "eu",
-      "lastUpdated": "2026-09-07",
+      "lastUpdated": "2026-12-14",
       "rent": {
         "share": 700,
         "studio": 1200,
@@ -57,8 +57,7 @@
       ],
       "visa": {
         "studentApplicationFee": 210,
-        "workApplicationFee": 350,
-        "settlementApprox": 2500
+        "workApplicationFee": 350
       },
       "sources": [
         {
@@ -89,7 +88,7 @@
           "category": "visa",
           "name": "네덜란드 이민귀화청(IND) 공식 비자 수수료 페이지 (정적 추정치)",
           "url": "https://ind.nl/en/Pages/Costs.aspx",
-          "accessedAt": "2026-09-07"
+          "accessedAt": "2026-12-14"
         }
       ]
     },
@@ -102,7 +101,7 @@
       "country": "DE",
       "currency": "EUR",
       "region": "eu",
-      "lastUpdated": "2026-09-07",
+      "lastUpdated": "2026-12-14",
       "rent": {
         "share": 550,
         "studio": 850,
@@ -147,8 +146,7 @@
       ],
       "visa": {
         "studentApplicationFee": 75,
-        "workApplicationFee": 100,
-        "settlementApprox": 1500
+        "workApplicationFee": 100
       },
       "sources": [
         {
@@ -179,7 +177,7 @@
           "category": "visa",
           "name": "독일 연방이주난민청(BAMF) 공식 비자 수수료 페이지 (정적 추정치)",
           "url": "https://www.bamf.de/EN/Themen/MigrationAufenthalt/ZuwandererDrittstaaten/zuwandererdrittstaaten-node.html",
-          "accessedAt": "2026-09-07"
+          "accessedAt": "2026-12-14"
         }
       ]
     },
@@ -192,7 +190,7 @@
       "country": "US",
       "currency": "USD",
       "region": "na",
-      "lastUpdated": "2026-12-11",
+      "lastUpdated": "2026-12-14",
       "rent": {
         "share": 1586,
         "studio": 2440,
@@ -238,8 +236,7 @@
       ],
       "visa": {
         "studentApplicationFee": 185,
-        "workApplicationFee": 190,
-        "settlementApprox": 3000
+        "workApplicationFee": 190
       },
       "sources": [
         {
@@ -270,7 +267,7 @@
           "category": "visa",
           "name": "미국 국무부 영사국 공식 비자 수수료 페이지 (정적 추정치)",
           "url": "https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/fees.html",
-          "accessedAt": "2026-09-07"
+          "accessedAt": "2026-12-14"
         },
         {
           "category": "rent",
@@ -289,7 +286,7 @@
       "country": "AE",
       "currency": "AED",
       "region": "me",
-      "lastUpdated": "2026-09-07",
+      "lastUpdated": "2026-12-14",
       "rent": {
         "share": 3000,
         "studio": 5500,
@@ -329,8 +326,7 @@
       ],
       "visa": {
         "studentApplicationFee": 500,
-        "workApplicationFee": 1200,
-        "settlementApprox": 8000
+        "workApplicationFee": 1200
       },
       "sources": [
         {
@@ -361,7 +357,7 @@
           "category": "visa",
           "name": "UAE 정부 포털(u.ae) 공식 비자 수수료 페이지 (정적 추정치)",
           "url": "https://u.ae/en/information-and-services/visa-and-emirates-id",
-          "accessedAt": "2026-09-07"
+          "accessedAt": "2026-12-14"
         }
       ]
     },
@@ -419,8 +415,7 @@
       ],
       "visa": {
         "studentApplicationFee": 650000,
-        "workApplicationFee": 1300000,
-        "settlementApprox": 5000000
+        "workApplicationFee": 1300000
       },
       "sources": [
         {
@@ -464,7 +459,7 @@
       "country": "US",
       "currency": "USD",
       "region": "na",
-      "lastUpdated": "2026-12-11",
+      "lastUpdated": "2026-12-14",
       "rent": {
         "share": 1398,
         "studio": 2151,
@@ -510,8 +505,7 @@
       ],
       "visa": {
         "studentApplicationFee": 185,
-        "workApplicationFee": 190,
-        "settlementApprox": 3000
+        "workApplicationFee": 190
       },
       "sources": [
         {
@@ -542,7 +536,7 @@
           "category": "visa",
           "name": "미국 국무부 영사국 공식 비자 수수료 페이지 (정적 추정치)",
           "url": "https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/fees.html",
-          "accessedAt": "2026-09-07"
+          "accessedAt": "2026-12-14"
         },
         {
           "category": "rent",
@@ -561,7 +555,7 @@
       "country": "GB",
       "currency": "GBP",
       "region": "eu",
-      "lastUpdated": "2026-12-08",
+      "lastUpdated": "2026-12-14",
       "rent": {
         "share": 1105,
         "studio": 1700,
@@ -606,8 +600,7 @@
       ],
       "visa": {
         "studentApplicationFee": 490,
-        "workApplicationFee": 719,
-        "settlementApprox": 3500
+        "workApplicationFee": 719
       },
       "sources": [
         {
@@ -620,7 +613,7 @@
           "category": "visa",
           "name": "영국 정부(GOV.UK) 공식 비자 수수료 페이지 (정적 추정치)",
           "url": "https://www.gov.uk/government/publications/visa-regulations-revised-table",
-          "accessedAt": "2026-09-07"
+          "accessedAt": "2026-12-14"
         },
         {
           "category": "transport",
@@ -651,7 +644,7 @@
       "country": "AU",
       "currency": "AUD",
       "region": "oceania",
-      "lastUpdated": "2026-09-07",
+      "lastUpdated": "2026-12-14",
       "rent": {
         "share": 953,
         "studio": 1732,
@@ -696,8 +689,7 @@
       ],
       "visa": {
         "studentApplicationFee": 710,
-        "workApplicationFee": 450,
-        "settlementApprox": 4000
+        "workApplicationFee": 450
       },
       "sources": [
         {
@@ -728,7 +720,7 @@
           "category": "visa",
           "name": "호주 내무부 공식 비자 수수료 페이지 (정적 추정치)",
           "url": "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing",
-          "accessedAt": "2026-09-07"
+          "accessedAt": "2026-12-14"
         }
       ]
     },
@@ -741,7 +733,7 @@
       "country": "CA",
       "currency": "CAD",
       "region": "na",
-      "lastUpdated": "2026-12-11",
+      "lastUpdated": "2026-12-14",
       "rent": {
         "share": 655,
         "studio": 1008,
@@ -786,8 +778,7 @@
       ],
       "visa": {
         "studentApplicationFee": 150,
-        "workApplicationFee": 255,
-        "settlementApprox": 2500
+        "workApplicationFee": 255
       },
       "sources": [
         {
@@ -800,7 +791,7 @@
           "category": "visa",
           "name": "캐나다 이민·난민·시민권부(IRCC) 공식 비자 수수료 페이지 (정적 추정치)",
           "url": "https://www.canada.ca/en/immigration-refugees-citizenship/services/study-canada/study-permit.html",
-          "accessedAt": "2026-09-07"
+          "accessedAt": "2026-12-14"
         },
         {
           "category": "rent",
@@ -831,7 +822,7 @@
       "country": "DE",
       "currency": "EUR",
       "region": "eu",
-      "lastUpdated": "2026-09-07",
+      "lastUpdated": "2026-12-14",
       "rent": {
         "share": 750,
         "studio": 1150,
@@ -871,8 +862,7 @@
       ],
       "visa": {
         "studentApplicationFee": 75,
-        "workApplicationFee": 100,
-        "settlementApprox": 1500
+        "workApplicationFee": 100
       },
       "sources": [
         {
@@ -903,7 +893,7 @@
           "category": "visa",
           "name": "독일 연방이주난민청(BAMF) 공식 비자 수수료 페이지 (정적 추정치)",
           "url": "https://www.bamf.de/EN/Themen/MigrationAufenthalt/ZuwandererDrittstaaten/zuwandererdrittstaaten-node.html",
-          "accessedAt": "2026-09-07"
+          "accessedAt": "2026-12-14"
         }
       ]
     },
@@ -916,7 +906,7 @@
       "country": "US",
       "currency": "USD",
       "region": "na",
-      "lastUpdated": "2026-12-11",
+      "lastUpdated": "2026-12-14",
       "rent": {
         "share": 1685,
         "studio": 2593,
@@ -962,8 +952,7 @@
       ],
       "visa": {
         "studentApplicationFee": 185,
-        "workApplicationFee": 190,
-        "settlementApprox": 3000
+        "workApplicationFee": 190
       },
       "sources": [
         {
@@ -994,7 +983,7 @@
           "category": "visa",
           "name": "미국 국무부 영사국 공식 비자 수수료 페이지 (정적 추정치)",
           "url": "https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/fees.html",
-          "accessedAt": "2026-09-07"
+          "accessedAt": "2026-12-14"
         },
         {
           "category": "rent",
@@ -1013,7 +1002,7 @@
       "country": "JP",
       "currency": "JPY",
       "region": "asia",
-      "lastUpdated": "2026-09-07",
+      "lastUpdated": "2026-12-14",
       "rent": {
         "share": 45000,
         "studio": 60000,
@@ -1058,8 +1047,7 @@
       ],
       "visa": {
         "studentApplicationFee": 3000,
-        "workApplicationFee": 6000,
-        "settlementApprox": 200000
+        "workApplicationFee": 6000
       },
       "sources": [
         {
@@ -1090,7 +1078,7 @@
           "category": "visa",
           "name": "일본 외무성 공식 비자 수수료 페이지 (정적 추정치)",
           "url": "https://www.mofa.go.jp/j_info/visit/visa/short/novisa.html",
-          "accessedAt": "2026-09-07"
+          "accessedAt": "2026-12-14"
         }
       ]
     },
@@ -1103,7 +1091,7 @@
       "country": "FR",
       "currency": "EUR",
       "region": "eu",
-      "lastUpdated": "2026-09-07",
+      "lastUpdated": "2026-12-14",
       "rent": {
         "share": 650,
         "studio": 1050,
@@ -1148,8 +1136,7 @@
       ],
       "visa": {
         "studentApplicationFee": 99,
-        "workApplicationFee": 225,
-        "settlementApprox": 2000
+        "workApplicationFee": 225
       },
       "sources": [
         {
@@ -1180,7 +1167,7 @@
           "category": "visa",
           "name": "프랑스 France-Visas 공식 비자 수수료 페이지 (정적 추정치)",
           "url": "https://france-visas.gouv.fr/",
-          "accessedAt": "2026-09-07"
+          "accessedAt": "2026-12-14"
         }
       ]
     },
@@ -1193,7 +1180,7 @@
       "country": "US",
       "currency": "USD",
       "region": "na",
-      "lastUpdated": "2026-12-11",
+      "lastUpdated": "2026-12-14",
       "rent": {
         "share": 1359,
         "studio": 2091,
@@ -1234,8 +1221,7 @@
       ],
       "visa": {
         "studentApplicationFee": 185,
-        "workApplicationFee": 190,
-        "settlementApprox": 3000
+        "workApplicationFee": 190
       },
       "sources": [
         {
@@ -1266,7 +1252,7 @@
           "category": "visa",
           "name": "미국 국무부 영사국 공식 비자 수수료 페이지 (정적 추정치)",
           "url": "https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/fees.html",
-          "accessedAt": "2026-09-07"
+          "accessedAt": "2026-12-14"
         },
         {
           "category": "rent",
@@ -1347,7 +1333,7 @@
       "country": "US",
       "currency": "USD",
       "region": "na",
-      "lastUpdated": "2026-12-11",
+      "lastUpdated": "2026-12-14",
       "rent": {
         "share": 1673,
         "studio": 2574,
@@ -1393,8 +1379,7 @@
       ],
       "visa": {
         "studentApplicationFee": 185,
-        "workApplicationFee": 190,
-        "settlementApprox": 3000
+        "workApplicationFee": 190
       },
       "sources": [
         {
@@ -1425,7 +1410,7 @@
           "category": "visa",
           "name": "미국 국무부 영사국 공식 비자 수수료 페이지 (정적 추정치)",
           "url": "https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/fees.html",
-          "accessedAt": "2026-09-07"
+          "accessedAt": "2026-12-14"
         },
         {
           "category": "rent",
@@ -1444,7 +1429,7 @@
       "country": "SG",
       "currency": "SGD",
       "region": "asia",
-      "lastUpdated": "2026-09-07",
+      "lastUpdated": "2026-12-14",
       "rent": {
         "share": 1200,
         "studio": 2200,
@@ -1489,8 +1474,7 @@
       ],
       "visa": {
         "studentApplicationFee": 30,
-        "workApplicationFee": 105,
-        "settlementApprox": 1500
+        "workApplicationFee": 105
       },
       "sources": [
         {
@@ -1521,7 +1505,7 @@
           "category": "visa",
           "name": "싱가포르 이민검문청(ICA) 공식 비자 수수료 페이지 (정적 추정치)",
           "url": "https://www.ica.gov.sg/enter-transit-depart/entering-singapore",
-          "accessedAt": "2026-09-07"
+          "accessedAt": "2026-12-14"
         }
       ]
     },
@@ -1534,7 +1518,7 @@
       "country": "AU",
       "currency": "AUD",
       "region": "oceania",
-      "lastUpdated": "2026-09-07",
+      "lastUpdated": "2026-12-14",
       "rent": {
         "share": 1083,
         "studio": 1949,
@@ -1579,8 +1563,7 @@
       ],
       "visa": {
         "studentApplicationFee": 710,
-        "workApplicationFee": 450,
-        "settlementApprox": 4000
+        "workApplicationFee": 450
       },
       "sources": [
         {
@@ -1611,7 +1594,7 @@
           "category": "visa",
           "name": "호주 내무부 공식 비자 수수료 페이지 (정적 추정치)",
           "url": "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing",
-          "accessedAt": "2026-09-07"
+          "accessedAt": "2026-12-14"
         }
       ]
     },
@@ -1624,7 +1607,7 @@
       "country": "JP",
       "currency": "JPY",
       "region": "asia",
-      "lastUpdated": "2026-09-07",
+      "lastUpdated": "2026-12-14",
       "rent": {
         "share": 65000,
         "studio": 85000,
@@ -1669,8 +1652,7 @@
       ],
       "visa": {
         "studentApplicationFee": 3000,
-        "workApplicationFee": 6000,
-        "settlementApprox": 200000
+        "workApplicationFee": 6000
       },
       "sources": [
         {
@@ -1701,7 +1683,7 @@
           "category": "visa",
           "name": "일본 외무성 공식 비자 수수료 페이지 (정적 추정치)",
           "url": "https://www.mofa.go.jp/j_info/visit/visa/short/novisa.html",
-          "accessedAt": "2026-09-07"
+          "accessedAt": "2026-12-14"
         }
       ]
     },
@@ -1714,7 +1696,7 @@
       "country": "CA",
       "currency": "CAD",
       "region": "na",
-      "lastUpdated": "2026-12-11",
+      "lastUpdated": "2026-12-14",
       "rent": {
         "share": 971,
         "studio": 1494,
@@ -1759,8 +1741,7 @@
       ],
       "visa": {
         "studentApplicationFee": 150,
-        "workApplicationFee": 255,
-        "settlementApprox": 2500
+        "workApplicationFee": 255
       },
       "sources": [
         {
@@ -1779,7 +1760,7 @@
           "category": "visa",
           "name": "캐나다 이민·난민·시민권부(IRCC) 공식 비자 수수료 페이지 (정적 추정치)",
           "url": "https://www.canada.ca/en/immigration-refugees-citizenship/services/study-canada/study-permit.html",
-          "accessedAt": "2026-09-07"
+          "accessedAt": "2026-12-14"
         },
         {
           "category": "rent",
@@ -1804,7 +1785,7 @@
       "country": "CA",
       "currency": "CAD",
       "region": "na",
-      "lastUpdated": "2026-12-11",
+      "lastUpdated": "2026-12-14",
       "rent": {
         "share": 1085,
         "studio": 1669,
@@ -1849,8 +1830,7 @@
       ],
       "visa": {
         "studentApplicationFee": 150,
-        "workApplicationFee": 255,
-        "settlementApprox": 2500
+        "workApplicationFee": 255
       },
       "sources": [
         {
@@ -1869,7 +1849,7 @@
           "category": "visa",
           "name": "캐나다 이민·난민·시민권부(IRCC) 공식 비자 수수료 페이지 (정적 추정치)",
           "url": "https://www.canada.ca/en/immigration-refugees-citizenship/services/study-canada/study-permit.html",
-          "accessedAt": "2026-09-07"
+          "accessedAt": "2026-12-14"
         },
         {
           "category": "rent",

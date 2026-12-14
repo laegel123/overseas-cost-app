@@ -806,7 +806,7 @@ describe('CompareScreen', () => {
       const expected: [SourceCategory, string, string, string][] = [
         ['tuition', '학비', '44,100,000원', '1년'],
         ['tax', '세금', '1,274,000원', '월'],
-        ['visa', '비자/정착', '1,617,000원', '1회'],
+        ['visa', '비자', '147,000원', '1회'],
       ];
       expect(list.getAllByRole('button').map((node) => String(node.props.testID))).toEqual(
         expected.map(([cat]) => `compare-pair-${cat}`),

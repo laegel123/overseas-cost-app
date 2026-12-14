@@ -1,9 +1,7 @@
 /**
- * 비자 합계 — 비교 화면의 비자 카드와 상세 화면의 요약 카드가 **같은 금액**을 낸다.
- *
- * 종전에는 비교 화면이 현지 통화로 더한 뒤 환산하고 상세 화면이 항목마다 환산한 뒤 더해
- * 1원이 어긋났다 (밴쿠버 2,443,222원 vs 2,443,223원). 이제 둘 다 `computeVisaCost` 를 쓴다.
- * 번들 시드에서 비자 데이터가 있는 모든 도시를 두 화면에 실제로 그려 글자를 비교한다.
+ * 비자 금액 — 비교 화면의 비자 줄과 상세 화면의 요약 카드가 **같은 금액**(신청 수수료)을 낸다
+ * (ADR-110). 둘 다 `computeVisaFee` 를 쓴다. 번들 시드에서 비자 데이터가 있는 모든 도시를
+ * 두 화면에 실제로 그려 글자를 비교한다.
  */
 
 import * as React from 'react';
@@ -78,7 +76,7 @@ function setupMocks(params: Record<string, string>) {
   (mockGetLastSync as jest.Mock).mockResolvedValue('2026-04-30T10:00:00.000Z');
 }
 
-/** 비교 화면(서울 기준)의 비자 카드 금액 — "서울 기준 0원" 줄은 뺀다. */
+/** 비교 화면(서울 기준)의 비자 줄 금액. */
 async function compareVisaAmount(cityId: string): Promise<string> {
   setupMocks({ cityId });
   const view = render(<CompareScreen />);
@@ -91,20 +89,17 @@ async function compareVisaAmount(cityId: string): Promise<string> {
   return amounts[0] as string;
 }
 
-/** 상세 화면(서울 기준)의 비자 요약 카드 금액과 항목 줄 금액. */
-async function detailVisaAmounts(cityId: string): Promise<{ total: string; rows: number[] }> {
+/** 상세 화면(서울 기준)의 비자 요약 카드 금액. */
+async function detailVisaAmount(cityId: string): Promise<string> {
   setupMocks({ cityId, category: 'visa' });
   const view = render(<DetailScreen />);
   await flush();
-  const total = String(screen.getByTestId('detail-hero-amount').props.children);
-  const rows = within(screen.getByTestId('detail-visa-list'))
-    .getAllByText(/^[\d,]+원$/)
-    .map((node) => Number(String(node.props.children).replace(/[^\d]/g, '')));
+  const amount = String(screen.getByTestId('detail-hero-amount').props.children);
   view.unmount();
-  return { total, rows };
+  return amount;
 }
 
-describe('비자 합계 — 비교 화면 = 상세 화면', () => {
+describe('비자 금액 — 비교 화면 = 상세 화면', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     jest.useRealTimers();
@@ -119,16 +114,12 @@ describe('비자 합계 — 비교 화면 = 상세 화면', () => {
     expect(VISA_CITY_IDS).not.toContain('seoul');
   });
 
-  it.each(VISA_CITY_IDS)('%s — 두 화면의 비자 금액이 같고 상세의 항목 줄 합과도 같다', async (cityId) => {
-    const compare = await compareVisaAmount(cityId);
-    const detail = await detailVisaAmounts(cityId);
-    expect(detail.total).toBe(compare);
-    const rowSum = detail.rows.reduce((sum, n) => sum + n, 0);
-    expect(`${rowSum.toLocaleString('en-US')}원`).toBe(detail.total);
+  it.each(VISA_CITY_IDS)('%s — 두 화면의 비자 금액이 같다', async (cityId) => {
+    expect(await detailVisaAmount(cityId)).toBe(await compareVisaAmount(cityId));
   });
 
-  it('밴쿠버 — 항목마다 반올림한 뒤 더한 값 (2,443,222원, 먼저 더하면 2,443,221원)', async () => {
-    expect(await compareVisaAmount('vancouver')).toBe('2,443,222원');
-    expect((await detailVisaAmounts('vancouver')).total).toBe('2,443,222원');
+  it('밴쿠버 — 신청 수수료 150 CAD 만 (138,296원)', async () => {
+    expect(await compareVisaAmount('vancouver')).toBe('138,296원');
+    expect(await detailVisaAmount('vancouver')).toBe('138,296원');
   });
 });

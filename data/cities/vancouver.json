@@ -7,7 +7,7 @@
   "country": "CA",
   "currency": "CAD",
   "region": "na",
-  "lastUpdated": "2026-12-11",
+  "lastUpdated": "2026-12-14",
   "rent": {
     "share": 1085,
     "studio": 1669,
@@ -52,8 +52,7 @@
   ],
   "visa": {
     "studentApplicationFee": 150,
-    "workApplicationFee": 255,
-    "settlementApprox": 2500
+    "workApplicationFee": 255
   },
   "sources": [
     {
@@ -72,7 +71,7 @@
       "category": "visa",
       "name": "캐나다 이민·난민·시민권부(IRCC) 공식 비자 수수료 페이지 (정적 추정치)",
       "url": "https://www.canada.ca/en/immigration-refugees-citizenship/services/study-canada/study-permit.html",
-      "accessedAt": "2026-09-07"
+      "accessedAt": "2026-12-14"
     },
     {
       "category": "rent",

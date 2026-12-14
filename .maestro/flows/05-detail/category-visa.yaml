@@ -1,13 +1,13 @@
-# UC-1: Compare 비자 카드 → 비자/정착 상세 (서울 기준 모드). 서울에 비자 데이터가 없어
-# 서울과 견주지 않는다 — 환율 띠 + 금액 요약 카드(두 항목 합계) + 금액 크기 목록 + 출처
-# (ADR-103 결정 7 (가), step 6).
+# UC-1: Compare 비자 줄 → 비자 상세 (서울 기준 모드). 서울에 비자 데이터가 없어
+# 서울과 견주지 않는다 — 환율 띠 + 금액 요약 카드(신청 수수료) + 출처. 목록은 없다
+# (ADR-110 — 정착 비용을 없애 항목이 하나다).
 appId: com.laegel.overseascostapp
 tags:
   - detail
 ---
 - runFlow: ../../common/onboard.yaml
 - runFlow: ../../common/open-vancouver-compare.yaml
-# 비자는 Compare 카드 6번째(마지막)라 화면 밖에 있다.
+# 비자는 "기타 알아보기" 목록의 마지막 줄이라 화면 밖에 있다.
 - scrollUntilVisible:
     element:
       id: 'compare-pair-visa'
@@ -19,13 +19,14 @@ tags:
 - assertVisible:
     id: 'detail-hero'
 # 요약 카드는 퍼센트 차이가 아니라 금액이다 — 작은 줄이 한 번 드는 비용임을 말한다.
+- assertVisible: '밴쿠버 비자 신청 수수료'
 - assertVisible: '한 번 드는 비용'
 - assertVisible:
     id: 'detail-rate'
-- assertVisible:
+# 같은 금액을 되풀이하는 항목 목록은 없다.
+- assertNotVisible:
     id: 'detail-visa-list'
-- assertVisible:
-    id: 'detail-row-visa-fee'
+- assertNotVisible: '정착 비용 (대략)'
 - scrollUntilVisible:
     element:
       id: 'detail-sources'
