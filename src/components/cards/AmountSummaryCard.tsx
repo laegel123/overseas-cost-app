@@ -23,8 +23,8 @@ export type AmountSummaryCardProps = {
   caption: string;
   /** 큰 글자 — 예: "월 3,607,500원" */
   amount: string;
-  /** 큰 글자 아래 작은 한 줄 — 예: "연 43,290,000원 · 서울 기준은 0원으로 봅니다" */
-  note: string;
+  /** 큰 글자 아래 작은 한 줄 — 예: "연 43,290,000원". 없으면 줄을 그리지 않는다 (학비). */
+  note?: string;
   testID?: string;
 };
 
@@ -48,13 +48,15 @@ export function AmountSummaryCard({
       >
         {amount}
       </Display>
-      <Small
-        color="navy"
-        className="opacity-75 mt-1"
-        {...(testID !== undefined ? { testID: `${testID}-note` } : {})}
-      >
-        {note}
-      </Small>
+      {note !== undefined && (
+        <Small
+          color="navy"
+          className="opacity-75 mt-1"
+          {...(testID !== undefined ? { testID: `${testID}-note` } : {})}
+        >
+          {note}
+        </Small>
+      )}
     </View>
   );
 }

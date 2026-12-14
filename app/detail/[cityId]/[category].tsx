@@ -115,12 +115,6 @@ const VISA_ROW_NAME = { fee: '비자 신청 수수료', settle: '정착 비용 (
 /** 대상 도시에 비자 데이터가 없을 때의 빈 상태 문구 (두 모드 공통). */
 const VISA_EMPTY_TEXT = '비자 데이터가 아직 준비되지 않았어요.';
 
-/**
- * 금액 요약 카드의 꼬리말 (ADR-103 결정 7) — 서울과 견주지 않는다는 안내. 서울 값이
- * 0원이면 퍼센트의 기준이 없어 차이를 내지 않으므로, 그 사실을 화면에 적는다.
- */
-const SEOUL_ZERO_NOTE = '서울 기준은 0원으로 봅니다';
-
 const VALID_CATEGORIES = new Set<SourceCategory>([
   'rent',
   'food',
@@ -352,7 +346,7 @@ type AmountList = {
    * 요약 카드 세 줄. `null` = 할 말이 없음 (빈 상태) → 카드를 그리지 않는다.
    * 학비·세금은 고른 값 하나를, 비자는 두 항목의 **합계**를 말한다.
    */
-  summary: { caption: string; amount: string; note: string } | null;
+  summary: { caption: string; amount: string; note?: string } | null;
   /**
    * 고른 줄의 key. `null` = 고른 줄이 `items` 안에 없다 — 직접 입력이 고른 값이거나
    * (아래 `custom`), 고르는 목록이 아니거나(비자), 고를 것이 없는 경우다.
@@ -418,9 +412,8 @@ function buildAmountList(
           : {
               caption: `${city.name.ko} ${categoryLabel} · ${picked.name}`,
               // "1년" 을 함께 적는다 — 입학부터 졸업까지의 금액으로 읽히지 않게. 작은 줄은
-              // 같은 금액을 되풀이하지 않고 서울 기준 안내만 남긴다.
+              // 없다 (같은 금액을 되풀이하지 않는다).
               amount: `1년 ${formatKRWFull(picked.annual)}`,
-              note: SEOUL_ZERO_NOTE,
             },
       pickedKey: picked?.key ?? null,
       custom: { amount: picked !== null && picked.isCustom ? picked.annual : null },
@@ -474,7 +467,7 @@ function buildAmountList(
           : {
               caption: `${city.name.ko} ${categoryLabel} · ${picked.name}`,
               amount: `월 ${formatKRWFull(picked.monthly)}`,
-              note: `연 ${formatKRWFull(picked.annual)} · ${SEOUL_ZERO_NOTE}`,
+              note: `연 ${formatKRWFull(picked.annual)}`,
             },
       pickedKey: picked?.key ?? null,
       custom: { amount: picked !== null && picked.isCustom ? picked.monthly : null },
@@ -508,7 +501,7 @@ function buildAmountList(
             caption: `${city.name.ko} ${categoryLabel} 비용`,
             // 한 번 드는 비용이라 "월" 을 붙이지 않는다 (ADR-103 결정 7 (가)).
             amount: formatKRWFull(total),
-            note: `한 번 드는 비용 · ${SEOUL_ZERO_NOTE}`,
+            note: '한 번 드는 비용',
           },
     pickedKey: null,
     custom: null,

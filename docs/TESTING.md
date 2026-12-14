@@ -1835,6 +1835,7 @@ testID — 행 `<testID>` / 막대 `<testID>-bar`.
 작은 줄 `<testID>-note`.
 
 - [x] 문구(`caption`) · 큰 금액(`amount`) · 작은 한 줄(`note`) 렌더
+- [x] `note` 가 없으면 작은 줄을 그리지 않는다 (`<testID>-note` 부재 — 학비 요약 카드)
 - [x] 살구색 카드 (bg-orange-soft — `DiffSummaryCard` 와 같은 겉모습, ADR-106)
 - [x] 큰 금액은 흰 글자 한 줄 + `adjustsFontSizeToFit` (금액을 잘라내지 않는다)
 - [x] 차이·평균·개수 칩·극값 줄이 없다 (금액만 말하는 카드)
@@ -2387,7 +2388,7 @@ screens phase step 1 구현 — v1.0 1차 타겟 food + 다른 카테고리는 �
 > 서울 모드의 **도시끼리 모드 짝**은 아래 §도시끼리 모드 — 거기선 양쪽에 값이 있어 차이 목록을 쓴다.
 
 - [x] 옛 구성 없음: `detail-section-학교 (월 환산)`·이모지 타일·`detail-row-…-mult`·`detail-hero-footer`·"학교 변경 / 직접 입력 →" 문구 부재
-- [x] 요약 카드 — "밴쿠버 학비 · UBC" + 큰 글자 "1년 44,100,000원" + 작은 줄 "서울 기준은 0원으로 봅니다" (금액 되풀이 없음, ADR-109)
+- [x] 요약 카드 — "밴쿠버 학비 · UBC" + 큰 글자 "1년 44,100,000원" + 작은 줄 없음 (`detail-hero-note` 부재 — 금액 되풀이·서울 기준 안내 없음, ADR-109)
 - [x] 퍼센트 차이·기준선 막대·"서울 …원" 줄이 없다 (`detail-row-…-diff`·`detail-tuition-axis` 부재, 화면에 `%` 없음)
 - [x] 목록 (`detail-tuition-list`) — 머리 "학교별 1년 학비" (개수 글자 "N곳" 없음), 줄은 **1년 금액이 큰 순서**
 - [x] 행 — 학교 이름(데이터의 `school` 그대로) + 1년 금액(`formatKRWFull`, 연 학비를 바로 환산 — SFU 34,300,000원) + 단위 "1년"
@@ -2417,7 +2418,7 @@ screens phase step 1 구현 — v1.0 1차 타겟 food + 다른 카테고리는 �
 
 - [x] 실데이터 모양 (tax 없음) → 빈 상태 "세금 데이터가 아직 준비되지 않았어요." 안내만 — 주황 `직접 입력` 버튼(`detail-picker-empty-tax`) 없음 (주인 결정 2026-12-14) + 환율 띠·출처 띠는 그대로
 - [x] 옛 구성 없음: `detail-section-월 세금 (대략)`·`detail-row-…-mult`·`detail-hero-footer` 부재
-- [x] 요약 카드 — "밴쿠버 세금 · 연봉 5880만원" + "월 1,274,000원" + "연 15,288,000원 · 서울 기준은 0원으로 봅니다" (연봉 표기는 `taxChoiceName` 의 만원 표기 그대로 — 값이 아니라 **선택지의 이름**이라 시트 안 표기와 같아야 한다)
+- [x] 요약 카드 — "밴쿠버 세금 · 연봉 5880만원" + "월 1,274,000원" + "연 15,288,000원" (연봉 표기는 `taxChoiceName` 의 만원 표기 그대로 — 값이 아니라 **선택지의 이름**이라 시트 안 표기와 같아야 한다)
 - [x] 목록 (`detail-tax-list`) — 머리 "연봉별 월 세금 (대략)" (개수 글자 "N개" 없음), **월 세금이 큰 순서**, 행 testID `detail-row-tax-<연봉>`
 - [x] 고른 줄은 기본 선택(첫 tier) — 금액 순서와 무관하게 표식이 붙는다
 - [x] 줄 탭 → `setTaxChoice(cityId, {kind:'preset', annualSalary})` + 요약 카드 갱신 (시트를 거치지 않는다)
@@ -2432,7 +2433,7 @@ screens phase step 1 구현 — v1.0 1차 타겟 food + 다른 카테고리는 �
 > → 147,000원 / 1,470,000원, 합계 1,617,000원.
 
 - [x] 옛 구성 없음: `detail-section-비자/정착`·이모지 타일·`detail-row-…-mult`·배수 `'신규'`·`detail-hero-footer` 부재, 화면에 "만원" 없음
-- [x] 요약 카드 — "밴쿠버 비자/정착 비용" + 큰 글자 "1,617,000원"(합계, "월" 을 붙이지 않는다) + 작은 줄 "한 번 드는 비용 · 서울 기준은 0원으로 봅니다"
+- [x] 요약 카드 — "밴쿠버 비자/정착 비용" + 큰 글자 "1,617,000원"(합계, "월" 을 붙이지 않는다) + 작은 줄 "한 번 드는 비용"
 - [x] 퍼센트 차이·기준선 막대·"서울 …원" 줄이 없다 (`detail-row-visa-…-diff`·`detail-visa-axis`·개수 칩·`detail-hero-average` 부재, 목록에 `%` 없음)
 - [x] 목록 (`detail-visa-list`) — 머리 "항목별 비용" (개수 글자 "N 항목" 없음), 줄은 **금액이 큰 순서** (정착 비용 → 신청 수수료)
 - [x] 행 — 종전 이름("비자 신청 수수료" / "정착 비용 (대략)") + 금액(`formatKRWFull`) + 단위 "1회", testID `detail-row-visa-fee`·`-settle` 유지
@@ -4678,7 +4679,7 @@ Maestro 로 자동화하지 않는다 (§18-A.1). dev build(테스트 광고 단
 - [x] `rent-inline-cycle` — 월세 상세 (ADR-103 step 3): `detail-rent-list` → 줄 탭으로 주거형태 단일 선택, 요약 카드 문구 반영(`.*1베드룸 월세는.*` → `.*셰어하우스 월세는.*`, ADR-060). Maestro 텍스트 단정은 전체 매칭이라 앞뒤 `.*` 필요
 - [x] `tuition-sheet` — 학비 서울 기준 상세 (ADR-103 step 5): `detail-tuition-list` → **학교 줄 탭으로 바로 선택**(`detail-row-tuition-SFU` → 요약 카드 `.*학비 · SFU.*`, 시트 안 열림) → 맨 아래 "직접 입력" 줄(`detail-picker-change-tuition`) → 시트가 **입력 모드**(`학비 직접 입력`, 학교 목록 부재) → 저장 → `.*학비 · 직접 입력.*` (ADR-061 의 시트 preset 경로는 §9.20.5 Jest 가 맡는다. 파일 이름은 PLAN.md 배치 인덱스 때문에 유지)
 - [x] `tax-nodata` — deep link 진입 → 세금 데이터 없음 안내 문구 + **`직접 입력` 버튼(`detail-picker-empty-tax`)·글자 부재** 검증 (딥링크 의존). 2026-12-14 에 버튼을 없애면서 시트 오픈 단정을 부재 단정으로 바꿨다 (ADR-103)
-- [x] `category-visa` — 비자/정착 상세 (ADR-103 결정 7 (가), step 6): Compare 비자 카드(6번째라 scrollUntilVisible) → `detail-hero` + `.*서울 기준은 0원으로 봅니다.*` + `detail-rate` + `detail-visa-list` + `detail-row-visa-fee` + `detail-sources` → 뒤로 Compare 복귀 (step 6 에서 실기 통과)
+- [x] `category-visa` — 비자/정착 상세 (ADR-103 결정 7 (가), step 6): Compare 비자 카드(6번째라 scrollUntilVisible) → `detail-hero` + `한 번 드는 비용` + `detail-rate` + `detail-visa-list` + `detail-row-visa-fee` + `detail-sources` → 뒤로 Compare 복귀 (step 6 에서 실기 통과)
 - [x] `sources` — 상세 하단 출처 띠 (`detail-source-0` + `M월 D일 갱신`). ADR-102 로 '출처 N개' 헤더가 없어졌고 step 6 으로 그 표기를 쓰는 카테고리가 하나도 남지 않았다
 - [x] `city-pair-tuition` — 도시끼리 학비 상세: 요약 카드 `.*학비는 밴쿠버보다.*` + `detail-tuition-list`, 도시별 선택 줄 2개, 밴쿠버만 SFU 로 변경 → 차이 `+33%`→`+88%` (`detail-row-tuition-pair-diff`, ADR-103 step 5 로 `-mult` 배수 `↑1.3×`/`↑1.9×` 에서 바뀌었다), 토론토 시트엔 토론토 학교만 (ADR-089 · 두 도시 모두 CAD 라 차이가 환율 무관)
 

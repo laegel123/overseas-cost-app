@@ -753,16 +753,15 @@ describe('DetailScreen', () => {
       expect(within(screen.getByTestId('detail-screen')).queryByText(/만원/)).toBeNull();
     });
 
-    it('요약 카드 — "{도시} 학비 · {고른 학교}" / "1년 …원" / 서울 안내만 (금액 되풀이 없음)', async () => {
+    it('요약 카드 — "{도시} 학비 · {고른 학교}" / "1년 …원", 작은 줄 없음', async () => {
       await renderTuition();
       const hero = screen.getByTestId('detail-hero');
       expect(within(hero).getByText('밴쿠버 학비 · UBC')).toBeTruthy();
       expect(screen.getByTestId('detail-hero-amount').props.children).toBe(
         '1년 44,100,000원',
       );
-      expect(screen.getByTestId('detail-hero-note').props.children).toBe(
-        '서울 기준은 0원으로 봅니다',
-      );
+      // 작은 줄은 없다 — 금액을 되풀이하지 않고, 서울 기준 안내도 없앴다 (주인 결정 2026-12-14).
+      expect(screen.queryByTestId('detail-hero-note')).toBeNull();
     });
 
     it('퍼센트 차이·기준선 막대·"서울 …원" 줄이 없다 (서울 0원과는 견줄 수 없다)', async () => {
@@ -849,9 +848,7 @@ describe('DetailScreen', () => {
       expect(screen.getByTestId('detail-hero-amount').props.children).toBe(
         '1년 34,300,000원',
       );
-      expect(screen.getByTestId('detail-hero-note').props.children).toBe(
-        '서울 기준은 0원으로 봅니다',
-      );
+      expect(screen.queryByTestId('detail-hero-note')).toBeNull();
       expect(screen.getByTestId('detail-row-tuition-SFU').props.className).toContain(
         'bg-selected',
       );
@@ -917,9 +914,10 @@ describe('DetailScreen', () => {
         expect(
           within(screen.getByTestId('detail-hero')).getByText('밴쿠버 학비 · 직접 입력'),
         ).toBeTruthy();
-        expect(screen.getByTestId('detail-hero-note').props.children).toBe(
-          '서울 기준은 0원으로 봅니다',
+        expect(screen.getByTestId('detail-hero-amount').props.children).toBe(
+          '1년 29,400,000원',
         );
+        expect(screen.queryByTestId('detail-hero-note')).toBeNull();
         // 학교 줄은 더 이상 고른 줄이 아니다.
         expect(
           screen.getByTestId('detail-row-tuition-UBC').props.className,
@@ -1043,7 +1041,7 @@ describe('DetailScreen', () => {
       expect(screen.queryByTestId('detail-tax-axis')).toBeNull();
     });
 
-    it('요약 카드 — "{도시} 세금 · 연봉 …" / 월 세금 / 연 세금 + 서울 안내', async () => {
+    it('요약 카드 — "{도시} 세금 · 연봉 …" / 월 세금 / 연 세금', async () => {
       await renderTax();
       const hero = screen.getByTestId('detail-hero');
       // 연봉 표기는 선택지의 **이름**이라 시트와 같은 만원 표기 그대로다 (주인 결정).
@@ -1052,7 +1050,7 @@ describe('DetailScreen', () => {
         '월 1,274,000원',
       );
       expect(screen.getByTestId('detail-hero-note').props.children).toBe(
-        '연 15,288,000원 · 서울 기준은 0원으로 봅니다',
+        '연 15,288,000원',
       );
     });
 
@@ -1164,7 +1162,7 @@ describe('DetailScreen', () => {
       // 합계 = 147,000 + 1,470,000. 한 번 드는 비용이라 "월" 을 붙이지 않는다.
       expect(screen.getByTestId('detail-hero-amount').props.children).toBe('1,617,000원');
       expect(screen.getByTestId('detail-hero-note').props.children).toBe(
-        '한 번 드는 비용 · 서울 기준은 0원으로 봅니다',
+        '한 번 드는 비용',
       );
     });
 
