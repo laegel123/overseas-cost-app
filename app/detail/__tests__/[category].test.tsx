@@ -910,13 +910,15 @@ describe('DetailScreen', () => {
     describe('학비 데이터가 없는 도시', () => {
       const { tuition: _drop, ...vancouverNoTuition } = vancouverValid;
 
-      it('빈 상태 문구 + "직접 입력" 버튼 (요약 카드 없음)', async () => {
+      it('빈 상태 문구만 — "직접 입력" 버튼 없음 (요약 카드 없음)', async () => {
         await renderTuition({ city: vancouverNoTuition as typeof vancouverValid });
         const list = screen.getByTestId('detail-tuition-list');
         expect(
           within(list).getByText('학비 데이터가 아직 준비되지 않았어요.'),
         ).toBeTruthy();
-        expect(screen.getByTestId('detail-picker-empty-tuition')).toBeTruthy();
+        // 데이터가 없으면 직접 입력도 계산할 수 없어 버튼을 두지 않는다 (ADR-103).
+        expect(screen.queryByTestId('detail-picker-empty-tuition')).toBeNull();
+        expect(within(list).queryByText('직접 입력')).toBeNull();
         expect(screen.queryByTestId('detail-hero')).toBeNull();
         expect(within(list).queryByText('2곳')).toBeNull();
       });
@@ -975,7 +977,7 @@ describe('DetailScreen', () => {
       await flush();
     }
 
-    it('실데이터 모양 (tax 없음) → 빈 상태 + "직접 입력" 버튼, 띠는 그대로', async () => {
+    it('실데이터 모양 (tax 없음) → 빈 상태 안내만 ("직접 입력" 버튼 없음), 띠는 그대로', async () => {
       const { tax: _drop, ...vancouverNoTax } = vancouverValid;
       await renderTax({ city: vancouverNoTax as typeof vancouverValid });
 
@@ -984,7 +986,9 @@ describe('DetailScreen', () => {
           '세금 데이터가 아직 준비되지 않았어요.',
         ),
       ).toBeTruthy();
-      expect(screen.getByTestId('detail-picker-empty-tax')).toBeTruthy();
+      // 눌러도 "지원되지 않아요" 로 끝나던 주황 버튼은 뺐다 (ADR-103, 주인 결정).
+      expect(screen.queryByTestId('detail-picker-empty-tax')).toBeNull();
+      expect(screen.queryByText('직접 입력')).toBeNull();
       expect(screen.queryByTestId('detail-hero')).toBeNull();
       // 환율 띠·출처 띠는 그린다 (세금 출처가 있는 도시).
       expect(screen.getByTestId('detail-rate')).toBeTruthy();
@@ -2075,8 +2079,13 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
       expect(within(hero).queryByText('신규')).toBeNull();
 
       // 선택 줄은 양쪽 모두 유지 — 데이터 없는 쪽은 '데이터 없음'
+      const noDataPicker = screen.getByTestId('detail-picker-city-tokyo');
+      expect(within(noDataPicker).getByText('데이터 없음')).toBeTruthy();
+      // 고를 것이 없는 쪽은 누를 수 없고 "바꾸기" 도 없다 (ADR-103, 주인 결정).
+      expect(within(noDataPicker).queryByText('바꾸기 ›')).toBeNull();
+      expect(noDataPicker.props.accessibilityState).toEqual({ disabled: true });
       expect(
-        within(screen.getByTestId('detail-picker-city-tokyo')).getByText('데이터 없음'),
+        within(screen.getByTestId('detail-picker-city-vancouver')).getByText('바꾸기 ›'),
       ).toBeTruthy();
     });
 

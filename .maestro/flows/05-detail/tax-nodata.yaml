@@ -1,5 +1,5 @@
 # UC-12: 세금은 현재 데이터셋에 전무. Compare 에도 카드가 안 뜨므로 UI 로는 도달 불가 →
-# deep link 로 직접 진입해 '데이터 없음' + '직접 입력 비활성' 경로를 검증한다.
+# deep link 로 직접 진입해 '데이터 없음' 안내만 나오고 '직접 입력' 버튼이 없음을 검증한다.
 #
 # 주의: deep link 라우팅은 dev client + expo-router 환경 의존. 만약 openLink 가
 # 앱 내부 라우팅으로 이어지지 않으면(런처 가로채기 등), 이 배치는 '데이터 추가 전
@@ -22,9 +22,8 @@ tags:
     id: 'detail-screen'
 # 상세 화면의 no-data 문구는 실제로 끝에 마침표가 있다 — 전체 매칭 위해 .* 로 포함.
 - assertVisible: '세금 데이터가 아직 준비되지 않았어요.*'
-- tapOn:
+# 데이터가 없는 도시는 직접 입력도 계산할 수 없다 — 눌러도 쓸 수 없던 주황 "직접 입력"
+# 버튼은 두지 않고 안내만 남긴다 (ADR-103, 주인 결정).
+- assertNotVisible:
     id: 'detail-picker-empty-tax'
-# 시트 본문(정적 안내 텍스트)은 iOS 접근성 트리에 노출되지 않아(backdrop 만 노출됨) 본문
-# 텍스트는 maestro 로 단정 불가 — 시트 오픈만 backdrop 으로 검증한다 (접근성 갭 별도 보고).
-- assertVisible:
-    id: 'detail-tax-sheet-backdrop'
+- assertNotVisible: '직접 입력'

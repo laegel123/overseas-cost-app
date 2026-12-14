@@ -124,8 +124,21 @@
   `detail-row-tax-<연봉>`(+`-bar`), `detail-hero-amount`·`detail-hero-note`, 도시끼리의 `detail-tuition-axis`·
   `detail-tax-axis`·`detail-row-tuition-pair-diff`·`-bar`. 없어진 것: `detail-section-학교 (월 환산)`·
   `detail-section-월 세금 (대략)`·`detail-row-…-mult`·`detail-hero-footer`(학비·세금). 유지한 것(Maestro flow 3개가
-  의존): `detail-picker-city-<도시 id>`·`detail-picker-change-<kind>`(이제 "직접 입력" 줄)·`detail-picker-empty-<kind>`·
+  의존): `detail-picker-city-<도시 id>`·`detail-picker-change-<kind>`(이제 "직접 입력" 줄)·`detail-picker-empty-<kind>`(2026-12-14 에 버튼과 함께 없앴다 — 아래)·
   `detail-row-tuition-pair`·`detail-row-tax-pair`·`detail-tuition-sheet*`·`detail-tax-sheet*`.
+- **선택 창과 "쓸 수 없는 조작" 정리 (주인 결정, 2026-12-14 — step 6 뒤·step 7 앞의 별도 커밋).**
+  - **학교 선택 창(`TuitionChoiceSheet`)도 결정 2·4 를 따른다** — 금액 줄이 `연 49,000 CAD · 월 4,001,667원`
+    (`formatKRWFull`)이고, 학사모·연필 이모지 타일을 뺐다. 고르는 동작·직접 입력 모드·testID 는 그대로다.
+  - **세금 선택 창(`TaxChoiceSheet`)은 그대로 둔다** — 주인이 답한 범위가 학교 선택 창뿐이라 손대지 않았다.
+    연봉 tier 이름(`연봉 5880만원` — `taxChoiceName`)과 창 안 표기에 만원 표기·이모지 타일이 남아 있다.
+  - **데이터가 없는 도시의 빈 상태는 안내 한 줄뿐이다** — `세금 데이터가 아직 준비되지 않았어요.` 아래의 주황
+    `직접 입력` 버튼(`detail-picker-empty-<kind>`)을 없앴다. 눌러도 창이 "이 도시는 … 직접 입력이 지원되지
+    않아요" 로 끝나(세율·학교 목록이 없으면 계산할 수 없다 — 기존 가드) 쓸 수 없는 버튼이었다. 주인이 답한 것은
+    세금이고, 학비도 같은 코드·같은 막다른 길이라 함께 뺐다(실데이터에 학비 없는 도시는 없다). 세금 데이터가
+    **있는** 도시의 `직접 입력` 줄(`detail-picker-change-tax`)은 그대로다.
+  - **같은 기준을 도시끼리 모드의 선택 줄에도 적용했다** — 한쪽 도시만 데이터가 없을 때 그 도시 줄
+    (`데이터 없음`)은 누를 수 없고(`disabled`) `바꾸기 ›` 를 내지 않는다. 줄 자체와 testID
+    (`detail-picker-city-<id>`)는 남긴다. 양쪽 모두 없을 때 선택 줄을 그리지 않는 것은 종전 그대로다.
 - **옛 구성 트리에 남은 카테고리는 비자 하나다 (step 5 뒤).** 학비·세금 전용이던 분기 — `heroCaption`·`heroFooter`
   의 선택 문구, `baseHeroVal`/`cityHeroVal` 의 `selectedRow` 분기, `GroceryRow` 의 `onPress`·`selected` 전달,
   "학교 변경 / 직접 입력 →" 줄, 빈 상태의 직접 입력 버튼, 섹션 머리의 `pickerKind` 조건 — 은 도달 불가가 되어

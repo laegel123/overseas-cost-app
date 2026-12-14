@@ -25,7 +25,7 @@
 - `src/lib/format.ts` 의 `computeBarPcts`, `formatShortDate` (+ 테스트, `src/lib/index.ts` export)
 - 두 화면 파일 안의 남은 죽은 코드(`formatRateLabel`, 쓰이지 않는 import·타입 필드)
 
-**지우지 않는 것**: `formatKRW`, `formatMultiplier`, `computeMultiplier`, `getMultColor`, `isHot` — 홈·즐겨찾기(`FavCard`·`RecentRow`·`homeTotals`)와 선택 시트가 계속 쓴다(범위 밖 화면은 만원·배수 표기 그대로다).
+**지우지 않는 것**: `formatKRW`, `formatMultiplier`, `computeMultiplier`, `getMultColor`, `isHot` — 홈·즐겨찾기(`FavCard`·`RecentRow`·`homeTotals`)와 세금 선택 시트(`TaxChoiceSheet`)·연봉 이름(`taxChoiceName`)이 계속 쓴다(범위 밖 화면은 만원·배수 표기 그대로다). 학교 선택 시트(`TuitionChoiceSheet`)는 이미 원 단위(`formatKRWFull`)·이모지 타일 없음으로 바뀌었다(ADR-103 "결과" 절, 2026-12-14) — 되돌리지 마라. 데이터 없는 도시의 빈 상태에 `직접 입력` 버튼(`detail-picker-empty-<kind>`)이 없는 것, 도시끼리 모드에서 `데이터 없음` 선택 줄을 누를 수 없는 것도 같은 날 결정이라 그대로 둔다.
 
 step 6 이 끝나지 않아 비자가 옛 구성으로 남아 있으면 `GroceryRow`·`HeroCard` 는 아직 쓰인다 — 지우지 않는다.
 

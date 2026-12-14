@@ -47,6 +47,16 @@ describe('TuitionChoiceSheet', () => {
     expect(screen.getByTestId('sheet-custom-row')).toBeTruthy();
   });
 
+  it('금액은 원 단위 (만원 표기 없음) + 이모지 타일 없음 (ADR-103)', () => {
+    renderSheet();
+    // 3,800 EUR × 1500 ÷ 12 = 475,000원
+    expect(screen.getByText('연 3,800 EUR · 월 475,000원')).toBeTruthy();
+    expect(screen.getByText('연 14,500 EUR · 월 1,812,500원')).toBeTruthy();
+    expect(screen.queryByText(/만원/)).toBeNull();
+    expect(screen.queryByText('🎓')).toBeNull();
+    expect(screen.queryByText('✏️')).toBeNull();
+  });
+
   it('preset 탭 → store 갱신 + onDismiss 호출', () => {
     const { onDismiss } = renderSheet();
     fireEvent.press(screen.getByTestId('sheet-preset-Sciences Po'));

@@ -66,7 +66,7 @@ import { SourceBand } from '@/components/SourceBand';
 import { TaxChoiceSheet } from '@/components/TaxChoiceSheet';
 import { TopBar } from '@/components/TopBar';
 import { TuitionChoiceSheet } from '@/components/TuitionChoiceSheet';
-import { Body, MonoLabel, Small, Tiny } from '@/components/typography/Text';
+import { MonoLabel, Small, Tiny } from '@/components/typography/Text';
 import {
   CATEGORY_LABEL,
   convertToKRW,
@@ -1169,20 +1169,10 @@ export default function DetailScreen(): React.ReactElement {
             )}
           </View>
           {amountList.items.length === 0 && customAmount === null ? (
-            <View className="bg-light-2 rounded-card p-4 gap-2">
+            // 안내만 둔다 — 데이터가 없는 도시는 직접 입력도 계산할 수 없어 (시트가
+            // "지원되지 않아요" 로 끝난다) 버튼을 두지 않는다 (ADR-103, 주인 결정).
+            <View className="bg-light-2 rounded-card p-4">
               <Small color="gray-2">{amountList.emptyText}</Small>
-              {custom !== null && (
-                <Pressable
-                  onPress={() => setSheetCityId(cityId ?? null)}
-                  accessibilityRole="button"
-                  className="self-start px-4 py-2 rounded-button bg-orange"
-                  testID={`detail-picker-empty-${cat}`}
-                >
-                  <Body color="white" className="font-manrope-bold">
-                    직접 입력
-                  </Body>
-                </Pressable>
-              )}
             </View>
           ) : (
             <View className="bg-white rounded-card border border-line overflow-hidden">
@@ -1307,7 +1297,11 @@ export default function DetailScreen(): React.ReactElement {
               <Pressable
                 key={picker.id}
                 onPress={() => setSheetCityId(picker.id)}
+                // 데이터가 없는 도시는 고를 것이 없다 — 누를 수 없게 하고 "바꾸기" 도
+                // 내지 않는다 (ADR-103, 주인 결정: 눌러도 쓸 수 없는 것은 뺀다).
+                disabled={picker.choice === null}
                 accessibilityRole="button"
+                accessibilityState={{ disabled: picker.choice === null }}
                 accessibilityLabel={`${picker.name} ${
                   singlePickSection.pickerKind === 'tuition' ? '학교' : '연봉'
                 } 변경`}
@@ -1330,9 +1324,11 @@ export default function DetailScreen(): React.ReactElement {
                 >
                   {picker.choice ?? '데이터 없음'}
                 </Small>
-                <Tiny color="gray" className="shrink-0">
-                  바꾸기 ›
-                </Tiny>
+                {picker.choice !== null && (
+                  <Tiny color="gray" className="shrink-0">
+                    바꾸기 ›
+                  </Tiny>
+                )}
               </Pressable>
             ))}
           </View>

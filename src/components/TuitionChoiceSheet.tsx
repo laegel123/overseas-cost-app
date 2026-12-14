@@ -12,14 +12,13 @@ import * as React from 'react';
 import {
   Pressable,
   ScrollView,
-  Text,
   TextInput,
   View,
 } from 'react-native';
 
 import { useShallow } from 'zustand/react/shallow';
 
-import { convertToKRW, formatKRW } from '@/lib';
+import { convertToKRW, formatKRWFull } from '@/lib';
 import { resolveTuitionChoice, useTuitionChoiceStore } from '@/store';
 import { colors } from '@/theme/tokens';
 import type { CityCostData, ExchangeRates } from '@/types/city';
@@ -144,13 +143,6 @@ export function TuitionChoiceSheet({
                   testID !== undefined ? `${testID}-preset-${e.school}` : undefined
                 }
               >
-                <View
-                  className={`w-9 h-9 items-center justify-center rounded-[10px] ${
-                    isSelected ? 'bg-white' : 'bg-orange-soft'
-                  }`}
-                >
-                  <Text style={{ fontSize: 18 }}>🎓</Text>
-                </View>
                 <View className="flex-1 min-w-0">
                   <Body
                     color={isSelected ? 'white' : 'navy'}
@@ -160,7 +152,7 @@ export function TuitionChoiceSheet({
                     {e.school}
                   </Body>
                   <Tiny color={isSelected ? 'white' : 'gray-2'} numberOfLines={1}>
-                    연 {e.annual.toLocaleString()} {cityCurrency} · 월 {formatKRW(monthlyKRW)}
+                    연 {e.annual.toLocaleString()} {cityCurrency} · 월 {formatKRWFull(monthlyKRW)}
                   </Tiny>
                 </View>
               </Pressable>
@@ -222,13 +214,6 @@ export function TuitionChoiceSheet({
               }`}
               testID={testID !== undefined ? `${testID}-custom-row` : undefined}
             >
-              <View
-                className={`w-9 h-9 items-center justify-center rounded-[10px] ${
-                  resolved !== null && resolved.isCustom ? 'bg-white' : 'bg-light'
-                }`}
-              >
-                <Text style={{ fontSize: 18 }}>✏️</Text>
-              </View>
               <View className="flex-1 min-w-0">
                 <Body
                   color={resolved !== null && resolved.isCustom ? 'white' : 'navy'}
