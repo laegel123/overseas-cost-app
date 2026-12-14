@@ -1670,59 +1670,59 @@ disabled + showChevron + rightText. design/README §5 (Settings).
 
 ### 9.17 `src/components/ComparePair.tsx`
 
-**Hot 규칙 (경계값 정확) — 표시값 (rounded) 기반:**
+> ADR-103 step 4 로 **표기가 바뀌었다** — 듀얼 막대·배수(`↑1.9×`)·만원 표기가 빠지고, 몸통이 상세
+> 목록의 한 행과 같은 그림(기준 금액 / 기준선 막대 `DiffBar` / 대상 금액 + 퍼센트 차이)이 됐다.
+> Hot 판정은 더 이상 카드가 하지 않는다 — 호출부가 `isHot(배수)` 로 정해 `hot` 으로 넘긴다
+> (표기 `N.N배` 와의 일관성은 화면 테스트가 고정 — §9.24). 옛 testID `-mult`·`-bar-seoul`·
+> `-bar-city` 는 없어졌고 `-diff`·`-bar` 가 생겼다. 토글·접근성 구조는 그대로다.
 
-- [x] mult=1.94 → not hot (반올림 1.9, icon navy / mult navy)
-- [x] mult=1.95 → **hot** (반올림 2.0, formatMultiplier 와 일관 — PR #16 review 이슈 1)
-- [x] mult=1.99 → **hot** (반올림 2.0)
-- [x] mult=2.0 → **hot** (icon orange-soft + orange, mult orange)
-- [x] mult=2.01 → hot
-- [x] mult=10.0 → hot
-- [x] mult=0.5 → not hot (cool, gray-2)
+**금액 · 차이 표기 (원 단위 + 퍼센트 — ADR-103):**
 
-**Hot prop override:**
+- [x] 기준 금액 한 줄(`서울 776,667원`) / 대상 금액 / 차이 표기(`<testID>-diff`) 렌더
+- [x] 비쌈 → 주황 막대 + 주황 글자 / 쌈 → 청록 / 비슷 → 회색 고정 폭 표시
+- [x] 막대 길이 = `barRatio` (기준선 한쪽 폭 대비)
+- [x] 막대 방향 — 비쌈은 기준선 오른쪽 칸, 쌈은 왼쪽 칸 (`DiffRow` 와 같은 조각 §9.20.0f)
+- [x] 옛 testID 부재 — `-mult` / `-bar-seoul` / `-bar-city`
+- [x] 글자는 한 줄 + `adjustsFontSizeToFit` (긴 도시명·큰 금액을 잘라내지 않는다)
 
-- [x] hot=true 강제 (mult=1.5 라도) → orange
-- [x] hot=false 강제 (mult=3.0 라도) → navy
-- [x] hot 미지정 → 자동 판정 (`isHot(mult)`)
+**Hot 규칙 — 아이콘 박스 tint (판정은 호출부의 `isHot`, CLAUDE.md CRITICAL):**
 
-**신규:**
+- [x] `hot=true` ("N.N배" 카드) → 아이콘 박스 `bg-orange-soft`
+- [x] `hot=false` → tint 없음 (`bg-light`)
+- [x] `hot` 미지정 → tint 없음 (카드가 배수를 스스로 판정하지 않는다)
 
-- [x] mult='신규' → "신규" 표기, navy 색
-- [x] 신규 시 막대: not hot (bg-light)
+**결측 — 한쪽 도시 값 없음 (ADR-089, city-pair-compare step 2):**
 
-**mult=null — 한쪽 도시 값 결측 (ADR-089, city-pair-compare step 2):**
+도시끼리 비교에서 한쪽 값이 없으면 호출부가 값 자리에 `—`, `diff` 에 `null` 을 넘긴다. 결측을 0 으로
+바꿔 차이를 꾸미지 않는다 (CLAUDE.md 에러 삼킴 금지 — `priceDiff` 는 0 을 throw 한다).
 
-도시끼리 비교에서 한쪽 값이 없으면 호출부가 값 자리에 `—`, `mult` 에 `null` 을 넘긴다. 결측을 0 으로 바꿔 배수를 꾸미지 않는다 (CLAUDE.md 에러 삼킴 금지) — `formatMultiplier`/`getMultColor` 는 0·null 을 throw 하므로 아예 호출하지 않는다.
+- [x] `diff=null` → 차이 표기(`-diff`)·막대(`-bar`) 미렌더, 금액은 그대로 (`0원` 표기 없음)
+- [x] 기준 쪽 결측도 같은 모양 (`—` 는 기준 금액 줄 안에 — `밴쿠버 —`)
+- [x] `diff=null` + `onToggleInclude` → Switch·"제외됨" 배지 정상 렌더
 
-- [x] `mult=null` → 배수 영역(`-mult`) 미렌더, 값(`sValue`/`cValue`) 은 그대로 표시
-- [x] `mult=null` → not hot (아이콘 `bg-light`), 라벨·막대는 정상 렌더
-- [x] `mult=null` + `hot=true` override → 아이콘만 orange, 배수는 여전히 미렌더
-- [x] `mult=null` + `onToggleInclude` → Switch·"제외됨" 배지 정상 렌더
+**서울 0원 카드 — 금액만 (ADR-103 결정 7, 주인 결정 2026-12-11):**
 
-**막대 폭:**
+서울 학비·세금·비자는 정책상 0원이라 퍼센트의 기준이 없다. 결측(`—`)과는 다른 경우다.
 
-- [x] sw=0.4, cw=1.0 → SEO 40%, CITY 100%
-- [x] sw=0.0, cw=1.0 → SEO 0% (미표시)
-- [x] sw=1.0, cw=0.5 → 정상
-- [x] sw + cw 범위 벗어남 → clamp + warn
+- [x] `baseLabel=null` → 왼쪽 "서울 기준 0원"(문구 고정) + 오른쪽 대상 금액만
+- [x] 차이 표기·막대·아이콘 tint 없음, 옛 `신규`·`서울 0원` 글자도 없음
+- [x] `diff` 를 함께 넘겨도 그리지 않는다 (기준이 0원이면 비교하지 않는다)
+- [x] 토글·카드 탭은 다른 카드와 같다
 
 **Icon 매핑** (맵 정의는 `src/lib/categoryMeta.ts` 의 `CATEGORY_ICON` — §9.36. 본 절은 category prop → 렌더된 아이콘 배선만 검증):
 
-- [x] category=rent → house icon
-- [x] category=food → fork icon
-- [x] category=transport → bus icon
-- [x] category=tuition → graduation icon
-- [x] category=tax → briefcase icon
-- [x] category=visa → passport icon
+- [x] category = rent / food / transport / tuition / tax / visa 6종 → 아이콘 박스 렌더
 
 **기타:**
 
-- [x] 라벨 / 값 렌더링
-- [x] mult 포매팅 (↑/↓ 화살표)
-- [x] 탭 → onPress
-- [x] testID 전파
-- [x] onPress 정의 시 `accessibilityLabel = "${label} 비교 카드"` (PR #16 review 이슈 2)
+- [x] 탭 → `onPress`, `onPress` 미지정 → button 요소 없음
+- [x] `onPress` 정의 시 `accessibilityLabel = "${label} 비교 카드"` (PR #16 review 이슈 2)
+- [x] testID 전파 — 미지정 시 root·`-diff` 모두 testID 없음
+
+**몸통 레이아웃 (카드끼리 기준선 정렬):**
+
+- [x] 바깥 두 열은 고정 폭(`w-[112px]` / `w-[72px] items-end`), 막대(`DiffBar`)가 남는 폭을 흡수(`flex-1`) → 카드 6개의 기준선이 같은 x
+- [x] 서울 0원 카드는 막대 자리까지 글자가 쓴다 (`flex-1`)
 
 **inclusion 토글 (ADR-062):**
 
@@ -1742,16 +1742,8 @@ disabled + showChevron + rightText. design/README §5 (Settings).
 - [x] 불변식 B — 탭 영역은 `button` 요소 **1개** (`accessibilityLabel = '${label} 비교 카드'`), press → `onPress`; 토글 `valueChange` → `onToggleInclude` 만 호출되고 `onPress` 는 미호출
 - [x] 불변식 B — `onPress` 미지정 → `button` 요소 없음, 토글은 여전히 렌더
 - [x] 불변식 C·D — root `testID` = 시각 컨테이너 (`rounded-card` + `border-line` + opacity), 탭 영역이 카드 padding (`p-3`) 보유
-- [x] 불변식 C — 토글 있으면 배수 텍스트 우측에 tailwind 토큰 여백 (`mr-20` = 80px ≥ Switch 실측 63pt + `right-3` 12pt), 없으면 여백 없음 (매직 px 금지)
-- [x] 불변식 C — 여백이 `mr-14`(56px) 로 되돌아가지 않음 (16pt 부족해 배수 텍스트가 Switch 에 가려지던 회귀 방지)
-
-**막대 영역 레이아웃 (e2e-defects step 3 — 도시명·금액 잘림 결함):**
-
-- [x] 불변식 A — 라벨(`sLabel`/`cLabel`)·값(`sValue`/`cValue`) 텍스트 className 에 고정 폭 `w-7`/`w-14` 없음
-- [x] 불변식 A — 라벨·값 컬럼 `shrink-0` (값 컬럼은 `items-end`), 막대 컬럼 `flex-1 min-w-0`
-- [x] 불변식 A — 긴 입력(`cLabel='샌프란시스코'`, `cValue='1234.5만원'`, `sValue='368.9만원'`) 이 생략 없이 그대로 렌더 + `numberOfLines === 1` (안전망 유지)
-- [x] 불변식 B — 세 컬럼의 행 간격(`gap-1.5`) 과 6개 셀 높이(`h-4 justify-center`) 가 동일 → 두 행 막대가 같은 x 에서 시작·끝남
-- [x] 불변식 C — 색상(`text-gray-2`/`text-orange`/`text-navy`)·폰트(`font-manrope-semibold`)·막대(track `h-2 bg-light rounded`, fill `bg-gray`/`bg-orange`) 스타일 유지
+- [x] 불변식 C — 토글 있으면 **머리 줄** 오른쪽에 tailwind 토큰 여백 (`pr-20` = 80px ≥ Switch 실측 63pt + `right-3` 12pt), 없으면 여백 없음 (매직 px 금지). ADR-103 전에는 같은 폭을 배수 텍스트의 `mr-20` 으로 줬다
+- [x] 불변식 C — 여백이 56px(`pr-14`) 로 되돌아가지 않음 (16pt 부족해 라벨·배지가 Switch 에 가려지던 회귀 방지)
 
 ### 9.18 `src/components/FavCard.tsx`
 
@@ -1918,6 +1910,9 @@ disabled + showChevron + rightText. design/README §5 (Settings).
 
 ### 9.20.0a `src/components/DiffRow.tsx` (ADR-102 → ADR-103)
 
+> 막대 그림은 ADR-103 step 4 에서 `DiffBar` (§9.20.0f) 로 꺼내 비교 화면 카드와 **공유**한다 —
+> 행의 렌더(아래 케이스 전부)는 그대로다.
+
 - [x] 이름 · 기준 도시 가격 · 대상 도시 가격 · 차이 표기 렌더
 - [x] 비쌈 → 주황 막대 + 주황 글자 / 쌈 → 청록 / 비슷 → 회색 고정 폭 표시
 - [x] `barRatio` → 한쪽 폭 대비 퍼센트, 범위 밖 clamp, 비슷이면 미사용
@@ -1957,6 +1952,24 @@ disabled + showChevron + rightText. design/README §5 (Settings).
 - [x] 개수 칩 없음 / 가장 비싼·싼 항목 줄 없음
 - [x] `average=null` → 큰 글자 `—`, 금액 줄은 그대로 (`—` 포함)
 - [x] `testID` 생략 → 금액 줄에도 testID 없음
+
+**맨 아래 한 줄 `footer` (ADR-103 step 4 — 비교 화면 합계 카드):** 화면 배선은 §9.24.
+
+- [x] `footer` 미지정 → 그 줄 없음 (상세 요약 카드 렌더 불변)
+- [x] `footer` 지정 → 구분선 아래 한 줄 (`<testID>-footer`)
+
+### 9.20.0f `src/components/DiffBar.tsx` (ADR-103 step 4 — 기준선 막대 공용 조각)
+
+상세의 항목 행(`DiffRow`)과 비교 화면의 항목 카드(`ComparePair`)가 같은 막대를 쓰도록 꺼낸 조각.
+두 곳에 같은 JSX 를 복사하지 않는다. 막대 끝이 뜻하는 차이(`barScalePct`)는 호출부 몫이고,
+여기는 방향·길이만 그린다. 차이 글자색 표(`DIFF_TEXT_COLOR`)도 같은 파일에 둔다 (막대 색과 짝).
+
+- [x] 비쌈 → 기준선 **오른쪽** 칸에 주황 막대 / 쌈 → **왼쪽** 칸에 청록 막대
+- [x] 비슷 → 기준선 위 고정 폭 회색 표시 (길이 미사용 — `style` 없음)
+- [x] `kind=null` (한쪽 결측, ADR-089) → 막대 없음 (기준선만)
+- [x] `ratio` → 한쪽 폭 대비 퍼센트, 범위 밖 값은 [0, 1] 로 clamp
+- [x] `testID` 미지정 → 막대에 testID 없음
+- [x] `DIFF_TEXT_COLOR` = { up: orange, same: gray-2, down: teal }
 
 ### 9.20.0d `src/components/RateBand.tsx` (ADR-103 — 환율 띠 공용 부품)
 
@@ -2148,6 +2161,12 @@ screens phase step 2 에서 본 화면이 실제 구현됐고 테스트 인벤�
 
 ### 9.24 `app/compare/[cityId].tsx` (비교 — 메인 화면)
 
+> **ADR-103 step 4 — 표기가 상세와 한 벌이 됐다.** 금액은 원 단위(`formatKRWFull`), 차이는 퍼센트
+> (`priceDiff`), 환율·출처는 띠(`compare-rate`·`compare-sources`), 합계 카드는 남색 `DiffSummaryCard`
+> (`compare-hero`) 다. **계산(합계·토글·이동·정규화·즐겨찾기·최근)의 뜻은 그대로**라, 아래 케이스의 값이
+> 달라지면 구현이 틀린 것이다 — 만원 → 원 단위 환산만 다르다. 없어진 표기: 제목 아래 환율 부제,
+> 주황 `HeroCard`, 카드의 `-mult`·듀얼 막대, 점선 출처 줄의 비활성 `출처 보기 →`.
+
 **라우팅:**
 
 - [x] 정상 cityId: 데이터 로드 + 표시 (screens step 0)
@@ -2162,18 +2181,23 @@ screens phase step 2 에서 본 화면이 실제 구현됐고 테스트 인벤�
 - [ ] 캐시 miss: skeleton → fetch → 표시
 - [ ] fetch 실패: 시드 fallback + inline 배지
 
-**환율 표시:**
+**환율 띠 (ADR-103 step 4 — 제목 아래 부제 없음):**
 
-- [ ] `"1 CAD = 980원 · 04-27"` 헤더 표시
+- [x] 서울 모드 = 대상 도시 통화 한 줄 (`compare-rate-CAD`, `1 CAD = 980원` — 원화만 굵게) + 오른쪽 끝 `4월 30일 기준` (`compare-rate-date`), TopBar 에 통화 문구 없음
+- [x] 1원 미만 통화는 기준 단위를 키운다 — `1,000 VND = 53원` (`scaleRateUnit`, §9.20.0d)
+- [x] `lastSync=null` → 띠 날짜가 `기준일 ?` / 출처 띠는 `갱신일 ?`
 - [ ] FX stale (>24h): 경고 배지 추가
-- [ ] FX 결측: "?" 표기
+- [ ] FX 결측: "?" 표기 (`RateBand` 단위 테스트는 §9.20.0d)
 
-**총비용 hero:**
+**합계 카드 (`compare-hero` — 남색 `DiffSummaryCard`, ADR-103 step 4):**
 
-- [x] HeroCard orange mount 검증 (screens step 0)
-- [x] 서울값 / 도시값 / 배수 표시 (screens step 0)
+- [x] 카드 mount (screens step 0 의 HeroCard mount 를 대신한다)
+- [x] 첫 줄 `{도시} 합계는 {기준}보다` + 큰 글자 = **합계끼리의 차이**(`2.1배`) — 앞말 `평균` 없음, 개수 칩·가장 비싼/싼 항목 줄 없음
+- [x] 차이가 "비슷" 이면 첫 줄이 `{기준} 대비` 로 바뀐다
+- [x] 금액 3줄 (`compare-hero-line-0/1/2`) — 기준 합계 `823,200원` / 대상 합계 `1,710,492원` / 차이 `+887,292원` (4번째 줄 없음)
 - [x] hero 합산 기본 포함: rent/food/transport (tuition/tax/visa 는 default OFF, ADR-067)
-- [x] footer `항목 단가 합` + hero 전체에 `/월` 표기 없음 — `평균 가정 기준` 폐기 (ADR-075)
+- [x] footer (`compare-hero-footer`) = `포함한 항목의 단가 합 · 월세·식비·교통` + 화면 어디에도 `/월`·`월 생활비` 없음 — `평균 가정 기준` 폐기 (ADR-075). 토글을 켜면 목록에 그 카테고리가 더해진다
+- [x] 포함한 항목이 하나도 없으면 큰 글자 `—` + 0원 두 줄 + 차이 `0원` + footer `포함한 항목 없음`
 - [ ] ❓ 탭: 가정값 시트 열림
 
 **카드 (통합 뷰 — 항상 6 카테고리, ADR-067):**
@@ -2184,14 +2208,23 @@ screens phase step 2 에서 본 화면이 실제 구현됐고 테스트 인벤�
 - [x] ComparePair 각 카테고리별 1회 mount (persona-removal step 4)
 - [x] tuition/tax 카드는 항상 표시 (hero 합산엔 default 미포함, 사용자 토글로 ON 가능)
 
-**Hot 카드:**
+**항목 카드 표기 (ADR-103 step 4 — 카드 자체 사양은 §9.17):**
 
-- [ ] mult ≥ 2.0× 카드: orange tint 적용 (특정 카드 검증)
+- [x] 기준 금액 줄 `서울 350,000원` / 대상 금액 `931,000원` / 차이 `2.7배`·`+66%` (원 단위)
+- [x] 막대 기준 — 최대 차이 카드(월세 +166%)가 끝에 닿고(`100%`) 식비는 그 비율(≈ 39.6%)
+- [x] 막대 기준은 **포함 토글과 무관** — 월세를 합산에서 빼도 식비 막대 폭 불변 (출렁임 방지)
+- [x] 차이가 모두 작은 화면(최대 +20%)은 막대가 끝까지 차지 않는다 (50% 기준 → 40%), "비슷" 은 고정 폭
+- [x] 서울 0원 카드는 막대 기준에서 빠진다 (학비가 들어갔다면 월세가 끝에 닿지 못한다)
 
-**Visa 카드:**
+**Hot 카드 (CLAUDE.md CRITICAL — `isHot` 단일 함수):**
 
-- [ ] mult='신규' 표기
-- [ ] 막대: 서울 0%, 도시 적정 폭
+- [x] 화면의 모든 카드에서 아이콘 tint ⇔ 차이 표기 `N.N배` 가 일치 (두 갈래를 모두 밟았는지도 함께 단정)
+- [x] 도시끼리 모드에서 기준·대상을 맞바꾸면 Hot 판정도 따라온다 (학비 `9.1배` → `bg-orange-soft`)
+
+**서울 0원 카드 — 학비·세금·비자 (ADR-103 결정 7):**
+
+- [x] `서울 기준 0원` + 대상 금액만, 차이(`-diff`)·막대(`-bar`)·아이콘 tint 없음, 옛 `신규`·`서울 0원` 글자 없음
+- [x] 합계·토글·이동은 다른 카드와 같다 — 비자 ON 시 대상 합계만 1,617,000원 증가(기준은 0원), 탭 → `/detail/vancouver/visa`
 - [x] VISA_CONFIG fee — `studentApplicationFee ?? workApplicationFee` fallback 고정 (persona 분기 폐기, ADR-067). 모든 사용자가 동일 비자 수수료 표시. (원 이슈: PR #17 review round 3 이슈 4 — 페르소나 정밀화는 ADR-067 로 무효화.)
 
 **즐겨찾기:**
@@ -2213,11 +2246,11 @@ screens phase step 2 에서 본 화면이 실제 구현됐고 테스트 인벤�
 - [ ] rent 카드 탭: `/detail/<cityId>/rent` (Phase 7 이후)
 - [ ] visa 카드 탭: 상세 또는 정보 표시
 
-**푸터:**
+**출처 띠 (`compare-sources` — ADR-103 step 4, 옛 점선 푸터):**
 
-- [x] 출처 N개 표시
-- [x] 갱신일 표시 (`formatShortDate`)
-- [ ] "출처 보기" 탭 동작 — v1.0 미구현 (Pressable disabled + label "출처 보기 (준비 중)"). v1.x 외부 링크 / 모달 결정 후 구현 (PR #17 review 이슈 3).
+- [x] 태그 `출처` + 본문 `6개` + 오른쪽 끝 `4월 30일 갱신` (`compare-sources-date`, `formatMonthDay`)
+- [x] 비활성 `출처 보기 →` 글자·버튼 없음 (눌러도 동작이 없어 없앴다 — 주인 결정 2026-12-11)
+- [x] 기관 이름은 나열하지 않는다 (6 카테고리 × 두 도시라 띠가 길어진다 — 기관은 상세의 출처 띠)
 
 **스트레스:**
 
@@ -2226,7 +2259,7 @@ screens phase step 2 에서 본 화면이 실제 구현됐고 테스트 인벤�
 
 **스냅샷 / 시각 회귀:**
 
-- [x] 핵심 contract (hero + 6 카테고리 카드 mount + 도시명 노출) — 통합 뷰 1 케이스 (persona-removal step 4). 전체 트리 snapshot 은 §6.3·§6.4 위반 + ReactTestInstance fiber cyclic 직렬화 RangeError 발생 (PR #17 review 이슈 2) — 정밀 시각 회귀는 v2 스크린샷 도구 (ADR-035).
+- [x] 핵심 contract (합계 카드 + 6 카테고리 카드 mount + 도시명 노출) — 통합 뷰 1 케이스 (persona-removal step 4). 전체 트리 snapshot 은 §6.3·§6.4 위반 + ReactTestInstance fiber cyclic 직렬화 RangeError 발생 (PR #17 review 이슈 2) — 정밀 시각 회귀는 v2 스크린샷 도구 (ADR-035).
 
 **에러 분기 (Promise.all 모두 catch):**
 
@@ -2236,27 +2269,28 @@ screens phase step 2 에서 본 화면이 실제 구현됐고 테스트 인벤�
 
 **rent — useRentChoiceStore 연동 (ADR-060):**
 
-- [x] 기본 'share' → 월세 카드 = 35만원 / 93.1만원 (vancouver fixture)
-- [x] store='oneBed' → 월세 카드 = 120만원 / 225.4만원 (Detail 의 변경이 Compare 에 반영)
+- [x] 기본 'share' → 월세 카드 = `서울 350,000원` / `931,000원` (vancouver fixture)
+- [x] store='oneBed' → 월세 카드 = `서울 1,200,000원` / `2,254,000원` (Detail 의 변경이 Compare 에 반영)
 - [x] 도시에 선택 키 결측 → `resolveRentChoice` fallback (share → studio → oneBed → twoBed)
 - [x] city.oneBed=null + store=oneBed → 양쪽 모두 share 기준 (서울 oneBed 사용 안 함, PR #24 review 이슈 2)
 - [x] 마운트된 상태에서 store rentChoice 변경 → Compare 월세 카드 실시간 갱신 (PR #24 review 이슈 3)
 
 **tuition / tax — useTuitionChoiceStore / useTaxChoiceStore 연동 (ADR-061):**
 
-- [x] tuition 미선택 → 첫 entry (UBC) 기준 카드 (vancouver fixture, 367.5만원)
-- [x] tuition store SFU preset → SFU 기준 (285.8만원)
-- [x] tuition custom 18000 CAD/year → 월 1500 CAD = 147만원
+- [x] tuition 미선택 → 첫 entry (UBC) 기준 카드 (vancouver fixture, `3,675,000원`)
+- [x] tuition store SFU preset → SFU 기준 (`2,858,333원`)
+- [x] tuition custom 18000 CAD/year → 월 1500 CAD = `1,470,000원`
 - [x] tuition 마운트 후 store 갱신 → 카드 실시간 갱신
-- [x] tax 미선택 → 첫 tier (60000) 기준 카드 mount
-- [x] tax store 80000 preset → 카드 갱신 (다른 tier 기준)
+- [x] tuition custom 적용 시에도 서울 측은 null (0원 정책) → **서울 0원 카드** (옛 `신규` 글자 없음, ADR-103 결정 7)
+- [x] tax 미선택 → 첫 tier (60000) 기준 카드 `1,274,000원`
+- [x] tax store 80000 preset → `1,960,000원` (다른 tier 기준)
 - [x] tax custom 100000 CAD/year → 카드 mount
 
 **inclusion (포함/제외 토글) — useCategoryInclusionStore 연동 (ADR-062, ADR-067):**
 
 - [x] 고정 default: rent/food/transport 카드 토글 ON (배지 미렌더), tuition/tax/visa 카드 토글 OFF + "제외됨" 배지 (persona 인자 제거, ADR-067)
-- [x] visa 토글 OFF → ON: hero 도시값(우측) 이 visa 비용만큼 증가 + visa 카드 토글 value=true 로 갱신
-- [x] **서울합=0 케이스 → hero 가운데 mult 영역 미렌더** (ADR-062): 학비/비자만 ON (서울 0원 카테고리만) + 다른 카드 OFF → `centerMult=undefined` 로 HeroCard 호출 → mult 텍스트(`×` 형식) 0개, caption(`만원/월`) 만 표시. rent 추가 ON 하면 mult 복구.
+- [x] visa 토글 OFF → ON: 합계 카드의 대상 합계(`compare-hero-line-1`) 가 visa 비용만큼 증가 + footer 포함 목록에 `비자/정착` 추가 + visa 카드 토글 value=true 로 갱신
+- [x] **서울합=0 케이스 → 합계 카드 큰 글자 `—`** (ADR-062 / ADR-103): 학비/비자만 ON (서울 0원 카테고리만) + 다른 카드 OFF → `priceDiff` 에 0 을 넣지 않고 `average=null` → `—`, 금액 줄은 `0원` / `5,292,000원` / `+5,292,000원`. rent 추가 ON 하면 차이 표기 복구.
 - [x] 사용자 토글 갱신 (`setInclusion('vancouver', 'rent', false)`) → ComparePair rent 카드 토글 value=false + 배지 즉시 갱신
 - [x] 도시별 inclusion 독립 — vancouver 의 visa ON 토글이 osaka 화면 default 에 영향 없음
 
@@ -2279,14 +2313,15 @@ screens phase step 2 에서 본 화면이 실제 구현됐고 테스트 인벤�
 
 제목·라벨·값·배수:
 
-- [x] 제목 `"밴쿠버 vs 도쿄"`, hero `leftLabel` / 카드 `sLabel` = 기준 도시 한글명
-- [x] 양쪽 실제 값 + 배수는 기준 대비 대상 — 월세 93.1만원 / 58.5만원 → `↓0.6×`, 교통 10.3만원 / 9.5만원, hero 171만원 / 105.3만원 `↓0.6×` `-65.7만원`
-- [x] 기준·대상 맞바꾸면 배수 반전 (월세 `↑1.6×`) + Hot 판정 추종 (학비 40.2만원 → 367.5만원 = `↑9.1×` → 아이콘 `bg-orange-soft`, `isHot` 단일 함수)
+- [x] 제목 `"밴쿠버 vs 도쿄"`, 합계 카드 첫 줄 `도쿄 합계는 밴쿠버보다` + 금액 줄 라벨 / 카드 기준 금액 줄 = 기준 도시 한글명 (`밴쿠버 931,000원`)
+- [x] 양쪽 실제 값 + 차이는 기준 대비 대상 — 월세 `밴쿠버 931,000원` / `585,000원` → `−37%`, 교통 `102,900원` / `95,400원` → `−7%`, 합계 `1,710,492원` / `1,053,000원` / 차이 `−657,492원` + 큰 글자 `−38%` (음수는 U+2212)
+- [x] 기준·대상 맞바꾸면 차이 반전 (월세 `+59%`) + Hot 판정 추종 (학비 401,850원 → 3,675,000원 = `9.1배` → 아이콘 `bg-orange-soft`, `isHot` 단일 함수)
+- [x] 막대 기준 — 차이가 모두 작은 화면(월세만 +20%, 나머지 "비슷")은 막대가 끝까지 차지 않는다 (50% 기준 → 40%)
 
-부제 (환율) — 서울 모드 문자열은 현행 유지:
+환율 띠 (ADR-103 step 4 — 제목 아래 부제 없음):
 
-- [x] 두 도시 통화 모두 한 줄 (기준 → 대상 순): `1 CAD = 980원 · 1 JPY = 9원 · 04-30`
-- [x] 두 도시 통화가 같으면 한 번만: `1 CAD = 980원 · 04-30`
+- [x] 두 도시 통화가 줄을 나눠 들어간다 (기준 → 대상 순): `compare-rate-CAD` + `compare-rate-JPY`, TopBar 에 통화 문구 없음
+- [x] 두 도시 통화가 같으면 한 줄만 (`compare-rate-*` 1개)
 
 학비·세금 선택값 분리 (**이 phase 의 핵심 실패 조건**):
 
@@ -2301,8 +2336,8 @@ screens phase step 2 에서 본 화면이 실제 구현됐고 테스트 인벤�
 
 결측 표기 (한쪽만 값 없음 — 실데이터로는 발생하지 않는 조합, fixture 로만 검증):
 
-- [x] 세금 (밴쿠버 보유 / 도쿄 결측) → 없는 쪽 `—`, 배수(`-mult`) 미표시, **`0원` 표기 없음** (0원은 "무료" 로 오독됨)
-- [x] 포함 토글을 켜도 hero 합계는 양쪽 모두 제외 (hero 171만원 / 105.3만원 불변, 토글 자체는 ON 으로 갱신)
+- [x] 세금 (밴쿠버 보유 / 도쿄 결측) → 없는 쪽 `—`, 차이(`-diff`)·막대(`-bar`) 미표시, **`0원` 표기 없음** (0원은 "무료" 로 오독됨), 서울 0원 카드의 `서울 기준 0원` 과 섞이지 않음
+- [x] 포함 토글을 켜도 합계는 양쪽 모두 제외 (`1,710,492원` / `1,053,000원` 불변 + footer 포함 목록에도 없음, 토글 자체는 ON 으로 갱신)
 - [x] 양쪽 모두 값 없음 → 카드 숨김 (현행 유지)
 
 도시끼리 모드에서만 달라지는 것:
@@ -2310,7 +2345,7 @@ screens phase step 2 에서 본 화면이 실제 구현됐고 테스트 인벤�
 - [x] 즐겨찾기 별(`compare-topbar-right`) 미렌더 (어느 도시의 별인지 모호)
 - [x] `pushRecent` 미호출 (홈의 최근 목록은 서울 모드로 열린다)
 - [x] 카드 탭 → `/detail/tokyo/tuition?base=vancouver`
-- [x] 출처 개수 = 두 도시 합 (`출처 11개 · 갱신 04-30` — 밴쿠버 6 + 도쿄 5)
+- [x] 출처 개수 = 두 도시 합 (출처 띠 본문 `11개` + `4월 30일 갱신` — 밴쿠버 6 + 도쿄 5)
 - [x] 광고 footer 는 현행 유지 (ready 화면 `ad-banner` 존재, ADR-077)
 
 에러 분기:
@@ -4683,9 +4718,9 @@ Maestro 로 자동화하지 않는다 (§18-A.1). dev build(테스트 광고 단
 
 **03-compare**
 
-- [x] `open-and-hero` — Compare hero + 통합 6 카테고리 카드(월세/식비/교통/학비/세금/비자, persona-removal step 8)
+- [x] `open-and-hero` — Compare 환율 띠(`compare-rate`, ADR-103 step 4) + 합계 카드 + 통합 6 카테고리 카드 (persona-removal step 8 / step 4 에서 실기 재통과)
 - [x] `unified-categories` — 통합 뷰 6 카테고리 모두 표시 (persona-removal step 8; 옛 persona-card-diff 대체)
-- [x] `multiplier-encoding` — 배수 ↑+숫자+× 3중 인코딩(접근성)
+- [x] `multiplier-encoding` — 차이 표기 3중 인코딩(접근성). ADR-103 step 4 로 단정 대상이 hero 의 `↑\d.*×` 에서 **월세 카드의 차이 표기**(`compare-pair-rent-diff` = `[+−]\d+%|\d\.\d배|비슷`)로 바뀌었다 — 파일 이름은 유지. 카드 Pressable 의 `accessibilityLabel` 이 자식 텍스트를 가릴까 염려했으나 실기에서 `-diff` 는 트리에 노출된다(GOTCHAS §5 와 다른 사례)
 - [x] `back-nav` — 상단바 뒤로가기 → 홈
 - [ ] `city-pair` — 비교 탭에서 두 도시 선택 → `/compare/toronto?base=vancouver` (제목 `밴쿠버 vs 토론토`, 별 없음, tax 카드 숨김, 뒤로 가면 두 칸 유지) — ADR-089
 - [ ] `city-pair-seoul-normalize` — 서울을 **오른쪽** 칸에 넣어도 서울 모드(`/compare/tokyo`)로 열림(`서울 vs 도쿄` + 별 복귀), 칸의 좌우 순서는 고른 그대로 — ADR-089

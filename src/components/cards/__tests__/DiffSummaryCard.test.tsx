@@ -154,4 +154,28 @@ describe('DiffSummaryCard', () => {
       expect(screen.getByText('776,667원')).toBeTruthy();
     });
   });
+
+  // ADR-103 step 4 — 비교 화면 합계 카드의 맨 아래 한 줄 ("포함한 항목의 단가 합 · …").
+  describe('맨 아래 한 줄 (footer)', () => {
+    it('미지정 → 그 줄 없음 (상세 요약 카드 렌더 불변)', () => {
+      render(<DiffSummaryCard {...defaultProps} />);
+      expect(screen.queryByTestId('card-footer')).toBeNull();
+    });
+
+    it('지정 → 구분선 아래 한 줄', () => {
+      render(
+        <DiffSummaryCard {...defaultProps} footer="포함한 항목의 단가 합 · 월세·식비·교통" />,
+      );
+      const footer = screen.getByTestId('card-footer');
+      expect(within(footer).getByText('포함한 항목의 단가 합 · 월세·식비·교통')).toBeTruthy();
+      expect(footer.props.className).toContain('border-t');
+    });
+
+    it('testID 생략 → footer 줄에도 testID 없음', () => {
+      const { testID: _omit, ...noTestID } = defaultProps;
+      render(<DiffSummaryCard {...noTestID} footer="포함한 항목 없음" />);
+      expect(screen.queryByTestId('card-footer')).toBeNull();
+      expect(screen.getByText('포함한 항목 없음')).toBeTruthy();
+    });
+  });
 });

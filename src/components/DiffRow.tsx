@@ -27,7 +27,8 @@ import { Pressable, View } from 'react-native';
 
 import type { DiffKind } from '@/lib';
 
-import { Small, Tiny, type TextColor } from './typography/Text';
+import { DiffBar, DIFF_TEXT_COLOR } from './DiffBar';
+import { Small, Tiny } from './typography/Text';
 
 export type DiffRowProps = {
   /** 항목 이름 — 예: "식당 한 끼" */
@@ -56,12 +57,6 @@ export type DiffRowProps = {
   testID?: string;
 };
 
-const DIFF_COLOR: Record<DiffKind, TextColor> = {
-  up: 'orange',
-  same: 'gray-2',
-  down: 'teal',
-};
-
 export function DiffRow({
   name,
   baseLabel,
@@ -73,8 +68,6 @@ export function DiffRow({
   selected = false,
   testID,
 }: DiffRowProps): React.ReactElement {
-  const barWidth = `${Math.max(0, Math.min(1, barRatio)) * 100}%` as const;
-
   const rowClassName = `flex-row items-center px-3 py-2.5 gap-2.5 ${
     selected ? 'bg-light ' : ''
   }${isLast ? '' : 'border-b border-line'}`;
@@ -117,39 +110,12 @@ export function DiffRow({
         </Tiny>
       </View>
 
-      {/* 막대 — 좌우 절반씩, 가운데가 기준 도시 가격 */}
-      <View className="flex-1 flex-row items-center h-5">
-        <View className="flex-1 items-end">
-          {diff?.kind === 'down' && (
-            <View
-              className="h-2.5 rounded-sm bg-teal"
-              style={{ width: barWidth }}
-              {...(testID !== undefined ? { testID: `${testID}-bar` } : {})}
-            />
-          )}
-        </View>
-        <View className="w-px h-full bg-gray-2 opacity-50" />
-        <View className="flex-1 items-start">
-          {diff?.kind === 'up' && (
-            <View
-              className="h-2.5 rounded-sm bg-orange"
-              style={{ width: barWidth }}
-              {...(testID !== undefined ? { testID: `${testID}-bar` } : {})}
-            />
-          )}
-        </View>
-        {diff?.kind === 'same' && (
-          <View
-            className="absolute inset-0 items-center justify-center"
-            pointerEvents="none"
-          >
-            <View
-              className="w-1.5 h-2.5 rounded-sm bg-gray-2"
-              {...(testID !== undefined ? { testID: `${testID}-bar` } : {})}
-            />
-          </View>
-        )}
-      </View>
+      {/* 막대 — 좌우 절반씩, 가운데가 기준 도시 가격 (비교 화면 카드와 같은 조각) */}
+      <DiffBar
+        kind={diff?.kind ?? null}
+        ratio={barRatio}
+        {...(testID !== undefined ? { testID: `${testID}-bar` } : {})}
+      />
 
       <View className="w-[72px] items-end">
         <Small color="navy" numberOfLines={1} adjustsFontSizeToFit className="font-manrope-extrabold">
@@ -157,7 +123,7 @@ export function DiffRow({
         </Small>
         {diff !== null && (
           <Tiny
-            color={DIFF_COLOR[diff.kind]}
+            color={DIFF_TEXT_COLOR[diff.kind]}
             numberOfLines={1} adjustsFontSizeToFit
             className="font-manrope-bold"
             {...(testID !== undefined ? { testID: `${testID}-diff` } : {})}

@@ -8,6 +8,10 @@
  * 월세: 카드가 **고른 형태 하나**를 말한다 (ADR-103) — 앞말(`lead`)과 개수 칩을 넘기지
  * 않고, 큰 글자 아래 두 도시의 금액을 `lines` 로 둔다.
  *
+ * 비교 화면의 합계 카드: 큰 글자가 합계끼리의 차이고(앞말 없음), `lines` 는 금액 3줄
+ * (기준 합계·대상 합계·차이), 맨 아래 `footer` 줄이 무엇을 더한 값인지 말한다 (ADR-103
+ * step 4 — "포함한 항목의 단가 합 · 월세·식비·교통").
+ *
  * 계산은 `summarizePriceDiffs` (`src/lib/priceDiff.ts`) 책임 — 카드는 그리기만 한다.
  */
 
@@ -43,6 +47,11 @@ export type DiffSummaryCardProps = {
   mostExpensive: { name: string; label: string } | null;
   /** 가장 싼 항목. `null` 이면 그 줄을 그리지 않는다. */
   cheapest: { name: string; label: string } | null;
+  /**
+   * 맨 아래 한 줄 — 비교 화면 합계 카드의 "포함한 항목의 단가 합 · 월세·식비·교통".
+   * 넘기지 않으면 그리지 않는다 (상세의 요약 카드).
+   */
+  footer?: string;
   testID?: string;
 };
 
@@ -67,6 +76,7 @@ export function DiffSummaryCard({
   lines,
   mostExpensive,
   cheapest,
+  footer,
   testID,
 }: DiffSummaryCardProps): React.ReactElement {
   const extremes = [
@@ -143,6 +153,17 @@ export function DiffSummaryCard({
               </Small>
             </View>
           ))}
+        </View>
+      )}
+
+      {footer !== undefined && (
+        <View
+          className="mt-3 pt-2.5 border-t border-white/15"
+          {...(testID !== undefined ? { testID: `${testID}-footer` } : {})}
+        >
+          <Small color="white" className="opacity-75">
+            {footer}
+          </Small>
         </View>
       )}
     </View>

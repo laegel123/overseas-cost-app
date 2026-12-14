@@ -16,7 +16,7 @@
 | 출처 보기 모달 | 전체화면 Sheet C (`presentation: 'modal'`) | 설정 → `/sources` → `/sources/[cityId]` **2단계 일반 push 화면** (modal 아님). Compare "출처 보기 →" 는 여전히 **비활성**, Detail 은 인라인 텍스트 목록 유지 (ADR-071 결정 3) | `app/sources/index.tsx`, `app/sources/[cityId].tsx`, `compare/[cityId].tsx`, `detail/…/[category].tsx` |
 | 개인정보 처리방침 진입 | 설정 메뉴 → **외부 링크** (GitHub Pages HTML) | 설정 → `/privacy` **인앱 화면**. 본문은 정본 `src/lib/privacyPolicy.ts` 를 렌더 (ADR-071·ADR-072). 스토어 등록용 공개 URL 은 그대로 유지 | `app/privacy.tsx`, `app/(tabs)/settings.tsx` |
 | 설정 "데이터 출처 보기" 우측 수 | `"12개"` (출처 **유형** 총수 상수) | 런타임 실측 unique `(name, url)` 출처 수 — 전량 로드 시 75개, 번들 시드만 있으면 10개 (ADR-071 결정 2) | `app/(tabs)/settings.tsx`, `src/lib/sources.ts` |
-| PersonaTag | subtitle `🎓 유학생 · 환율 · 기준일` | subtitle `1 CAD = 980원 · 04-27` (페르소나 미표기) | `compare/[cityId].tsx` |
+| PersonaTag | subtitle `🎓 유학생 · 환율 · 기준일` | subtitle 자체가 없다 — 환율은 제목 아래 **띠**(`compare-rate`·`detail-rate`)로 가고 페르소나는 폐기(ADR-067·ADR-103) | `compare/[cityId].tsx` |
 | Offline/Freshness 배지 | 오프라인·신선도 inline 배지 | 미구현 (배지 없음) | 화면 코드 전반 |
 | 페르소나 mismatch 가드 | worker→tuition 등 진입 차단 뷰 | 가드 없음 — Detail 은 페르소나 무관 렌더 | `detail/…/[category].tsx` |
 | 의료 카테고리 (worker) | 취업자 카드에 의료 포함 (PRD §6) | 의료 없음. worker = 월세/식비/교통/세금/비자 | `compare/[cityId].tsx` |
@@ -37,7 +37,7 @@
 | 설정 unknown 라벨 | "미선택" | "아직 모름 모드" (`PERSONA_LABEL.unknown`) | `src/lib/persona.ts` |
 | 배수 단위 | PRD 산문 "↑1.9배" | 화면 표기 "↑1.9×" (구현 = UI_GUIDE) | `src/lib/format.ts` |
 | 광고 배너 | 디자인 원본 없음 | 홈·비교·상세 하단 anchored adaptive 배너, 로드 전 0 높이, 탭바 인접 border-t (ADR-077) | `AdBanner.native.tsx`, `Screen.tsx` footer |
-| 상세 5개(월세·교통·학비·세금·비자)·비교 화면 표기 | 원 단위 금액 + 퍼센트 차이 + 환율·출처 띠 (§상세·비교 공통 구성, ADR-103) | **부분 구현** — 교통(step 2)·월세(step 3) 상세는 새 구성(식비와 같은 JSX). 학비·세금·비자 상세와 비교 화면은 아직 만원 표기(`1.2만원 → 2.2만원`)·배수(`↑1.9×`)·이모지 타일·제목 아래 환율 부제의 옛 구성이고 step 4~6 에서 화면별로 구현한다 | `detail/…/[category].tsx` (`DIFF_LIST_CATEGORIES`), `compare/[cityId].tsx`, `phases/detail-compare-redesign/` |
+| 상세 5개(월세·교통·학비·세금·비자)·비교 화면 표기 | 원 단위 금액 + 퍼센트 차이 + 환율·출처 띠 (§상세·비교 공통 구성, ADR-103) | **부분 구현** — 교통(step 2)·월세(step 3) 상세와 **비교 화면(step 4)** 은 새 구성. 학비·세금·비자 상세는 아직 만원 표기(`1.2만원 → 2.2만원`)·배수(`↑1.9×`)·이모지 타일·제목 아래 환율 부제의 옛 구성이고 step 5~6 에서 화면별로 구현한다 | `detail/…/[category].tsx` (`DIFF_LIST_CATEGORIES`), `compare/[cityId].tsx`, `phases/detail-compare-redesign/` |
 
 ## 디자인 원칙
 
@@ -145,34 +145,38 @@ border-radius
 
 ### Hero card (오렌지 / 네이비 두 variant)
 
-> ⚠ 범위 안 화면(상세 5개·비교)에서는 **ADR-103 으로 교체 예정** — 아래는 지금 빌드의 사실이다 (§상세·비교 공통 구성).
+> ⚠ **orange variant 는 쓰이지 않는다 (ADR-103 step 4)** — 비교 화면 합계 카드가 남색 `DiffSummaryCard` 로 바뀌면서 마지막 호출처가 사라졌다. navy variant 는 아직 학비·세금·비자 상세가 쓴다 (step 5·6 뒤에 남는 호출처를 보고 step 7 에서 정리).
+> 비교 화면 합계 카드의 지금 사양은 §상세·비교 공통 구성 의 §비교 화면 이다.
 
-- Compare 메인 hero = orange (`#FC6011` fill, white text, orange-hero shadow)
+- ~~Compare 메인 hero = orange~~ (`#FC6011` fill, white text, orange-hero shadow) — **호출처 없음**
 - Detail 카테고리 hero = navy (`#11263C` fill, white text, navy-card shadow). 가운데 배수만 orange 강조.
 - 3-column row (좌:서울 / 가운데:배수 / 우:도시) 모두 `whiteSpace: nowrap` (RN 은 `numberOfLines={1}`) 로 squeeze 방지.
 - Progress bar: orange variant 6px, navy variant 4px.
 
-### ComparePair (Compare 듀얼 바)
+### ComparePair (Compare 항목 카드)
 
-> ⚠ **ADR-103 으로 교체 예정** (배수·만원 표기 → 퍼센트 차이·원 단위, step 4). 아래는 지금 빌드의 사실이다.
+> **ADR-103 step 4 로 교체됐다** — 듀얼 바·배수·만원 표기가 사라지고 몸통이 상세 목록의 한 행과 같은 그림이 됐다. 아래는 지금 빌드의 사실이다.
+
+```
+┌────────────────────────────────────────────┐
+│ [아이콘] 월세   (제외됨)                     [토글] │
+│ 서울 776,667원      ━━━━━      1,605,578원  2.1배 │
+└────────────────────────────────────────────┘
+```
 
 - 카드 padding 12, radius 16, white bg, 1px line border.
-- 헤더: 좌측 32×32 아이콘 박스(hot 시 `#FFE9DC` + orange icon, 정상은 `#F0F5F9` + navy icon) + 라벨 14 Manrope 700 / 우측 배수 14 Manrope 800.
-- 막대: SEO=gray, CITY=orange, 8px height, 4px radius, track `#F0F5F9`.
-  **컬럼 우선(column-major) 레이아웃** — 좌측 라벨·우측 값은 내용 폭(`shrink-0`, 고정 `w-*` 없음),
-  막대가 `flex-1 min-w-0` 으로 남는 폭을 흡수. 두 행의 라벨/값을 각각 세로로 쌓아 컬럼 폭을 긴 쪽에
-  맞추므로 서울 행과 도시 행의 막대가 같은 x 에서 시작·끝난다 (듀얼 바 = 길이 비교이므로 정렬이 전제).
-  세 컬럼의 셀 높이(`h-4` = Small line-height)와 행 간격(`gap-1.5`)은 동일. 값은 우측 정렬.
-  `design/README.md` §3 의 "라벨 28px / 값 56px width" 는 `SEO`/`VAN` 3글자 코드 원안 기준이며,
-  구현은 한글 도시명(최대 6자: 샌프란시스코)과 `formatKRW()` 문자열(`368.9만원`·`1.2억원`)을 받으므로
-  고정 폭이면 잘린다 (e2e-defects step 3).
-- **Hot rule**: `mult >= 2.0 || hot === true` → 아이콘 박스 + 배수 텍스트 orange.
-- 신규(서울에 없는 항목, 비자 등): mult `'신규'` 표기, 배수 색은 navy.
+- **머리 줄**: 좌측 32×32 아이콘 박스(hot 시 `#FFE9DC` + orange icon, 정상은 `#F0F5F9` + navy icon) + 라벨 14 Manrope 700 + "제외됨" 배지. 배수 텍스트는 없다 — 차이는 몸통 오른쪽으로 갔다.
+- **몸통**: 왼쪽 `{기준} 776,667원`(Tiny, 고정 폭 112) / 가운데 기준선 막대(`DiffBar` — `DiffRow` 와 **같은 조각**, 비쌈 오른쪽 orange·쌈 왼쪽 teal·비슷 기준선 위 회색) / 오른쪽 대상 도시 금액(Small 800, 고정 폭 72) + 차이 표기(`+66%`/`−46%`/`비슷`/`2.1배`). 금액은 전부 `formatKRWFull`.
+  바깥 두 열이 고정 폭이라 **카드 6개의 기준선이 같은 x 에서 만난다**. 글자는 한 줄 + `adjustsFontSizeToFit` — 긴 도시명(샌프란시스코)·큰 금액도 잘리지 않고 줄어서 들어간다.
+- **막대 끝이 뜻하는 차이** = 화면에 보이는 카드들의 최대 차이와 50% 중 큰 값(`summarizePriceDiffs` 의 `barScalePct`). 포함 토글이 꺼진 카드도 기준에 넣는다 — 토글을 눌러도 다른 카드의 막대가 출렁이지 않게.
+- **Hot rule**: 아이콘 박스 tint 는 호출부의 `isHot(배수)` 판정(`hot` prop)이다. 차이 표기가 `N.N배` 인 카드와 **같은 조건**이라 둘이 어긋나지 않는다 (화면 테스트가 고정).
+- **결측**(도시끼리 모드에서 한쪽만 값 없음): 그쪽 금액 `—`, 차이 표기·막대 없음. 0원으로 표시하지 않는다.
+- **서울 0원 카드**(서울 모드의 학비·세금·비자): `baseLabel=null` → 왼쪽~막대 자리에 작은 회색 글자 "서울 기준 0원", 오른쪽 금액만. 차이·막대·tint 없고 옛 `신규` 글자도 없다 (아래 §서울 0원 화면).
 - **접근성 구조**: 카드 = 하나의 `button` 요소 (`accessibilityLabel="{카테고리} 비교 카드"`) — 탭하면 Detail 진입.
   합산 포함 토글은 그 button **밖의 독립 `switch` 요소** (`accessibilityLabel="{카테고리} 합산 포함"` + `accessibilityState.checked`).
   Switch 를 button 안에 두면 iOS 가 카드를 단일 접근성 요소로 묶어 토글이 VoiceOver·E2E 트리에서 사라진다 (`.maestro/GOTCHAS.md` §5).
   → 시각 컨테이너(View, 카드 border/radius/opacity) 안에 탭 영역 Pressable(`p-3`) 과 Switch(`absolute top-3 right-3`) 를 형제로 배치.
-  Switch 가 흐름 밖으로 나가므로 헤더 우측 배수 텍스트에 `mr-20`(80px) 여백을 준다 — iOS Switch 의 **실측** 폭은 63pt(RN 문서상 51pt 아님, `maestro hierarchy` 측정)라 `right-3`(12pt) 오프셋까지 75pt 를 비워야 한다. `mr-14`(56px) 는 16pt 부족해 배수 텍스트가 가려진다.
+  Switch 가 흐름 밖으로 나가므로 **머리 줄 오른쪽에 `pr-20`(80px)** 여백을 준다 — iOS Switch 의 **실측** 폭은 63pt(RN 문서상 51pt 아님, `maestro hierarchy` 측정)라 `right-3`(12pt) 오프셋까지 75pt 를 비워야 한다. 56px(`pr-14`)는 16pt 부족해 라벨·배지가 가려진다. (ADR-103 전에는 같은 폭을 배수 텍스트의 `mr-20` 으로 줬다.)
 
 ### GroceryRow (Detail 항목 행 — 식비 제외)
 
@@ -192,7 +196,8 @@ border-radius
   1원 미만 통화는 단위를 키운다(`1,000 VND = 53원`). 출처: 짧은 기관 이름 한 줄("**캐나다 통계청** Statistics Canada" —
   한글 굵게 + 영문 옅게, 넘치면 말줄임) + 아래 줄 "11월 8일 갱신". 표 번호·추정치 안내는 내지 않는다. `›` 없음(여는 동작 없음).
 - **DiffSummaryCard** — navy. "{도시} 식비는 {기준}보다" / "평균 +24%" (비쌈 orange·쌈 teal-light·비슷 white) /
-  비쌈·비슷·쌈 개수 칩 / 가장 비싼 항목·가장 싼 항목.
+  비쌈·비슷·쌈 개수 칩 / 가장 비싼 항목·가장 싼 항목. 선택 prop 으로 앞말(`lead`)·금액 줄(`lines`)·
+  맨 아래 한 줄(`footer`)을 넣고 뺀다 — 월세 상세와 비교 화면 합계 카드가 쓴다.
 - **DiffRow** — 이름 + "{기준} 10,000원" / 기준선 막대(비쌈 오른쪽 orange, 쌈 왼쪽 teal, 비슷 회색 표시) / 도시 가격 굵게 + 차이.
   막대 끝 = 화면의 최대 차이와 50% 중 큰 값(차이가 모두 작으면 막대가 끝까지 차지 않는다 — ADR-103). 목록 위 축 안내 "← {기준}보다 쌈 / 비쌈 →".
 - **차이 표기** — `+66%` / `−46%` / ±5% 안 "비슷" / 2배 이상 "2.1배" (`src/lib/priceDiff.ts`).
@@ -201,8 +206,8 @@ border-radius
 
 > 위 §식비 상세 의 규칙을 **월세·교통·학비·세금·비자 상세 + 비교 화면**(`app/compare/[cityId].tsx`)으로 넓힌 사양.
 > 홈·즐겨찾기·설정·출처·개인정보 화면은 **범위 밖** — 만원 표기(`formatKRW`)·배수(`↑1.9×`) 그대로다. 금액을 내지 않는
-> 비교 탭(`app/(tabs)/compare.tsx`)은 해당 없다. 화면당 step 하나로 바꾸는 중이다 — **구현된 것은 교통 상세(step 2)·월세 상세(step 3)** 이고,
-> 아직 "미구현" 표시가 붙은 화면은 §Hero card · §ComparePair · §GroceryRow · §카테고리별 상세 화면 사양 의 옛 구성이다.
+> 비교 탭(`app/(tabs)/compare.tsx`)은 해당 없다. 화면당 step 하나로 바꾸는 중이다 — **구현된 것은 교통 상세(step 2)·월세 상세(step 3)·비교 화면(step 4)** 이고,
+> 아직 "미구현" 표시가 붙은 화면은 §GroceryRow · §카테고리별 상세 화면 사양 의 옛 구성이다.
 > 어느 상세 카테고리가 새 구성을 쓰는지는 화면 파일의 `DIFF_LIST_CATEGORIES` 가 단일 출처다 (식비·교통·월세).
 > 그 가운데 **고르는 목록**(줄을 눌러 비교 기준을 바꾸는 화면)은 `PICK_LIST_CATEGORIES` 가 단일 출처다 (월세).
 
@@ -261,17 +266,28 @@ fallback, 선택 기준은 **대상 도시**)을 그대로 유지한다.
 - testID: `detail-rent-list` / `detail-rent-axis`, 줄은 `detail-row-share`·`-studio`·`-oneBed`·`-twoBed` + `-diff`·`-bar`·
   `-check`, 요약 카드 금액 줄은 `detail-hero-line-0`·`-1`. 옛 `detail-section-주거 형태`·`detail-hero-footer`·`-mult` 는 없어졌다.
 
-#### 비교 화면 (`app/compare/[cityId].tsx`) — **미구현 — step 4**
+#### 비교 화면 (`app/compare/[cityId].tsx`)
 
-- 항목 카드의 **배수·만원 표기를 퍼센트 차이·원 단위로** 바꾼다. 몸통은 식비 목록의 한 줄과 같은 그림(기준 금액 / 기준선 막대 / 대상 금액 + 차이)이고, 아이콘 박스 hot tint 는
-  `isHot` 판정 그대로 유지한다(CLAUDE.md Hot 규칙).
-- 제목 아래 **환율 부제를 환율 띠로** 옮긴다(공통 규칙). 도시끼리 모드의 두 통화 표기도 띠로 간다.
-- **합계 카드는 남색** `DiffSummaryCard`(주인 결정) — 첫 줄 `{도시} 합계는 {기준}보다`, 큰 글자는 합계끼리의 차이, 금액 3줄
-  (기준 합계·대상 합계·차이), 맨 아래 "포함한 항목의 단가 합" + 포함된 카테고리 이름. 주황 `HeroCard` 를 쓰지 않는다.
+위에서 아래로: 제목(부제 없음) → 환율 띠 → 남색 합계 카드 → 항목 카드 6개 → 출처 띠 → 광고 footer.
+
+- **환율 띠** (`compare-rate`) — 공통 규칙 그대로. 서울 모드는 대상 도시 통화 한 줄, 도시끼리 모드는 두 통화가 줄을 나눈다.
+- **합계 카드** (`compare-hero`) 는 **남색** `DiffSummaryCard`(주인 결정 2026-12-11 — 주황 `HeroCard` 를 쓰지 않는다):
+  첫 줄 `{도시} 합계는 {기준}보다`(차이가 "비슷" 이면 `{기준} 대비`), 큰 글자는 **합계끼리의 차이**(앞말 `평균` 없음 —
+  평균이 아니다), 금액 3줄(`compare-hero-line-0/1/2` — 기준 합계 / 대상 합계 / 차이, 음수는 U+2212), 구분선 아래
+  `compare-hero-footer` 에 `포함한 항목의 단가 합 · 월세·식비·교통`. 개수 칩과 가장 비싼/싼 항목 줄은 그리지 않는다.
+  - 기준 합계가 0이거나(서울 0원 항목만 ON) 포함한 항목이 없으면 큰 글자가 `—` 다 (`priceDiff` 에 0 을 넣지 않는다).
+    포함이 0개면 금액은 0원 두 줄 + footer `포함한 항목 없음`.
+  - 합계의 뜻은 ADR-075 그대로 — **포함한 항목의 단가 합**이다. "월 생활비"·`/월` 처럼 월 지출로 읽히는 말을 쓰지 않는다.
+- **항목 카드** (`compare-pair-<카테고리>`) 사양은 §ComparePair — 원 단위 금액 + 기준선 막대 + 퍼센트 차이,
+  hot tint 는 `isHot`. 막대 기준은 화면에 보이는 카드들의 최대 차이와 50% 중 큰 값이다.
+- **출처 띠** (`compare-sources`) — `출처 | N개` + 오른쪽 끝 `11월 8일 갱신`. 점선 줄과 눌러도 동작이 없던
+  `출처 보기 →` 글자는 없앴다(주인 결정 2026-12-11). **기관 이름은 나열하지 않는다** — 6개 카테고리 × 두 도시라
+  띠가 길어진다(기관은 상세의 출처 띠가 보여 준다). 개수 계산은 종전 그대로(도시끼리 모드는 양쪽 합).
 - **그대로 두는 것**: 포함/제외 토글(ADR-062 — Switch + "제외됨" 배지 + opacity, 접근성 구조는 §ComparePair 그대로),
-  합계의 뜻(포함한 항목의 **단가 합** — ADR-075), 카드를 눌러 `?base=` 를 물고 상세로 가는 이동,
-  출처 개수 계산, 광고 footer(ADR-077).
-- **서울 기준 모드의 학비·비자 카드는 금액만** 낸다 — 기준이 0원이라 퍼센트를 낼 수 없다. 아래 §서울 0원 화면 참조.
+  카드를 눌러 `?base=` 를 물고 상세로 가는 이동, 카테고리 값 계산(`getValue`), 즐겨찾기 별·최근 기록, 광고 footer(ADR-077).
+- **서울 기준 모드의 학비·세금·비자 카드는 금액만** 낸다 — 기준이 0원이라 퍼센트를 낼 수 없다. 아래 §서울 0원 화면 참조.
+- 비교 화면의 식비 카드는 "월 추정"(외식 20일 + 장보기 4회 휴리스틱)이라 식비 상세의 "평균 차이" 와 숫자가 다르다 —
+  계산은 이 phase 에서 바꾸지 않았다 (ADR-103 알려진 한계, ADR-075 가 남긴 v1.x 과제).
 
 #### 🎓 tuition (학비) · 💼 tax (세금) 상세 — **미구현 — step 5**
 
@@ -300,8 +316,11 @@ fallback, 선택 기준은 **대상 도시**)을 그대로 유지한다.
 서울 값이 0원이면 `priceDiff` 가 throw 한다(0 으로 나눔). 서울과 견주지 않고 **금액만** 보여 준다.
 
 - **학비·세금·비자의 서울 기준 상세** — 요약 카드(금액) + 금액 크기 막대 목록. 퍼센트 차이·기준선 막대 없음(위 각 절).
-- **비교 화면 서울 기준 모드의 학비·비자 카드** — 왼쪽 "서울 0원" 줄과 `신규` 글자 없이 오른쪽에 대상 도시 금액만 굵게,
-  막대 자리에 작은 회색 글자 "서울 기준 0원". 차이·막대·아이콘 tint 없음.
+- **비교 화면 서울 기준 모드의 학비·세금·비자 카드** (**구현됨 — step 4**) — 왼쪽 "서울 0원" 줄과 `신규` 글자 없이
+  오른쪽에 대상 도시 금액만 굵게, 막대 자리에 작은 회색 글자 **"서울 기준 0원"**(문구 고정 — 서울 모드에서만 생긴다).
+  차이 표기(`compare-pair-<카테고리>-diff`)·막대·아이콘 tint 없음. **막대 길이 기준(최대 차이)에도 넣지 않는다.**
+  합계 계산·포함 토글·카드 탭 이동은 다른 카드와 같다(기준 0원 + 대상 금액이 합계에 그대로 들어간다).
+  도시끼리 모드의 "한쪽만 결측"(`—`)과는 다른 경우다 — 결측은 값이 없는 것이고, 서울 0원은 정책상 0원이다.
 
 ### Screen (화면 chrome wrapper)
 
@@ -813,7 +832,7 @@ v1.0 한국어 강제 (ADR-016). 향후 마찰 줄이기 위해:
 
 ### 페르소나 태그 (PersonaTag)
 
-> ⚠ **v1.0 현황:** PersonaTag 미구현. Compare/Detail subtitle 은 페르소나 없이 `1 {통화} = {환율}원 · {기준일}` 만 노출하고, subtitle 탭(Sheet B) 동작도 없다. (상단 §v1.0 구현 현황)
+> ⚠ **v1.0 현황:** PersonaTag 미구현(페르소나 자체가 폐기 — ADR-067). Compare/Detail 의 제목 아래 **subtitle 은 없다** — 환율은 ADR-103 으로 띠(`InfoBand`)가 됐다 (§상세·비교 공통 구성). subtitle 탭(Sheet B) 동작도 없다. (상단 §v1.0 구현 현황)
 
 비교·상세 화면에서 사용자가 현재 페르소나를 항상 인식하도록 헤더에 작은 태그 노출.
 

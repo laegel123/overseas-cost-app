@@ -29,6 +29,9 @@ export type { DiffSummaryCardProps } from './cards/DiffSummaryCard';
 export { DiffRow } from './DiffRow';
 export type { DiffRowProps } from './DiffRow';
 
+export { DiffBar, DIFF_TEXT_COLOR } from './DiffBar';
+export type { DiffBarProps } from './DiffBar';
+
 export { InfoBand } from './InfoBand';
 export type { InfoBandProps } from './InfoBand';
 

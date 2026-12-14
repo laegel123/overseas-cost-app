@@ -3,46 +3,63 @@
  *
  * design/README §3 + step0.md 구현. Hot 규칙, 데이터 정책 모두 준수.
  *
+ * **표기는 상세와 한 벌이다** (ADR-103 step 4): 제목 아래 환율 띠(`compare-rate`) →
+ * 남색 합계 카드(`compare-hero` — `DiffSummaryCard`, 합계끼리의 차이 + 금액 3줄) →
+ * 항목 카드 6개(`compare-pair-<카테고리>` — 원 단위 금액 + 기준선 막대 + 퍼센트 차이) →
+ * 출처 띠(`compare-sources`). 만원 표기(`formatKRW`)·배수(`↑1.9×`)·주황 `HeroCard` 는
+ * 쓰지 않는다. 차이 판정·막대 기준은 `src/lib/priceDiff.ts` 단일 출처다.
+ *
+ * 합계의 뜻은 종전 그대로 — **포함한 항목의 단가 합**이지 월 지출 추정치가 아니다
+ * (ADR-075). 포함/제외 토글(ADR-062)·카테고리 값 계산(`getValue`)·카드 → 상세 이동은
+ * 이 step 에서 바뀌지 않았다.
+ *
  * 기준 도시(왼쪽)는 query param `?base=<id>` 다 (ADR-089). 생략하거나 `seoul` 이면
  * **서울 모드** = 종전 동작과 완전히 동일. 서울이 아닌 기준 도시가 오면 도시끼리 모드:
  *   - 학비·세금 선택값을 도시별로 따로 적용한다 (한쪽 선택이 반대쪽 계산에 섞이면
  *     비교가 거짓이 된다).
  *   - 포함 토글 저장 키는 `"<base>|<cityId>"` — 서울 기준 화면의 토글과 분리.
- *   - 한쪽만 값이 없으면 그 값은 `—`, 배수 미표시, hero 합계에서 양쪽 모두 제외.
+ *   - 한쪽만 값이 없으면 그 값은 `—`, 차이·막대 없음, hero 합계에서 양쪽 모두 제외.
  *     0원으로 표시하지 않는다 ("무료" 로 오독됨 — CLAUDE.md 에러 삼킴 금지).
  *   - 즐겨찾기 별·최근 목록 기록은 하지 않는다 (어느 도시인지 모호).
  * 서울은 항상 왼쪽이다 — 서울이 대상으로 들어오면 서울 모드 주소로 정규화한다.
+ *
+ * **서울 0원 카드** (서울 모드의 학비·세금·비자 — ADR-103 결정 7): 기준이 정책상 0원이라
+ * 퍼센트를 낼 수 없다 (`priceDiff` 가 throw 한다). 서울과 견주지 않고 금액만 낸다
+ * (`ComparePair` 의 `baseLabel=null`) — 막대 기준(최대 차이)에도 넣지 않는다.
+ * 도시끼리 모드의 "한쪽만 결측"(`—`) 과는 다른 경우다.
  *
  * 하단 footer: AdBanner (ready 상태만, ADR-077)
  */
 
 import * as React from 'react';
 
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { AdBanner } from '@/components';
-import { HeroCard } from '@/components/cards/HeroCard';
+import { DiffSummaryCard } from '@/components/cards/DiffSummaryCard';
 import { ComparePair } from '@/components/ComparePair';
 import { ErrorView } from '@/components/ErrorView';
+import { InfoBand } from '@/components/InfoBand';
+import { RateBand } from '@/components/RateBand';
 import { Screen } from '@/components/Screen';
 import { TopBar, type TopBarProps } from '@/components/TopBar';
-import { Small } from '@/components/typography/Text';
+import { Small, Tiny } from '@/components/typography/Text';
 import {
   CATEGORY_LABEL,
-  computeBarPcts,
-  computeMultiplier,
   convertToKRW,
   fetchExchangeRates,
-  formatKRW,
-  formatMultiplier,
-  formatShortDate,
+  formatKRWFull,
+  formatMonthDay,
   getCity,
   getLastSync,
   isHot,
   loadAllCities,
+  priceDiff,
+  summarizePriceDiffs,
 } from '@/lib';
+import type { PriceDiff } from '@/lib';
 import {
   resolveInclusion,
   resolveRentChoice,
@@ -203,15 +220,6 @@ type CompareState =
   | { status: 'loading' }
   | { status: 'error'; message: string }
   | { status: 'ready'; data: CompareData };
-
-/**
- * 부제의 환율 한 토막 — `1 CAD = 980원`. 환율 결측은 `?` 로 가시화 (삼키지 않는다).
- */
-function formatRateLabel(currency: string, fx: ExchangeRates): string {
-  const rate = fx[currency];
-  const rateDisplay = rate !== undefined ? Math.round(rate) : '?';
-  return `1 ${currency} = ${rateDisplay}원`;
-}
 
 export default function CompareScreen(): React.ReactElement {
   const { cityId, base } = useLocalSearchParams<{ cityId: string; base?: string }>();
@@ -374,18 +382,13 @@ export default function CompareScreen(): React.ReactElement {
 
   const { base: baseCity, city, fx, lastSync } = state.data;
 
-  const syncDisplay = lastSync ? formatShortDate(lastSync) : '?';
-  // 서울 모드 = 대상 도시 통화 1개 (현행 문자열 그대로).
-  // 도시끼리 모드 = 두 도시 통화 모두. 같은 통화면 한 번만, KRW 는 생략 (ADR-089).
-  const subtitleCurrencies = isCityPair
+  // 환율 띠에 적을 통화 — 서울 모드는 대상 도시 통화 1개, 도시끼리 모드는 두 도시 통화
+  // 모두 (같은 통화면 한 번만, KRW 는 생략 — ADR-089). 줄의 모양은 `RateBand` 책임.
+  const rateCurrencies = isCityPair
     ? [baseCity.currency, city.currency].filter(
         (c, i, arr) => c !== 'KRW' && arr.indexOf(c) === i,
       )
     : [city.currency];
-  const subtitle = [
-    ...subtitleCurrencies.map((c) => formatRateLabel(c, fx)),
-    syncDisplay,
-  ].join(' · ');
 
   let baseTotal = 0;
   let cityTotal = 0;
@@ -421,9 +424,9 @@ export default function CompareScreen(): React.ReactElement {
     const sVal = baseVal ?? 0;
     const cVal = cityVal ?? 0;
 
-    // ADR-089 — 도시끼리 모드에서 한쪽만 결측이면 그 값은 `—`, 배수 미표시,
-    // 합계에서 **양쪽 모두** 제외. 서울 모드의 null 은 정책상 0원이므로 현행
-    // 그대로 둔다 (`신규` 배지 포함).
+    // ADR-089 — 도시끼리 모드에서 한쪽만 결측이면 그 값은 `—`, 차이·막대 없음,
+    // 합계에서 **양쪽 모두** 제외. 서울 모드의 null 은 정책상 0원이라 결측이 아니다 —
+    // 합계에는 0원으로 들어가고 카드는 서울 0원 카드가 된다 (ADR-103 결정 7).
     const baseMissing = isCityPair && baseVal === null;
     const cityMissing = isCityPair && cityVal === null;
     const partialMissing = baseMissing !== cityMissing;
@@ -435,16 +438,6 @@ export default function CompareScreen(): React.ReactElement {
       baseTotal += sVal;
       cityTotal += cVal;
     }
-
-    const mult: number | '신규' | null = partialMissing
-      ? null
-      : baseVal === null && cityVal !== null
-        ? '신규'
-        : baseVal !== null && cityVal !== null
-          ? computeMultiplier(baseVal, cityVal)
-          : 1;
-
-    const { swPct, cwPct } = computeBarPcts(sVal, cVal);
 
     // PR #25 7차 review — 세금 custom 입력 시 takeHomePctApprox 는 entries[0]
     // 의 값을 차용 (단순화). Compare 한 줄 카드라 사용자가 정확한 수치로 오해
@@ -458,32 +451,68 @@ export default function CompareScreen(): React.ReactElement {
         ? `${label} (근사)`
         : label;
 
+    const hidden = sVal === 0 && cVal === 0;
+    // 서울 0원 카드 — 서울 모드에서 기준이 정책상 0원인 카테고리 (학비·세금·비자).
+    // 견줄 기준이 없으므로 차이·막대를 내지 않는다 (ADR-103 결정 7).
+    const baseZero = !isCityPair && !hidden && sVal === 0;
+    // 차이를 낼 수 있는 카드만 `priceDiff` 에 넣는다 — 0 이나 결측을 넘기면 throw 한다
+    // (0 으로 꾸미지 않는다, CLAUDE.md 에러 삼킴 금지). 막대 기준(`barScalePct`) 도
+    // 여기 들어간 카드들로만 정해진다: 서울 0원 카드와 결측 카드는 기준에서 빠진다.
+    const comparable = !partialMissing && sVal > 0 && cVal > 0;
+
     return {
       ...cfg,
       displayLabel,
-      baseValue: baseMissing ? MISSING_VALUE : formatKRW(sVal),
-      cityValue: cityMissing ? MISSING_VALUE : formatKRW(cVal),
-      hidden: sVal === 0 && cVal === 0,
-      mult,
-      swPct,
-      cwPct,
+      baseLabel: baseZero
+        ? null
+        : `${baseCity.name.ko} ${baseMissing ? MISSING_VALUE : formatKRWFull(sVal)}`,
+      cityValue: cityMissing ? MISSING_VALUE : formatKRWFull(cVal),
+      hidden,
+      diffBase: comparable ? sVal : null,
+      diffCity: comparable ? cVal : null,
       included,
+      partialMissing,
     };
   });
 
-  // ADR-062 — 기준 합 = 0 (예: 학비/비자 등 서울 0원 카테고리만 ON) 이면
-  // division by zero / `↑∞×` 회피 위해 hero 가운데 mult 영역 미표시. caption
-  // (차액) 만으로 비교 정보 전달.
-  const heroCenterMult: string | undefined =
-    baseTotal > 0
-      ? formatMultiplier(computeMultiplier(baseTotal, cityTotal))
-      : undefined;
-  const { swPct: heroSwPct, cwPct: heroCwPct } = computeBarPcts(baseTotal, cityTotal);
-  const diff = cityTotal - baseTotal;
-  const diffSign = diff >= 0 ? '+' : '';
-  // ADR-075 — `/월` 접미사 제거. 합계는 항목 단가의 합이지 가계 월 지출 추정치가
-  // 아니므로 "월 지출" 로 읽히는 표기를 쓰지 않는다.
-  const centerCaption = `${diffSign}${formatKRW(diff)}`;
+  // ADR-103 — 막대 끝이 뜻하는 차이 = 화면에 보이는 카드들의 최대 차이와 50% 중 큰 값
+  // (`barScalePct`). 포함 토글이 꺼진 카드도 기준에 넣는다 — 토글을 눌러도 다른 카드의
+  // 막대가 출렁이지 않아야 한다. 정렬 결과(`items` 의 차이순) 는 쓰지 않는다: 카드 순서는
+  // `COMPARE_CATEGORIES` 고정이다.
+  const diffSummary = summarizePriceDiffs(
+    categoryData.map((item) => ({
+      key: item.category,
+      baseVal: item.diffBase,
+      cityVal: item.diffCity,
+    })),
+  );
+  const diffByCategory = new Map<SourceCategory, PriceDiff | null>(
+    diffSummary.items.map((item) => [item.key, item.diff]),
+  );
+
+  // ADR-062 — 기준 합 = 0 (예: 학비/비자 등 서울 0원 카테고리만 ON) 이거나 포함한 항목이
+  // 하나도 없으면 합계끼리의 차이를 낼 수 없다 (`priceDiff` 가 throw 한다 — 0 으로 나눔).
+  // 큰 글자는 `—` 가 되고 (DiffSummaryCard 의 `average=null`) 금액 줄은 그대로 낸다.
+  const totalDiff: PriceDiff | null =
+    baseTotal > 0 && cityTotal > 0 ? priceDiff(baseTotal, cityTotal) : null;
+  // 차이 줄 — 음수는 U+2212 (`formatKRWFull` 의 ASCII 하이픈을 쓰지 않는다).
+  const totalGap = cityTotal - baseTotal;
+  const totalGapLabel =
+    totalGap > 0
+      ? `+${formatKRWFull(totalGap)}`
+      : totalGap < 0
+        ? `\u2212${formatKRWFull(-totalGap)}`
+        : formatKRWFull(0);
+  // ADR-075 — 합계는 포함한 항목의 **단가 합**이지 가계 월 지출 추정치가 아니다.
+  // "월 생활비"·"/월" 로 읽히는 표기를 쓰지 않는다. 지금 합산에 들어간 카테고리를 함께
+  // 적어 무엇을 더한 값인지 카드 안에서 알 수 있게 한다.
+  const summedLabels = categoryData
+    .filter((item) => item.included && !item.hidden && !item.partialMissing)
+    .map((item) => CATEGORY_LABEL[item.category]);
+  const heroFooter =
+    summedLabels.length === 0
+      ? '포함한 항목 없음'
+      : `포함한 항목의 단가 합 · ${summedLabels.join('·')}`;
 
   // 도시끼리 모드는 두 도시 값을 함께 보여주므로 출처 개수도 양쪽 합 (ADR-076).
   const sourceCount = isCityPair
@@ -509,24 +538,38 @@ export default function CompareScreen(): React.ReactElement {
       <TopBar
         title={`${baseCity.name.ko} vs ${city.name.ko}`}
         titleVariant="h3"
-        subtitle={subtitle}
         onBack={handleBack}
         {...starProps}
         testID="compare-topbar"
       />
 
+      <View className="px-screen-x mt-1">
+        <RateBand
+          currencies={rateCurrencies}
+          fx={fx}
+          lastSync={lastSync}
+          testID="compare-rate"
+        />
+      </View>
+
       <View className="px-screen-x mt-3">
-        <HeroCard
-          variant="orange"
-          leftLabel={baseCity.name.ko}
-          leftValue={formatKRW(baseTotal)}
-          centerMult={heroCenterMult}
-          centerCaption={centerCaption}
-          rightLabel={city.name.ko}
-          rightValue={formatKRW(cityTotal)}
-          swPct={heroSwPct}
-          cwPct={heroCwPct}
-          footer="항목 단가 합"
+        {/* 합계 카드 — 상세의 요약 카드와 같은 남색 부품 (ADR-103, 주인 결정 2026-12-11).
+            "평균" 앞말은 붙이지 않는다: 평균이 아니라 합계끼리의 차이다. 개수 칩과
+            가장 비싼/싼 항목 줄도 그리지 않는다 (카드가 합계 하나를 말한다). */}
+        <DiffSummaryCard
+          caption={`${city.name.ko} 합계는 ${baseCity.name.ko}${
+            // "서울보다 비슷" 은 어색하다 — 비슷할 때만 말을 바꾼다 (상세와 같은 규칙).
+            totalDiff?.kind === 'same' ? ' 대비' : '보다'
+          }`}
+          average={totalDiff}
+          lines={[
+            { label: baseCity.name.ko, value: formatKRWFull(baseTotal) },
+            { label: city.name.ko, value: formatKRWFull(cityTotal) },
+            { label: '차이', value: totalGapLabel },
+          ]}
+          mostExpensive={null}
+          cheapest={null}
+          footer={heroFooter}
           testID="compare-hero"
         />
       </View>
@@ -535,19 +578,21 @@ export default function CompareScreen(): React.ReactElement {
         {categoryData.map((item) => {
           if (item.hidden) return null;
 
+          const diff = diffByCategory.get(item.category) ?? null;
+
           return (
             <ComparePair
               key={item.category}
               category={item.category}
               label={item.displayLabel}
-              sLabel={baseCity.name.ko}
-              sValue={item.baseValue}
-              cLabel={city.name.ko}
-              cValue={item.cityValue}
-              mult={item.mult}
-              swPct={item.swPct}
-              cwPct={item.cwPct}
-              hot={typeof item.mult === 'number' ? isHot(item.mult) : false}
+              baseLabel={item.baseLabel}
+              cityValue={item.cityValue}
+              diff={diff}
+              barRatio={diff === null ? 0 : Math.abs(diff.pct) / diffSummary.barScalePct}
+              // Hot tint 는 `isHot(배수)` 단일 함수가 정한다 (CLAUDE.md CRITICAL).
+              // `1 + pct / 100` 은 `priceDiff` 가 "N.N배" 라벨을 고를 때 쓰는 바로 그
+              // 배수라, 두 판정이 어긋날 수 없다.
+              hot={diff !== null && isHot(1 + diff.pct / 100)}
               included={item.included}
               onToggleInclude={(next) => {
                 if (cityId) setInclusion(inclusionKey, item.category, next);
@@ -565,22 +610,21 @@ export default function CompareScreen(): React.ReactElement {
         })}
       </View>
 
-      <View className="px-screen-x mt-6 pt-4 border-t border-dashed border-line">
-        <View className="flex-row items-center justify-between">
-          <Small color="gray-2">
-            출처 {sourceCount}개 · 갱신 {lastSync ? formatShortDate(lastSync) : '?'}
-          </Small>
-          {/* v1.0 미구현 — onPress 부착은 v1.x 외부 링크 / 모달 결정 후 (PR #17 review 이슈 3) */}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="출처 보기 (준비 중)"
-            disabled
-          >
-            <Small color="gray-2" className="font-manrope-bold">
-              출처 보기 →
-            </Small>
-          </Pressable>
-        </View>
+      <View className="px-screen-x mt-4">
+        {/* 출처 띠 — 기관 이름은 나열하지 않는다 (6개 카테고리 × 두 도시라 띠가 길어진다).
+            기관은 상세의 출처 띠(`SourceBand`)가 보여 준다. 눌러도 동작이 없던 비활성
+            `출처 보기 →` 글자는 없앴다 (ADR-103 결정 4, 주인 결정 2026-12-11). */}
+        <InfoBand
+          tag="출처"
+          right={
+            <Tiny testID="compare-sources-date">
+              {lastSync ? `${formatMonthDay(lastSync)} 갱신` : '갱신일 ?'}
+            </Tiny>
+          }
+          testID="compare-sources"
+        >
+          <Small color="gray">{`${sourceCount}개`}</Small>
+        </InfoBand>
       </View>
 
       <View className="h-6" />
