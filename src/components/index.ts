@@ -26,6 +26,9 @@ export type { DiffSummaryCardProps } from './cards/DiffSummaryCard';
 export { AmountSummaryCard } from './cards/AmountSummaryCard';
 export type { AmountSummaryCardProps } from './cards/AmountSummaryCard';
 
+export { DiffAxis } from './DiffAxis';
+export type { DiffAxisProps } from './DiffAxis';
+
 export { DiffRow } from './DiffRow';
 export type { DiffRowProps } from './DiffRow';
 
@@ -46,6 +49,9 @@ export type { SourceBandGroup, SourceBandProps } from './SourceBand';
 
 export { ComparePair } from './ComparePair';
 export type { ComparePairProps } from './ComparePair';
+
+export { CompareExtraRow } from './CompareExtraRow';
+export type { CompareExtraAmount, CompareExtraRowProps } from './CompareExtraRow';
 
 export { FavCard } from './FavCard';
 export type { FavCardProps } from './FavCard';

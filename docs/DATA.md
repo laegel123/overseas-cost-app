@@ -525,7 +525,7 @@ v1.0 은 항목별 신고 없음(ADR-010). v1.1:
 | AsyncStorage | `fx:v1`         | `{ rates: {...}, _cachedAt }`                                          | 24h  | 환율 캐시                  |
 | AsyncStorage | `meta:lastSync` | ISOString                                                              | 영구 | 마지막 성공 fetch 시각     |
 
-> **`onboarding:v1` (ADR-067):** 온보딩 완료 플래그는 원래 `persona:v1` store 소유였으나, 페르소나 제거로 단일 목적 store `useOnboardingStore` 로 이전됐다. 기존 사용자 기기에 남는 고아 `persona:v1` 키는 무해하며 읽히지 않는다 (선택적 정리만 가능). 도시별 선택 store (`rentChoice:v1` / `tuitionChoice:v1` / `taxChoice:v1` / `categoryInclusion:v1`) 는 ADR-060~062 참조.
+> **`onboarding:v1` (ADR-067):** 온보딩 완료 플래그는 원래 `persona:v1` store 소유였으나, 페르소나 제거로 단일 목적 store `useOnboardingStore` 로 이전됐다. 기존 사용자 기기에 남는 고아 `persona:v1` 키는 무해하며 읽히지 않는다 (선택적 정리만 가능). 도시별 선택 store (`rentChoice:v1` / `tuitionChoice:v1` / `taxChoice:v1`) 는 ADR-060·061 참조. `categoryInclusion:v1`(포함 토글)은 ADR-108 로 store 가 없어져 `persona:v1` 과 같은 고아 키다 (읽히지 않는다).
 
 **디바이스당 총 사용량 추정**: 50KB ~ 200KB (대부분 `data:all:v1` 캐시).
 **iOS/Android AsyncStorage 한계**: iOS 무제한 (디스크 공간 의존), Android 6MB 기본 (충분).

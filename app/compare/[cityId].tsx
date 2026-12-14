@@ -1,32 +1,28 @@
 /**
  * Compare 화면 — 기준 도시 vs 대상 도시 1:1 비교 (앱의 메인 화면).
  *
- * design/README §3 + step0.md 구현. Hot 규칙, 데이터 정책 모두 준수.
+ * 구성 (ADR-108): 환율 띠(`compare-rate`) → 합계 카드(`compare-hero` — `DiffSummaryCard`,
+ * 합계끼리의 차이 + 금액 3줄) → 축 안내 줄(`compare-axis`) + **항목 목록**
+ * (`compare-main-list` — 월세·식비·교통 세 줄, `compare-pair-<카테고리>`) → **"기타 알아보기"**
+ * 목록(`compare-extra-list` — 학비·세금·비자/정착, 금액만) → 출처 띠(`compare-sources`).
+ * 금액은 전부 원 단위이고 차이 판정·막대 기준은 `src/lib/priceDiff.ts` 단일 출처다 (ADR-103).
  *
- * **표기는 상세와 한 벌이다** (ADR-103 step 4): 제목 아래 환율 띠(`compare-rate`) →
- * 남색 합계 카드(`compare-hero` — `DiffSummaryCard`, 합계끼리의 차이 + 금액 3줄) →
- * 항목 카드 6개(`compare-pair-<카테고리>` — 원 단위 금액 + 기준선 막대 + 퍼센트 차이) →
- * 출처 띠(`compare-sources`). 만원 표기·배수(`↑1.9×`)·주황 합계 카드는 쓰지 않는다
- * (그 부품은 ADR-103 step 7 에서 지웠다). 차이 판정·막대 기준은 `src/lib/priceDiff.ts` 단일 출처다.
- *
- * 합계의 뜻은 종전 그대로 — **포함한 항목의 단가 합**이지 월 지출 추정치가 아니다
- * (ADR-075). 포함/제외 토글(ADR-062)·카테고리 값 계산(`getValue`)·카드 → 상세 이동은
- * 이 step 에서 바뀌지 않았다.
+ * **합계는 언제나 월세·식비·교통만 더한다** (ADR-108 — 포함/제외 토글 ADR-062 는 없앴다).
+ * 뜻은 종전 그대로 항목의 단가 합이지 월 지출 추정치가 아니다 (ADR-075). 학비·세금·비자는
+ * 합계·막대 기준에 들어가지 않고 금액만 보여 준다 (차이는 상세가 말한다).
  *
  * 기준 도시(왼쪽)는 query param `?base=<id>` 다 (ADR-089). 생략하거나 `seoul` 이면
- * **서울 모드** = 종전 동작과 완전히 동일. 서울이 아닌 기준 도시가 오면 도시끼리 모드:
+ * **서울 모드**. 서울이 아닌 기준 도시가 오면 도시끼리 모드:
  *   - 학비·세금 선택값을 도시별로 따로 적용한다 (한쪽 선택이 반대쪽 계산에 섞이면
  *     비교가 거짓이 된다).
- *   - 포함 토글 저장 키는 `"<base>|<cityId>"` — 서울 기준 화면의 토글과 분리.
  *   - 한쪽만 값이 없으면 그 값은 `—`, 차이·막대 없음, hero 합계에서 양쪽 모두 제외.
  *     0원으로 표시하지 않는다 ("무료" 로 오독됨 — CLAUDE.md 에러 삼킴 금지).
+ *   - "기타 알아보기" 줄은 두 도시 금액을 도시 이름과 함께 낸다.
  *   - 즐겨찾기 별·최근 목록 기록은 하지 않는다 (어느 도시인지 모호).
  * 서울은 항상 왼쪽이다 — 서울이 대상으로 들어오면 서울 모드 주소로 정규화한다.
  *
- * **서울 0원 카드** (서울 모드의 학비·세금·비자 — ADR-103 결정 7): 기준이 정책상 0원이라
- * 퍼센트를 낼 수 없다 (`priceDiff` 가 throw 한다). 서울과 견주지 않고 금액만 낸다
- * (`ComparePair` 의 `baseLabel=null`) — 막대 기준(최대 차이)에도 넣지 않는다.
- * 도시끼리 모드의 "한쪽만 결측"(`—`) 과는 다른 경우다.
+ * 서울 모드의 "기타 알아보기" 는 대상 도시 금액만 낸다 — 서울의 학비·세금·비자는 정책상
+ * 0원이라 견줄 기준이 없다 (ADR-103 결정 7).
  *
  * 하단 footer: AdBanner (ready 상태만, ADR-077)
  */
@@ -39,13 +35,15 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { AdBanner } from '@/components';
 import { DiffSummaryCard } from '@/components/cards/DiffSummaryCard';
+import { CompareExtraRow } from '@/components/CompareExtraRow';
 import { ComparePair } from '@/components/ComparePair';
+import { DiffAxis } from '@/components/DiffAxis';
 import { ErrorView } from '@/components/ErrorView';
 import { InfoBand } from '@/components/InfoBand';
 import { RateBand } from '@/components/RateBand';
 import { Screen } from '@/components/Screen';
 import { TopBar, type TopBarProps } from '@/components/TopBar';
-import { Small, Tiny } from '@/components/typography/Text';
+import { MonoLabel, Small, Tiny } from '@/components/typography/Text';
 import {
   CATEGORY_LABEL,
   computeVisaCost,
@@ -57,16 +55,15 @@ import {
   getLastSync,
   isHot,
   loadAllCities,
+  objectParticle,
   priceDiff,
   summarizePriceDiffs,
 } from '@/lib';
 import type { PriceDiff } from '@/lib';
 import {
-  resolveInclusion,
   resolveRentChoice,
   resolveTaxChoice,
   resolveTuitionChoice,
-  useCategoryInclusionStore,
   useRentChoiceStore,
   useTaxChoiceStore,
   useTuitionChoiceStore,
@@ -192,14 +189,19 @@ const VISA_CONFIG: CategoryConfig = {
   getValue: (city, fx) => computeVisaCost(city, fx).total,
 };
 
-// ADR-067 — 페르소나 제거로 Compare 는 항상 6 카테고리 (통합 뷰).
-const COMPARE_CATEGORIES: CategoryConfig[] = [
-  RENT_CONFIG,
-  FOOD_CONFIG,
-  TRANSPORT_CONFIG,
-  TUITION_CONFIG,
-  TAX_CONFIG,
-  VISA_CONFIG,
+// ADR-108 — 합계·막대 기준에 들어가는 항목은 이 셋뿐이다 (목록 순서 = 화면 순서).
+const MAIN_CATEGORIES: CategoryConfig[] = [RENT_CONFIG, FOOD_CONFIG, TRANSPORT_CONFIG];
+
+type ExtraCategory = 'tuition' | 'tax' | 'visa';
+
+/**
+ * "기타 알아보기" 줄 (ADR-108) — 합계에 더하지 않고 금액만 보여 준다. `unit` 은 금액 아래
+ * 작은 글자(기간)다. 비자는 한 번 드는 비용이라 "월" 을 붙이면 거짓이 된다.
+ */
+const EXTRA_CATEGORIES: { config: CategoryConfig; category: ExtraCategory; unit: string }[] = [
+  { config: TUITION_CONFIG, category: 'tuition', unit: '월' },
+  { config: TAX_CONFIG, category: 'tax', unit: '월' },
+  { config: VISA_CONFIG, category: 'visa', unit: '1회' },
 ];
 
 type CompareData = {
@@ -242,18 +244,6 @@ export default function CompareScreen(): React.ReactElement {
     cityId ? s.choices[cityId] : undefined,
   );
   const baseTaxChoice = useTaxChoiceStore((s) => s.choices[baseId]);
-  // ADR-062 / ADR-067 — 도시별 inclusion (포함/제외 토글). 미설정 카테고리는
-  // resolveInclusion 이 고정 default 적용. 도시 전체 map 을 구독하지만
-  // 사용자 토글은 같은 도시 내에서만 발생 → 다른 도시 변경에 의한 리렌더링
-  // 비용은 사실상 없음.
-  const inclusions = useCategoryInclusionStore((s) => s.inclusions);
-  const setInclusion = useCategoryInclusionStore((s) => s.setInclusion);
-
-  // ADR-089 — 포함 토글 저장 키. 도시끼리 모드는 쌍 단위로 분리해 서울 기준
-  // 화면의 토글을 건드리지 않는다. `categoryInclusion` store 는 문자열 키 map
-  // 이라 store 변경 없이 성립.
-  const inclusionKey = isCityPair ? `${baseId}|${cityId ?? ''}` : (cityId ?? '');
-
   const [state, setState] = React.useState<CompareState>({ status: 'loading' });
 
   // 서울이 대상(오른쪽)으로 들어온 주소는 서울 모드 주소로 정규화한다. 서울은
@@ -345,9 +335,6 @@ export default function CompareScreen(): React.ReactElement {
     }
   }, [cityId, toggleFavorite]);
 
-  // ADR-067 — 항상 6 카테고리 (통합 뷰). 정적 상수라 memo 불필요.
-  const categories = COMPARE_CATEGORIES;
-
   if (state.status === 'loading') {
     return (
       <Screen testID="compare-screen-loading">
@@ -395,87 +382,54 @@ export default function CompareScreen(): React.ReactElement {
   // 데이터는 항상 존재 — 만약 결측이면 기준 값이 null 로 떨어진다.)
   const resolvedRent = resolveRentChoice(city.rent, rentChoice);
 
-  const categoryData = categories.map((cfg) => {
-    let baseVal: number | null;
-    let cityVal: number | null;
+  const valuesOf = (cfg: CategoryConfig): { baseVal: number | null; cityVal: number | null } => {
     if (cfg.category === 'rent') {
-      if (resolvedRent === null) {
-        baseVal = null;
-        cityVal = null;
-      } else {
-        const baseRaw = baseCity.rent[resolvedRent.key];
-        baseVal =
+      if (resolvedRent === null) return { baseVal: null, cityVal: null };
+      const baseRaw = baseCity.rent[resolvedRent.key];
+      return {
+        baseVal:
           baseRaw !== null && baseRaw !== undefined
             ? convertToKRW(baseRaw, baseCity.currency, fx)
-            : null;
-        cityVal = convertToKRW(resolvedRent.value, city.currency, fx);
-      }
-    } else {
-      // ADR-089 — 선택값은 열마다 그 도시의 것. 섞이면 비교가 거짓이 된다.
-      baseVal = cfg.getValue(baseCity, fx, rentChoice, baseTuitionChoice, baseTaxChoice);
-      cityVal = cfg.getValue(city, fx, rentChoice, tuitionChoice, taxChoice);
+            : null,
+        cityVal: convertToKRW(resolvedRent.value, city.currency, fx),
+      };
     }
-
-    const sVal = baseVal ?? 0;
-    const cVal = cityVal ?? 0;
-
-    // ADR-089 — 도시끼리 모드에서 한쪽만 결측이면 그 값은 `—`, 차이·막대 없음,
-    // 합계에서 **양쪽 모두** 제외. 서울 모드의 null 은 정책상 0원이라 결측이 아니다 —
-    // 합계에는 0원으로 들어가고 카드는 서울 0원 카드가 된다 (ADR-103 결정 7).
-    const baseMissing = isCityPair && baseVal === null;
-    const cityMissing = isCityPair && cityVal === null;
-    const partialMissing = baseMissing !== cityMissing;
-
-    // ADR-062 — included 카테고리만 hero 합산에 누적. 카드 자체는 토글 OFF 라도
-    // 화면에 표시 (opacity + 배지) — 사용자가 다시 켤 동선 확보.
-    const included = resolveInclusion(inclusionKey, cfg.category, inclusions);
-    if (included && !partialMissing) {
-      baseTotal += sVal;
-      cityTotal += cVal;
-    }
-
-    // PR #25 7차 review — 세금 custom 입력 시 takeHomePctApprox 는 entries[0]
-    // 의 값을 차용 (단순화). Compare 한 줄 카드라 사용자가 정확한 수치로 오해
-    // 하지 않도록 "(근사)" 표기. 도시끼리 모드는 어느 한쪽이라도 직접 입력이면
-    // 붙인다 (ADR-089). v1.x 에서 takeHomePct 보간 정밀화 후 표기 정책 재검토
-    // (ADR-061 Deferred).
-    const label = CATEGORY_LABEL[cfg.category];
-    const displayLabel =
-      cfg.category === 'tax' &&
-      (taxChoice?.kind === 'custom' || baseTaxChoice?.kind === 'custom')
-        ? `${label} (근사)`
-        : label;
-
-    const hidden = sVal === 0 && cVal === 0;
-    // 서울 0원 카드 — 서울 모드에서 기준이 정책상 0원인 카테고리 (학비·세금·비자).
-    // 견줄 기준이 없으므로 차이·막대를 내지 않는다 (ADR-103 결정 7).
-    const baseZero = !isCityPair && !hidden && sVal === 0;
-    // 차이를 낼 수 있는 카드만 `priceDiff` 에 넣는다 — 0 이나 결측을 넘기면 throw 한다
-    // (0 으로 꾸미지 않는다, CLAUDE.md 에러 삼킴 금지). 막대 기준(`barScalePct`) 도
-    // 여기 들어간 카드들로만 정해진다: 서울 0원 카드와 결측 카드는 기준에서 빠진다.
-    const comparable = !partialMissing && sVal > 0 && cVal > 0;
-
+    // ADR-089 — 선택값은 열마다 그 도시의 것. 섞이면 비교가 거짓이 된다.
     return {
-      ...cfg,
-      displayLabel,
-      baseLabel: baseZero
-        ? null
-        : `${baseCity.name.ko} ${baseMissing ? MISSING_VALUE : formatKRWFull(sVal)}`,
-      cityValue: cityMissing ? MISSING_VALUE : formatKRWFull(cVal),
-      hidden,
-      diffBase: comparable ? sVal : null,
-      diffCity: comparable ? cVal : null,
-      included,
-      partialMissing,
+      baseVal: cfg.getValue(baseCity, fx, rentChoice, baseTuitionChoice, baseTaxChoice),
+      cityVal: cfg.getValue(city, fx, rentChoice, tuitionChoice, taxChoice),
     };
+  };
+
+  // 항목 목록 (월세·식비·교통) — 합계와 막대 기준은 이 셋으로만 정한다 (ADR-108).
+  const mainItems = MAIN_CATEGORIES.flatMap((cfg) => {
+    const { baseVal, cityVal } = valuesOf(cfg);
+    // 양쪽 모두 값이 없으면 줄을 그리지 않는다.
+    if (baseVal === null && cityVal === null) return [];
+    // 한쪽만 결측이면 그 값은 `—`, 차이·막대 없음, 합계에서 **양쪽 모두** 제외 (ADR-089).
+    // 0원으로 꾸미지 않는다.
+    const comparable = baseVal !== null && cityVal !== null && baseVal > 0 && cityVal > 0;
+    if (comparable) {
+      baseTotal += baseVal;
+      cityTotal += cityVal;
+    }
+    return [
+      {
+        category: cfg.category,
+        baseLabel: `${baseCity.name.ko} ${baseVal === null ? MISSING_VALUE : formatKRWFull(baseVal)}`,
+        cityValue: cityVal === null ? MISSING_VALUE : formatKRWFull(cityVal),
+        summed: comparable,
+        // 차이를 낼 수 있는 줄만 `priceDiff` 에 넣는다 — 0 이나 결측을 넘기면 throw 한다.
+        diffBase: comparable ? baseVal : null,
+        diffCity: comparable ? cityVal : null,
+      },
+    ];
   });
 
-  // ADR-103 — 막대 끝이 뜻하는 차이 = 화면에 보이는 카드들의 최대 차이와 50% 중 큰 값
-  // (`barScalePct`). 포함 토글이 꺼진 카드도 기준에 넣는다 — 토글을 눌러도 다른 카드의
-  // 막대가 출렁이지 않아야 한다. 정렬 결과(`items` 의 차이순) 는 쓰지 않는다: 카드 순서는
-  // `COMPARE_CATEGORIES` 고정이다.
+  // ADR-103 — 막대 끝이 뜻하는 차이 = 목록의 최대 차이를 50~100% 로 자른 값 (`barScalePct`).
+  // 정렬 결과(`items` 의 차이순) 는 쓰지 않는다: 줄 순서는 `MAIN_CATEGORIES` 고정이다.
   const diffSummary = summarizePriceDiffs(
-    categoryData.map((item) => ({
+    mainItems.map((item) => ({
       key: item.category,
       baseVal: item.diffBase,
       cityVal: item.diffCity,
@@ -485,9 +439,38 @@ export default function CompareScreen(): React.ReactElement {
     diffSummary.items.map((item) => [item.key, item.diff]),
   );
 
-  // ADR-062 — 기준 합 = 0 (예: 학비/비자 등 서울 0원 카테고리만 ON) 이거나 포함한 항목이
-  // 하나도 없으면 합계끼리의 차이를 낼 수 없다 (`priceDiff` 가 throw 한다 — 0 으로 나눔).
-  // 큰 글자는 `—` 가 되고 (DiffSummaryCard 의 `average=null`) 금액 줄은 그대로 낸다.
+  // "기타 알아보기" (학비·세금·비자) — 금액만. 서울 모드는 대상 도시 금액 1개 (서울은
+  // 정책상 0원이라 적지 않는다), 도시끼리 모드는 두 도시 금액 (한쪽 결측은 `—`).
+  // 대상 도시에 값이 없으면(서울 모드) / 양쪽 모두 없으면(도시끼리) 줄을 그리지 않는다.
+  const extraItems = EXTRA_CATEGORIES.flatMap(({ config, category, unit }) => {
+    const { baseVal, cityVal } = valuesOf(config);
+    const amountOf = (v: number | null): string | null => (v === null ? null : formatKRWFull(v));
+    if (isCityPair ? baseVal === null && cityVal === null : cityVal === null) return [];
+    // PR #25 7차 review — 세금 custom 입력 시 takeHomePctApprox 는 entries[0] 의 값을 차용
+    // (단순화). 정확한 수치로 오해하지 않도록 "(근사)" 표기. 도시끼리 모드는 어느 한쪽이라도
+    // 직접 입력이면 붙인다 (ADR-089).
+    const label = CATEGORY_LABEL[category];
+    const displayLabel =
+      category === 'tax' && (taxChoice?.kind === 'custom' || baseTaxChoice?.kind === 'custom')
+        ? `${label} (근사)`
+        : label;
+    return [
+      {
+        category,
+        label: displayLabel,
+        unit,
+        amounts: isCityPair
+          ? [
+              { city: baseCity.name.ko, value: amountOf(baseVal) },
+              { city: city.name.ko, value: amountOf(cityVal) },
+            ]
+          : [{ city: city.name.ko, value: amountOf(cityVal) }],
+      },
+    ];
+  });
+
+  // 합계끼리의 차이. 더한 항목이 하나도 없으면 낼 수 없다 (`priceDiff` 가 throw 한다 —
+  // 0 으로 나눔). 큰 글자는 `—` 가 되고 (DiffSummaryCard 의 `average=null`) 금액 줄은 그대로 낸다.
   const totalDiff: PriceDiff | null =
     baseTotal > 0 && cityTotal > 0 ? priceDiff(baseTotal, cityTotal) : null;
   // 차이 줄 — 음수는 U+2212 (`formatKRWFull` 의 ASCII 하이픈을 쓰지 않는다).
@@ -498,16 +481,25 @@ export default function CompareScreen(): React.ReactElement {
       : totalGap < 0
         ? `\u2212${formatKRWFull(-totalGap)}`
         : formatKRWFull(0);
-  // ADR-075 — 합계는 포함한 항목의 **단가 합**이지 가계 월 지출 추정치가 아니다.
-  // "월 생활비"·"/월" 로 읽히는 표기를 쓰지 않는다. 지금 합산에 들어간 카테고리를 함께
-  // 적어 무엇을 더한 값인지 카드 안에서 알 수 있게 한다.
-  const summedLabels = categoryData
-    .filter((item) => item.included && !item.hidden && !item.partialMissing)
+  // ADR-075 — 합계는 항목의 **단가 합**이지 가계 월 지출 추정치가 아니다. "월 생활비"·"/월"
+  // 로 읽히는 표기를 쓰지 않는다. **실제로 더한 항목**을 적는다 — 도시끼리 모드에서 한쪽
+  // 결측으로 빠진 항목은 적지 않는다 (ADR-108).
+  const summedLabels = mainItems
+    .filter((item) => item.summed)
     .map((item) => CATEGORY_LABEL[item.category]);
+  const lastSummedLabel = summedLabels[summedLabels.length - 1];
   const heroFooter =
-    summedLabels.length === 0
-      ? '포함한 항목 없음'
-      : `포함한 항목의 단가 합 · ${summedLabels.join('·')}`;
+    lastSummedLabel === undefined
+      ? '더한 항목 없음'
+      : `${summedLabels.join('·')}${objectParticle(lastSummedLabel)} 더한 금액`;
+
+  const openDetail = (category: SourceCategory): void => {
+    router.push(
+      isCityPair
+        ? `/detail/${cityId}/${category}?base=${baseId}`
+        : `/detail/${cityId}/${category}`,
+    );
+  };
 
   // 도시끼리 모드는 두 도시 값을 함께 보여주므로 출처 개수도 양쪽 합 (ADR-076).
   const sourceCount = isCityPair
@@ -569,44 +561,68 @@ export default function CompareScreen(): React.ReactElement {
         />
       </View>
 
-      <View className="px-screen-x mt-4 gap-3">
-        {categoryData.map((item) => {
-          if (item.hidden) return null;
+      {mainItems.length > 0 && (
+        <View className="px-screen-x mt-4" testID="compare-main-list">
+          {/* 축 안내 — 양옆 칸은 ComparePair 의 바깥 열 + 간격
+              (아이콘 32 + 8 + 이름 88 + 8, 금액 72 + 8). */}
+          <DiffAxis
+            baseName={baseCity.name.ko}
+            leftClassName="w-[136px]"
+            rightClassName="w-[80px]"
+            testID="compare-axis"
+          />
+          <View className="bg-white rounded-card border border-line overflow-hidden">
+            {mainItems.map((item, idx) => {
+              const diff = diffByCategory.get(item.category) ?? null;
+              return (
+                <ComparePair
+                  key={item.category}
+                  category={item.category}
+                  label={CATEGORY_LABEL[item.category]}
+                  baseLabel={item.baseLabel}
+                  cityName={city.name.ko}
+                  cityValue={item.cityValue}
+                  diff={diff}
+                  barRatio={diff === null ? 0 : Math.abs(diff.pct) / diffSummary.barScalePct}
+                  // Hot tint 는 `isHot(배수)` 단일 함수가 정한다 (CLAUDE.md CRITICAL).
+                  // `1 + pct / 100` 은 `priceDiff` 가 "N.N배" 라벨을 고를 때 쓰는 바로 그
+                  // 배수라, 두 판정이 어긋날 수 없다.
+                  hot={diff !== null && isHot(1 + diff.pct / 100)}
+                  isLast={idx === mainItems.length - 1}
+                  onPress={() => openDetail(item.category)}
+                  testID={`compare-pair-${item.category}`}
+                />
+              );
+            })}
+          </View>
+        </View>
+      )}
 
-          const diff = diffByCategory.get(item.category) ?? null;
-
-          return (
-            <ComparePair
-              key={item.category}
-              category={item.category}
-              label={item.displayLabel}
-              baseLabel={item.baseLabel}
-              cityValue={item.cityValue}
-              diff={diff}
-              barRatio={diff === null ? 0 : Math.abs(diff.pct) / diffSummary.barScalePct}
-              // Hot tint 는 `isHot(배수)` 단일 함수가 정한다 (CLAUDE.md CRITICAL).
-              // `1 + pct / 100` 은 `priceDiff` 가 "N.N배" 라벨을 고를 때 쓰는 바로 그
-              // 배수라, 두 판정이 어긋날 수 없다.
-              hot={diff !== null && isHot(1 + diff.pct / 100)}
-              included={item.included}
-              onToggleInclude={(next) => {
-                if (cityId) setInclusion(inclusionKey, item.category, next);
-              }}
-              onPress={() =>
-                router.push(
-                  isCityPair
-                    ? `/detail/${cityId}/${item.category}?base=${baseId}`
-                    : `/detail/${cityId}/${item.category}`,
-                )
-              }
-              testID={`compare-pair-${item.category}`}
-            />
-          );
-        })}
-      </View>
+      {/* 기타 알아보기 — 나올 줄이 하나도 없으면 제목도 그리지 않는다 (ADR-108). */}
+      {extraItems.length > 0 && (
+        <View className="px-screen-x mt-4" testID="compare-extra-list">
+          <View className="mb-2">
+            <MonoLabel>기타 알아보기</MonoLabel>
+          </View>
+          <View className="bg-white rounded-card border border-line overflow-hidden">
+            {extraItems.map((item, idx) => (
+              <CompareExtraRow
+                key={item.category}
+                category={item.category}
+                label={item.label}
+                unit={item.unit}
+                amounts={item.amounts}
+                isLast={idx === extraItems.length - 1}
+                onPress={() => openDetail(item.category)}
+                testID={`compare-pair-${item.category}`}
+              />
+            ))}
+          </View>
+        </View>
+      )}
 
       <View className="px-screen-x mt-4">
-        {/* 출처 띠 — 기관 이름은 나열하지 않는다 (6개 카테고리 × 두 도시라 띠가 길어진다).
+        {/* 출처 띠 — 기관 이름은 나열하지 않는다 (카테고리 × 두 도시라 띠가 길어진다).
             기관은 상세의 출처 띠(`SourceBand`)가 보여 준다. 눌러도 동작이 없던 비활성
             `출처 보기 →` 글자는 없앴다 (ADR-103 결정 4, 주인 결정 2026-12-11). */}
         <InfoBand

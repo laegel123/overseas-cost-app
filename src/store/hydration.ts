@@ -20,10 +20,6 @@
  */
 
 import {
-  INITIAL_STATE as CATEGORY_INCLUSION_INITIAL,
-  useCategoryInclusionStore,
-} from './categoryInclusion';
-import {
   INITIAL_STATE as COMPARE_PAIR_INITIAL,
   useComparePairStore,
 } from './comparePair';
@@ -79,7 +75,6 @@ export function waitForAllStoresHydrated(): Promise<void> {
     waitOne(useRentChoiceStore),
     waitOne(useTuitionChoiceStore),
     waitOne(useTaxChoiceStore),
-    waitOne(useCategoryInclusionStore),
     waitOne(useComparePairStore),
   ]).then(() => undefined);
 }
@@ -150,9 +145,6 @@ function forceInitialOnUnhydratedStores(): void {
   }
   if (!useTaxChoiceStore.persist.hasHydrated()) {
     useTaxChoiceStore.setState(TAX_CHOICE_INITIAL);
-  }
-  if (!useCategoryInclusionStore.persist.hasHydrated()) {
-    useCategoryInclusionStore.setState(CATEGORY_INCLUSION_INITIAL);
   }
   if (!useComparePairStore.persist.hasHydrated()) {
     useComparePairStore.setState(COMPARE_PAIR_INITIAL);

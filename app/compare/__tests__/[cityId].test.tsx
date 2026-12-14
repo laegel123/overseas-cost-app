@@ -8,6 +8,7 @@
 
 import * as React from 'react';
 
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import {
@@ -17,7 +18,6 @@ import {
   getLastSync as mockGetLastSync,
 } from '@/lib';
 import { useAdsStore } from '@/store/ads';
-import { useCategoryInclusionStore } from '@/store/categoryInclusion';
 import { useFavoritesStore } from '@/store/favorites';
 import { useRecentStore } from '@/store/recent';
 import { useRentChoiceStore } from '@/store/rentChoice';
@@ -96,8 +96,6 @@ function resetStores() {
   // ADR-061 — tuition/tax 도시별 단일 선택 store.
   useTuitionChoiceStore.getState().reset();
   useTaxChoiceStore.getState().reset();
-  // ADR-062 — categoryInclusion 도시별 토글 store.
-  useCategoryInclusionStore.getState().reset();
 }
 
 const flushPromises = () => new Promise((r) => setImmediate(r));
@@ -117,7 +115,12 @@ function heroDiffLabel(): string {
     .join('');
 }
 
-/** 항목 카드의 차이 표기 — 서울 0원 카드·결측 카드는 `null`. */
+/** "기타 알아보기" 줄의 금액 — 도시끼리 모드 (0 기준 도시 / 1 대상 도시). */
+function extraAmount(category: string, idx: number): string {
+  return String(screen.getByTestId(`compare-pair-${category}-amount-${idx}`).props.children);
+}
+
+/** 항목 줄의 차이 표기 — 기타 줄·결측 줄은 `null`. */
 function cardDiffLabel(category: string): string | null {
   const diff = screen.queryByTestId(`compare-pair-${category}-diff`);
   return diff === null ? null : String(diff.props.children);
@@ -148,7 +151,7 @@ describe('CompareScreen', () => {
     expect(mockGetCity).toHaveBeenCalledWith('vancouver');
   });
 
-  describe('카테고리 카드 (통합 뷰 — 항상 6 카테고리, ADR-067)', () => {
+  describe('카테고리 줄 (통합 뷰 — 항상 6 카테고리, ADR-067)', () => {
     it('rent, food, transport, tuition, tax, visa 6개 모두 표시', async () => {
       setupMocks();
 
@@ -439,7 +442,7 @@ describe('CompareScreen', () => {
       expect(screen.getAllByText('밴쿠버').length).toBeGreaterThan(0);
     });
 
-    it('hero — footer `포함한 항목의 단가 합` + 포함 카테고리 목록, `/월` 표기 없음 (ADR-075)', async () => {
+    it('hero — footer 가 더한 항목을 말한다 — "월세·식비·교통을 더한 금액", `/월` 표기 없음 (ADR-075·ADR-108)', async () => {
       setupMocks();
 
       const { getByTestId } = render(<CompareScreen />);
@@ -451,7 +454,8 @@ describe('CompareScreen', () => {
       // hero 합계는 카테고리별 항목 단가의 합이지 가계 월 지출 추정치가 아니다.
       // → footer 가 무엇을 더한 값인지 말하고, "월 생활비"·`/월` 로 읽히는 표기는 없다.
       const footer = within(getByTestId('compare-hero-footer'));
-      expect(footer.getByText('포함한 항목의 단가 합 · 월세·식비·교통')).toBeTruthy();
+      expect(footer.getByText('월세·식비·교통을 더한 금액')).toBeTruthy();
+      expect(collectTexts(screen.toJSON()).join('')).not.toContain('포함한 항목');
       expect(screen.queryByText('평균 가정 기준')).toBeNull();
       expect(within(getByTestId('compare-hero')).queryAllByText(/\/월$/)).toHaveLength(0);
       expect(collectTexts(screen.toJSON()).join('')).not.toContain('월 생활비');
@@ -583,25 +587,36 @@ describe('CompareScreen', () => {
       expect(heroDiffLabel()).toBe('비슷');
     });
 
-    it('포함된 항목이 하나도 없으면 큰 글자 `—` + 0원 두 줄 + "포함한 항목 없음"', async () => {
-      setupMocks();
+    it('더할 수 있는 항목이 하나도 없으면 큰 글자 `—` + 0원 세 줄 + "더한 항목 없음"', async () => {
+      // 스키마상 생길 수 없는 값(식비·교통 0)을 넣어 합계가 비는 갈래를 밟는다.
+      const zeroFood = {
+        ...vancouverValid.food,
+        restaurantMeal: 0,
+        cafe: 0,
+        groceries: { ...vancouverValid.food.groceries, milk1L: 0, eggs12: 0, rice1kg: 0, chicken1kg: 0 },
+      };
+      setupMocks({
+        city: {
+          ...vancouverValid,
+          rent: { ...vancouverValid.rent, share: null, studio: null, oneBed: null, twoBed: null },
+          food: zeroFood,
+          transport: { ...vancouverValid.transport, monthlyPass: 0 },
+        },
+      });
       const { getByTestId } = render(<CompareScreen />);
       await act(async () => {
         await flushPromises();
-      });
-
-      act(() => {
-        const set = useCategoryInclusionStore.getState().setInclusion;
-        (['rent', 'food', 'transport', 'tuition', 'tax', 'visa'] as const).forEach((c) =>
-          set('vancouver', c, false),
-        );
       });
 
       expect(heroDiffLabel()).toBe('—');
       expect(heroLineValue(0)).toBe('0원');
       expect(heroLineValue(1)).toBe('0원');
       expect(heroLineValue(2)).toBe('0원');
-      expect(within(getByTestId('compare-hero-footer')).getByText('포함한 항목 없음')).toBeTruthy();
+      expect(within(getByTestId('compare-hero-footer')).getByText('더한 항목 없음')).toBeTruthy();
+      // 월세는 양쪽 모두 값이 없어 줄이 없고, 식비·교통은 차이를 낼 수 없어 막대·차이가 없다.
+      expect(screen.queryByTestId('compare-pair-rent')).toBeNull();
+      expect(cardDiffLabel('food')).toBeNull();
+      expect(screen.queryByTestId('compare-pair-food-bar')).toBeNull();
     });
   });
 
@@ -623,32 +638,17 @@ describe('CompareScreen', () => {
       expect(foodWidth).toBeCloseTo(65.75, 1);
     });
 
-    it('포함 토글을 꺼도 다른 카드의 막대가 출렁이지 않는다', async () => {
+    it('막대 기준은 월세·식비·교통 세 줄로만 정한다 — 기타 줄에는 막대·차이가 없다 (ADR-108)', async () => {
       setupMocks();
       const { getByTestId } = render(<CompareScreen />);
       await act(async () => {
         await flushPromises();
       });
 
-      const before = String(getByTestId('compare-pair-food-bar').props.style.width);
-
-      act(() => {
-        useCategoryInclusionStore.getState().setInclusion('vancouver', 'rent', false);
-      });
-
-      // 월세(최대 차이) 를 합산에서 빼도 막대 기준은 그대로다.
-      expect(String(getByTestId('compare-pair-food-bar').props.style.width)).toBe(before);
-    });
-
-    it('서울 0원 카드는 막대 기준에 넣지 않는다 (퍼센트가 없다)', async () => {
-      setupMocks();
-      const { getByTestId } = render(<CompareScreen />);
-      await act(async () => {
-        await flushPromises();
-      });
-
-      // 학비(3,675,000원) 는 서울 0원이라 차이가 없다 — 있었다면 월세가 끝에 닿지 못한다.
-      expect(screen.queryByTestId('compare-pair-tuition-bar')).toBeNull();
+      for (const cat of ['tuition', 'tax', 'visa']) {
+        expect(screen.queryByTestId(`compare-pair-${cat}-bar`)).toBeNull();
+        expect(cardDiffLabel(cat)).toBeNull();
+      }
       expect(getByTestId('compare-pair-rent-bar').props.style).toMatchObject({
         width: '100%',
       });
@@ -656,9 +656,9 @@ describe('CompareScreen', () => {
   });
 
   describe('Hot 규칙 — 아이콘 tint 와 "N.N배" 표기가 어긋나지 않는다 (CLAUDE.md)', () => {
-    const ALL: SourceCategory[] = ['rent', 'food', 'transport', 'tuition', 'tax', 'visa'];
+    const ALL: SourceCategory[] = ['rent', 'food', 'transport'];
 
-    it('화면의 모든 카드에서 tint ⇔ "N.N배" 가 일치', async () => {
+    it('항목 목록의 모든 줄에서 tint ⇔ "N.N배" 가 일치', async () => {
       setupMocks();
       render(<CompareScreen />);
       await act(async () => {
@@ -668,7 +668,6 @@ describe('CompareScreen', () => {
       let hotSeen = 0;
       let coolSeen = 0;
       for (const cat of ALL) {
-        if (screen.queryByTestId(`compare-pair-${cat}`) === null) continue;
         const label = cardDiffLabel(cat);
         const iconClass = String(
           screen.getByTestId(`compare-pair-${cat}-icon-box`).props.className,
@@ -688,52 +687,182 @@ describe('CompareScreen', () => {
     });
   });
 
-  describe('서울 0원 카드 — 금액만 (ADR-103 결정 7)', () => {
-    it('학비·세금·비자는 "서울 기준 0원" + 대상 금액만 (차이·막대·tint·"신규" 없음)', async () => {
+  describe('항목 목록 — 월세·식비·교통 한 목록 (ADR-108)', () => {
+    it('세 줄이 한 목록 안에 순서대로 있고 목록 위에 축 안내 줄이 있다', async () => {
       setupMocks();
       const { getByTestId } = render(<CompareScreen />);
       await act(async () => {
         await flushPromises();
       });
 
-      const expected: [SourceCategory, string][] = [
-        ['tuition', '3,675,000원'],
-        ['tax', '1,274,000원'],
-        ['visa', '1,617,000원'],
-      ];
-      for (const [cat, amount] of expected) {
-        const card = within(getByTestId(`compare-pair-${cat}`));
-        expect(card.getByText('서울 기준 0원')).toBeTruthy();
-        expect(card.getByText(amount)).toBeTruthy();
-        expect(card.queryByText('서울 0원')).toBeNull();
-        expect(card.queryByText('신규')).toBeNull();
-        expect(cardDiffLabel(cat)).toBeNull();
-        expect(screen.queryByTestId(`compare-pair-${cat}-bar`)).toBeNull();
-        expect(
-          String(getByTestId(`compare-pair-${cat}-icon-box`).props.className),
-        ).toContain('bg-light');
-      }
+      const list = within(getByTestId('compare-main-list'));
+      const ids = list
+        .getAllByRole('button')
+        .map((node) => String(node.props.testID));
+      expect(ids).toEqual(['compare-pair-rent', 'compare-pair-food', 'compare-pair-transport']);
+      expect(list.getByTestId('compare-axis').props.accessibilityLabel).toBe(
+        '막대가 왼쪽이면 서울보다 쌈, 오른쪽이면 비쌈',
+      );
+      expect(list.getByText('쌈')).toBeTruthy();
+      expect(list.getByText('비쌈')).toBeTruthy();
     });
 
-    it('합계·토글·이동은 다른 카드와 같다 (기준 0원 + 대상 금액이 합계에 그대로)', async () => {
+    it('줄 = 이름 + 기준 도시 금액 + 대상 도시 금액 + 차이, 화면 읽기 라벨에 전부 들어간다', async () => {
       setupMocks();
       const { getByTestId } = render(<CompareScreen />);
       await act(async () => {
         await flushPromises();
       });
 
-      expect(heroLineValue(1)).toBe('1,710,492원');
+      const rent = getByTestId('compare-pair-rent');
+      expect(within(rent).getByText('월세')).toBeTruthy();
+      expect(within(rent).getByText('서울 350,000원')).toBeTruthy();
+      expect(within(rent).getByText('931,000원')).toBeTruthy();
+      expect(rent.props.accessibilityLabel).toBe('월세, 서울 350,000원, 밴쿠버 931,000원, 2.7배');
+    });
 
+    it('토글·"제외됨" 배지·흐림 처리가 없다 (ADR-062 대체)', async () => {
+      setupMocks();
+      render(<CompareScreen />);
       await act(async () => {
-        fireEvent(getByTestId('compare-pair-visa-toggle'), 'valueChange', true);
+        await flushPromises();
       });
 
-      // 비자 1,617,000원 이 대상 합계에 더해진다 (기준은 0원 그대로).
-      expect(heroLineValue(0)).toBe('823,200원');
-      expect(heroLineValue(1)).toBe('3,327,492원');
+      for (const cat of ['rent', 'food', 'transport', 'tuition', 'tax', 'visa']) {
+        expect(screen.queryByTestId(`compare-pair-${cat}-toggle`)).toBeNull();
+        expect(screen.queryByTestId(`compare-pair-${cat}-excluded-badge`)).toBeNull();
+        expect(screen.getByTestId(`compare-pair-${cat}`).props.style?.opacity).toBeUndefined();
+      }
+      expect(screen.queryByRole('switch')).toBeNull();
+      expect(screen.queryByText('제외됨')).toBeNull();
+    });
+  });
 
-      fireEvent.press(within(getByTestId('compare-pair-visa')).getByRole('button'));
+  describe('합계 = 월세 + 식비 + 교통 (ADR-108)', () => {
+    /** 줄의 금액 글자("931,000원") → 숫자. */
+    const rowAmount = (category: string, pattern: RegExp): number => {
+      const node = within(screen.getByTestId(`compare-pair-${category}`)).getByText(pattern);
+      return Number(String(node.props.children).replace(/[^\d]/g, ''));
+    };
+    const heroAmount = (idx: number): number => Number(heroLineValue(idx).replace(/[^\d]/g, ''));
+
+    const expectTotalsEqualMainRows = (): void => {
+      const cats = ['rent', 'food', 'transport'];
+      const baseSum = cats.reduce((sum, c) => sum + rowAmount(c, /^서울 [\d,]+원$/), 0);
+      const citySum = cats.reduce((sum, c) => sum + rowAmount(c, /^[\d,]+원$/), 0);
+      expect(heroAmount(0)).toBe(baseSum);
+      expect(heroAmount(1)).toBe(citySum);
+      expect(heroLineValue(0)).toBe('823,200원');
+      expect(heroLineValue(1)).toBe('1,710,492원');
+      expect(heroLineValue(2)).toBe('+887,292원');
+    };
+
+    it('합계 두 줄이 목록 세 줄의 금액 합과 같다 — 학비·세금·비자는 더하지 않는다', async () => {
+      setupMocks();
+      render(<CompareScreen />);
+      await act(async () => {
+        await flushPromises();
+      });
+
+      expectTotalsEqualMainRows();
+    });
+
+    it('전에 토글 값을 저장해 둔 기기(`categoryInclusion:v1`)에서도 같은 합계다', async () => {
+      // ADR-108 로 없앤 포함 토글 저장소의 옛 값 — 월세를 끄고 학비·비자를 켜 둔 사용자.
+      // 지금은 아무도 이 키를 읽지 않는다 (고아 키 — ADR-067 의 `persona:v1` 과 같은 처리).
+      await AsyncStorage.setItem(
+        'categoryInclusion:v1',
+        JSON.stringify({
+          state: {
+            inclusions: { vancouver: { rent: false, food: false, tuition: true, visa: true } },
+          },
+          version: 1,
+        }),
+      );
+      setupMocks();
+      render(<CompareScreen />);
+      await act(async () => {
+        await flushPromises();
+      });
+
+      expectTotalsEqualMainRows();
+      expect(
+        within(screen.getByTestId('compare-hero-footer')).getByText('월세·식비·교통을 더한 금액'),
+      ).toBeTruthy();
+      await AsyncStorage.removeItem('categoryInclusion:v1');
+    });
+  });
+
+  describe('기타 알아보기 — 학비·세금·비자는 금액만 (ADR-108)', () => {
+    it('제목 + 세 줄: 대상 도시 금액 + 기간, 막대·차이·"서울 기준 0원" 없음', async () => {
+      setupMocks();
+      const { getByTestId } = render(<CompareScreen />);
+      await act(async () => {
+        await flushPromises();
+      });
+
+      const list = within(getByTestId('compare-extra-list'));
+      expect(list.getByText('기타 알아보기')).toBeTruthy();
+      const expected: [SourceCategory, string, string, string][] = [
+        ['tuition', '학비', '3,675,000원', '월'],
+        ['tax', '세금', '1,274,000원', '월'],
+        ['visa', '비자/정착', '1,617,000원', '1회'],
+      ];
+      expect(list.getAllByRole('button').map((node) => String(node.props.testID))).toEqual(
+        expected.map(([cat]) => `compare-pair-${cat}`),
+      );
+      for (const [cat, label, amount, unit] of expected) {
+        const row = getByTestId(`compare-pair-${cat}`);
+        expect(within(row).getByText(label)).toBeTruthy();
+        expect(String(getByTestId(`compare-pair-${cat}-amount`).props.children)).toBe(amount);
+        expect(within(row).getByText(unit)).toBeTruthy();
+        // 서울 모드는 도시 이름을 줄에 적지 않는다 (제목이 말한다) — 화면 읽기 라벨에는 있다.
+        expect(within(row).queryByText('밴쿠버')).toBeNull();
+        expect(row.props.accessibilityLabel).toBe(`${label}, ${unit}, 밴쿠버 ${amount}`);
+      }
+      const texts = collectTexts(screen.toJSON()).join('|');
+      expect(texts).not.toContain('서울 기준 0원');
+      expect(texts).not.toContain('서울 0원');
+      expect(texts).not.toContain('신규');
+    });
+
+    it('줄을 누르면 상세로 간다', async () => {
+      setupMocks();
+      const { getByTestId } = render(<CompareScreen />);
+      await act(async () => {
+        await flushPromises();
+      });
+
+      fireEvent.press(getByTestId('compare-pair-visa'));
       expect(mockPush).toHaveBeenCalledWith('/detail/vancouver/visa');
+      fireEvent.press(getByTestId('compare-pair-tuition'));
+      expect(mockPush).toHaveBeenCalledWith('/detail/vancouver/tuition');
+    });
+
+    it('대상 도시에 값이 없는 항목은 줄을 그리지 않는다 (세금 데이터 없음)', async () => {
+      const { tax: _tax, ...noTax } = vancouverValid;
+      setupMocks({ city: noTax as typeof vancouverValid });
+      const { getByTestId } = render(<CompareScreen />);
+      await act(async () => {
+        await flushPromises();
+      });
+
+      expect(screen.queryByTestId('compare-pair-tax')).toBeNull();
+      expect(getByTestId('compare-pair-tuition')).toBeTruthy();
+      expect(getByTestId('compare-pair-visa')).toBeTruthy();
+    });
+
+    it('나올 줄이 하나도 없으면 제목도 그리지 않는다', async () => {
+      const { tax: _tax, tuition: _tuition, visa: _visa, ...bare } = vancouverValid;
+      setupMocks({ city: bare as typeof vancouverValid });
+      const { getByTestId } = render(<CompareScreen />);
+      await act(async () => {
+        await flushPromises();
+      });
+
+      expect(getByTestId('compare-main-list')).toBeTruthy();
+      expect(screen.queryByTestId('compare-extra-list')).toBeNull();
+      expect(screen.queryByText('기타 알아보기')).toBeNull();
     });
   });
 
@@ -918,7 +1047,7 @@ describe('CompareScreen', () => {
     // 하므로, custom choice 가 적용되면 seoulVal 이 1500원 등 의도치 않은 값으로
     // 계산되는 버그 회귀 방지. seoul 정책상 학비 0원이라 카드는 **서울 0원 카드**다
     // (ADR-103 결정 7 — 옛 "신규" 글자를 대신한다).
-    it('tuition: custom choice 적용 시에도 seoul 측은 null (0원 정책 유지) → 서울 0원 카드', async () => {
+    it('tuition: custom choice 적용 시에도 서울 값은 화면에 나오지 않는다 (0원 정책 유지)', async () => {
       useTuitionChoiceStore
         .getState()
         .setTuitionChoice('vancouver', { kind: 'custom', annual: 18000 });
@@ -930,9 +1059,8 @@ describe('CompareScreen', () => {
       const card = getByTestId('compare-pair-tuition');
       // 도시 측은 custom 18000 / 12 * 980 = 1,470,000원
       expect(within(card).getByText('1,470,000원')).toBeTruthy();
-      // 서울 측은 null → 견주지 않고 금액만 (visa 와 동일 패턴)
-      expect(within(card).getByText('서울 기준 0원')).toBeTruthy();
-      expect(within(card).queryByText('신규')).toBeNull();
+      // 서울 측은 null → 견주지 않고 금액만. 직접 입력값이 서울 줄로 새지 않는다.
+      expect(within(card).queryByText(/서울/)).toBeNull();
       expect(cardDiffLabel('tuition')).toBeNull();
     });
 
@@ -1002,128 +1130,6 @@ describe('CompareScreen', () => {
     });
   });
 
-  describe('inclusion (포함/제외 토글) — useCategoryInclusionStore 연동 (ADR-062, ADR-067)', () => {
-    it('고정 default: rent/food/transport ON, tuition/tax/visa OFF — 토글/배지 시각 상태', async () => {
-      setupMocks();
-      const { getByTestId, queryByTestId } = render(<CompareScreen />);
-      await act(async () => {
-        await flushPromises();
-      });
-
-      // ON 카테고리 — 토글 value=true, 배지 미렌더
-      ['rent', 'food', 'transport'].forEach((cat) => {
-        const toggle = getByTestId(`compare-pair-${cat}-toggle`);
-        expect(toggle.props.value).toBe(true);
-        expect(queryByTestId(`compare-pair-${cat}-excluded-badge`)).toBeNull();
-      });
-
-      // OFF 카테고리 — 토글 value=false + "제외됨" 배지 (일회성/조건부)
-      ['tuition', 'tax', 'visa'].forEach((cat) => {
-        const toggle = getByTestId(`compare-pair-${cat}-toggle`);
-        expect(toggle.props.value).toBe(false);
-        expect(getByTestId(`compare-pair-${cat}-excluded-badge`)).toBeTruthy();
-      });
-    });
-
-    it('default 합산 → visa OFF 상태로 hero 표시 + 토글 ON 시 hero 도시값 증가 (default 가 합산에 반영)', async () => {
-      setupMocks();
-      const { getByTestId } = render(<CompareScreen />);
-      await act(async () => {
-        await flushPromises();
-      });
-
-      // before — visa OFF (default)
-      const beforeRightValue = heroLineValue(1);
-      expect(within(getByTestId('compare-hero-footer')).getByText(
-        '포함한 항목의 단가 합 · 월세·식비·교통',
-      )).toBeTruthy();
-
-      // visa 토글 ON
-      act(() => {
-        useCategoryInclusionStore.getState().setInclusion('vancouver', 'visa', true);
-      });
-
-      // after — hero 도시값이 visa 비용만큼 증가 + footer 의 포함 목록에도 더해진다
-      const afterRightValue = heroLineValue(1);
-      expect(afterRightValue).not.toBe(beforeRightValue);
-      expect(within(getByTestId('compare-hero-footer')).getByText(
-        '포함한 항목의 단가 합 · 월세·식비·교통·비자/정착',
-      )).toBeTruthy();
-
-      // visa 카드 자체도 토글 ON + 배지 미렌더로 갱신.
-      const visaToggle = getByTestId('compare-pair-visa-toggle');
-      expect(visaToggle.props.value).toBe(true);
-    });
-
-    it('서울합=0 케이스 → 합계 카드 큰 글자 `—` (ADR-062 / ADR-103)', async () => {
-      // 학비 + 비자만 ON, 나머지 OFF — 학비/비자는 서울 측 0원 카테고리.
-      // → baseTotal === 0 → 차이를 낼 수 없다 (priceDiff 가 throw) → 큰 글자 `—`.
-      setupMocks();
-      render(<CompareScreen />);
-      await act(async () => {
-        await flushPromises();
-      });
-
-      act(() => {
-        const set = useCategoryInclusionStore.getState().setInclusion;
-        set('vancouver', 'rent', false);
-        set('vancouver', 'food', false);
-        set('vancouver', 'transport', false);
-        set('vancouver', 'tuition', true);
-        set('vancouver', 'visa', true);
-      });
-
-      // 큰 글자는 `—`, 금액 줄은 그대로 (기준 0원 / 대상 금액 / 차이).
-      expect(heroDiffLabel()).toBe('—');
-      expect(heroLineValue(0)).toBe('0원');
-      expect(heroLineValue(1)).toBe('5,292,000원');
-      expect(heroLineValue(2)).toBe('+5,292,000원');
-
-      // 다시 한 카드라도 서울 측 양수 카테고리 (rent) ON 하면 차이 표기 복구.
-      act(() => {
-        useCategoryInclusionStore.getState().setInclusion('vancouver', 'rent', true);
-      });
-      expect(heroDiffLabel()).toMatch(/^([+\u2212]\d+%|\d+\.\d배|비슷)$/);
-    });
-
-    it('store 사용자 토글 갱신 → ComparePair 시각 상태 즉시 갱신', async () => {
-      setupMocks();
-      const { getByTestId, queryByTestId } = render(<CompareScreen />);
-      await act(async () => {
-        await flushPromises();
-      });
-
-      // before — rent default ON
-      expect(getByTestId('compare-pair-rent-toggle').props.value).toBe(true);
-      expect(queryByTestId('compare-pair-rent-excluded-badge')).toBeNull();
-
-      // 사용자가 rent OFF
-      act(() => {
-        useCategoryInclusionStore.getState().setInclusion('vancouver', 'rent', false);
-      });
-
-      expect(getByTestId('compare-pair-rent-toggle').props.value).toBe(false);
-      expect(getByTestId('compare-pair-rent-excluded-badge')).toBeTruthy();
-    });
-
-    it('도시별 inclusion 독립 — vancouver 의 토글이 osaka 에 영향 없음', async () => {
-      // vancouver 의 visa 만 강제 ON (사전 설정).
-      useCategoryInclusionStore.getState().setInclusion('vancouver', 'visa', true);
-      // osaka 화면 진입 — osaka 의 visa 는 고정 default (OFF).
-      setupMocks({ cityId: 'osaka', city: vancouverValid });
-      // 위에선 vancouver fixture 를 osaka id 로 주입 (시각 검증만 — 도시별 inclusion
-      // 키 격리 보증).
-      const { getByTestId } = render(<CompareScreen />);
-      await act(async () => {
-        await flushPromises();
-      });
-
-      // osaka 의 visa default 는 OFF (고정 default 정책) — vancouver 의 ON 토글에
-      // 영향받지 않음.
-      const visaToggle = getByTestId('compare-pair-visa-toggle');
-      expect(visaToggle.props.value).toBe(false);
-    });
-  });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1253,7 +1259,7 @@ describe('CompareScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
   });
 
   describe('제목 · 라벨 · 값 · 차이', () => {
-    it('제목 = "기준 vs 대상", hero / 카드 왼쪽 금액 줄 = 기준 도시 한글명', async () => {
+    it('제목 = "기준 vs 대상", hero / 줄의 기준 금액 = 기준 도시 한글명', async () => {
       setupPairMocks();
 
       const { getByTestId } = render(<CompareScreen />);
@@ -1290,7 +1296,7 @@ describe('CompareScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
       expect(within(transportCard).getByText('95,400원')).toBeTruthy();
       expect(cardDiffLabel('transport')).toBe('\u22127%');
 
-      // hero 합계 (기본 ON = rent/food/transport)
+      // hero 합계 = 월세 + 식비 + 교통 (ADR-108)
       expect(heroLineValue(0)).toBe('1,710,492원');
       expect(heroLineValue(1)).toBe('1,053,000원');
       expect(heroLineValue(2)).toBe('\u2212657,492원');
@@ -1316,13 +1322,14 @@ describe('CompareScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
       expect(cardDiffLabel('rent')).toBe('+59%');
       expect(getByTestId('compare-pair-rent-icon-box').props.className).toContain('bg-light');
 
-      // 학비: 도쿄 東京大学 401,850원 → 밴쿠버 UBC 3,675,000원 = 9.1배 → isHot
-      const tuitionCard = getByTestId('compare-pair-tuition');
-      expect(within(tuitionCard).getByText('도쿄 401,850원')).toBeTruthy();
-      expect(within(tuitionCard).getByText('3,675,000원')).toBeTruthy();
-      expect(cardDiffLabel('tuition')).toBe('9.1배');
-      expect(getByTestId('compare-pair-tuition-icon-box').props.className).toContain(
-        'bg-orange-soft',
+      // 식비: 도쿄 372,600원 → 밴쿠버 676,592원 = +82% (2배 미만 — tint 없음)
+      expect(cardDiffLabel('food')).toBe('+82%');
+      expect(getByTestId('compare-pair-food-icon-box').props.className).toContain('bg-light');
+      expect(getByTestId('compare-pair-rent').props.accessibilityLabel).toBe(
+        '월세, 도쿄 585,000원, 밴쿠버 931,000원, +59%',
+      );
+      expect(getByTestId('compare-axis').props.accessibilityLabel).toBe(
+        '막대가 왼쪽이면 도쿄보다 쌈, 오른쪽이면 비쌈',
       );
     });
   });
@@ -1387,7 +1394,7 @@ describe('CompareScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
   });
 
   describe('학비 선택값 분리 (ADR-061 + ADR-089)', () => {
-    it('두 도시에 서로 다른 선택을 넣으면 각자의 학교 값이 각 열에 나온다', async () => {
+    it('두 도시에 서로 다른 선택을 넣으면 각자의 학교 값이 각 줄에 나온다', async () => {
       useTuitionChoiceStore
         .getState()
         .setTuitionChoice('vancouver', { kind: 'preset', school: 'SFU' });
@@ -1401,13 +1408,12 @@ describe('CompareScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
         await flushPromises();
       });
 
-      const card = getByTestId('compare-pair-tuition');
       // 기준: SFU 35000 CAD / 12 * 980 = 2,858,333원
-      expect(within(card).getByText('밴쿠버 2,858,333원')).toBeTruthy();
+      expect(extraAmount('tuition', 0)).toBe('2,858,333원');
       // 대상: 早稲田 1,500,000 JPY / 12 * 9 = 1,125,000원
-      expect(within(card).getByText('1,125,000원')).toBeTruthy();
-      // 대상 선택값이 기준 열에 섞이면 UBC fallback (3,675,000원) 이 나온다 — 없어야 한다.
-      expect(within(card).queryByText('밴쿠버 3,675,000원')).toBeNull();
+      expect(extraAmount('tuition', 1)).toBe('1,125,000원');
+      // 대상 선택값이 기준 줄에 섞이면 UBC fallback (3,675,000원) 이 나온다 — 없어야 한다.
+      expect(within(getByTestId('compare-pair-tuition')).queryByText('3,675,000원')).toBeNull();
     });
 
     it('한쪽 선택만 바꿔도 반대쪽 값은 불변', async () => {
@@ -1419,7 +1425,7 @@ describe('CompareScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
         .setTuitionChoice('tokyo', { kind: 'preset', school: '早稲田大学' });
       setupPairMocks();
 
-      const { getByTestId } = render(<CompareScreen />);
+      render(<CompareScreen />);
       await act(async () => {
         await flushPromises();
       });
@@ -1430,16 +1436,15 @@ describe('CompareScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
           .setTuitionChoice('tokyo', { kind: 'preset', school: '慶應義塾大学' });
       });
 
-      const card = getByTestId('compare-pair-tuition');
       // 대상만 1,600,000 / 12 * 9 = 1,200,000원 으로 갱신
-      expect(within(card).getByText('1,200,000원')).toBeTruthy();
+      expect(extraAmount('tuition', 1)).toBe('1,200,000원');
       // 기준(밴쿠버 SFU) 은 그대로
-      expect(within(card).getByText('밴쿠버 2,858,333원')).toBeTruthy();
+      expect(extraAmount('tuition', 0)).toBe('2,858,333원');
     });
   });
 
-  describe('포함 토글 저장 키 (`"<base>|<cityId>"`)', () => {
-    it('도시끼리 모드 토글은 쌍 키로 저장되고 cityId 단독 키는 불변', async () => {
+  describe('기타 알아보기 — 두 도시 금액을 도시 이름과 함께 (ADR-108)', () => {
+    it('줄마다 기준·대상 순서로 "도시 이름 + 금액", 기간은 이름 아래, 막대·차이 없음', async () => {
       setupPairMocks();
 
       const { getByTestId } = render(<CompareScreen />);
@@ -1447,37 +1452,26 @@ describe('CompareScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
         await flushPromises();
       });
 
-      // 학비는 고정 default OFF — 사용자가 켠다.
-      const toggle = getByTestId('compare-pair-tuition-toggle');
-      expect(toggle.props.value).toBe(false);
-      await act(async () => {
-        fireEvent(toggle, 'valueChange', true);
-      });
-
-      const { inclusions } = useCategoryInclusionStore.getState();
-      expect(inclusions['vancouver|tokyo']).toEqual({ tuition: true });
-      expect(inclusions['tokyo']).toBeUndefined();
-      expect(inclusions['vancouver']).toBeUndefined();
-      expect(getByTestId('compare-pair-tuition-toggle').props.value).toBe(true);
-    });
-
-    it('서울 모드 토글(cityId 단독 키) 은 도시끼리 화면에 영향 없음', async () => {
-      // 서울 기준 화면에서 도쿄의 학비를 ON 해 둔다.
-      useCategoryInclusionStore.getState().setInclusion('tokyo', 'tuition', true);
-      setupPairMocks();
-
-      const { getByTestId } = render(<CompareScreen />);
-      await act(async () => {
-        await flushPromises();
-      });
-
-      // 도시끼리 화면은 쌍 키를 보므로 고정 default (OFF) 그대로.
-      expect(getByTestId('compare-pair-tuition-toggle').props.value).toBe(false);
+      const tuition = getByTestId('compare-pair-tuition');
+      expect(within(tuition).getByText('학비')).toBeTruthy();
+      expect(within(tuition).getByText('월')).toBeTruthy();
+      expect(within(tuition).getByText('밴쿠버')).toBeTruthy();
+      expect(within(tuition).getByText('도쿄')).toBeTruthy();
+      // 밴쿠버 UBC 3,675,000원 / 도쿄 東京大学 401,850원
+      expect(extraAmount('tuition', 0)).toBe('3,675,000원');
+      expect(extraAmount('tuition', 1)).toBe('401,850원');
+      expect(tuition.props.accessibilityLabel).toBe(
+        '학비, 월, 밴쿠버 3,675,000원, 도쿄 401,850원',
+      );
+      expect(cardDiffLabel('tuition')).toBeNull();
+      expect(screen.queryByTestId('compare-pair-tuition-bar')).toBeNull();
+      // 금액은 줄이지 않는다 (좁은 화면에서는 도시 이름이 줄어든다).
+      expect(getByTestId('compare-pair-tuition-amount-0').props.adjustsFontSizeToFit).toBeUndefined();
     });
   });
 
   describe('결측 표기 (한쪽만 값 없음)', () => {
-    it('없는 쪽은 `—`, 차이·막대 미표시, 0원 표기 금지 (세금: 밴쿠버 보유 / 도쿄 결측)', async () => {
+    it('기타 줄 — 없는 쪽은 `—`, 0원 표기 금지 (세금: 밴쿠버 보유 / 도쿄 결측)', async () => {
       setupPairMocks();
 
       const { getByTestId } = render(<CompareScreen />);
@@ -1485,45 +1479,55 @@ describe('CompareScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
         await flushPromises();
       });
 
-      const taxCard = getByTestId('compare-pair-tax');
+      const taxRow = getByTestId('compare-pair-tax');
       // 기준(밴쿠버) 60000 CAD tier → 1,274,000원
-      expect(within(taxCard).getByText('밴쿠버 1,274,000원')).toBeTruthy();
-      expect(within(taxCard).getByText('—')).toBeTruthy();
-      expect(within(taxCard).queryByText('0원')).toBeNull();
-      // 서울 0원 카드와 섞이지 않는다 — 결측은 값이 없는 것이다 (ADR-103 결정 7).
-      expect(within(taxCard).queryByText('서울 기준 0원')).toBeNull();
-      expect(cardDiffLabel('tax')).toBeNull();
-      expect(within(taxCard).queryByTestId('compare-pair-tax-bar')).toBeNull();
+      expect(extraAmount('tax', 0)).toBe('1,274,000원');
+      expect(extraAmount('tax', 1)).toBe('—');
+      expect(within(taxRow).queryByText('0원')).toBeNull();
+      expect(taxRow.props.accessibilityLabel).toBe('세금, 월, 밴쿠버 1,274,000원, 도쿄 값 없음');
     });
 
-    it('포함 토글을 켜도 hero 합계는 양쪽 모두 제외 (결측 카테고리)', async () => {
-      setupPairMocks();
+    it('항목 목록 — 대상 도시에 주거 데이터가 없으면 월세 줄이 없고 합계·footer 는 식비·교통만', async () => {
+      // 월세 형태는 대상 도시 기준으로 정한다 — 대상에 형태가 하나도 없으면 양쪽 모두 값이 없다.
+      setupPairMocks({
+        city: {
+          ...tokyoValid,
+          rent: { ...tokyoValid.rent, share: null, studio: null, oneBed: null, twoBed: null },
+        },
+      });
+      const { queryByTestId, getByTestId } = render(<CompareScreen />);
+      await act(async () => {
+        await flushPromises();
+      });
 
+      expect(queryByTestId('compare-pair-rent')).toBeNull();
+      expect(within(getByTestId('compare-hero-footer')).getByText('식비·교통을 더한 금액')).toBeTruthy();
+      // 합계 = 식비 + 교통 (밴쿠버 676,592 + 102,900 / 도쿄 372,600 + 95,400)
+      expect(heroLineValue(0)).toBe('779,492원');
+      expect(heroLineValue(1)).toBe('468,000원');
+    });
+
+    it('항목 목록 — 기준 도시에만 그 주거 형태가 없으면 기준 금액 `—`, 합계에서 양쪽 모두 제외', async () => {
+      setupPairMocks({
+        base: { ...vancouverValid, rent: { ...vancouverValid.rent, share: null } },
+      });
       const { getByTestId } = render(<CompareScreen />);
       await act(async () => {
         await flushPromises();
       });
 
-      expect(heroLineValue(0)).toBe('1,710,492원');
-      expect(heroLineValue(1)).toBe('1,053,000원');
-
-      await act(async () => {
-        useCategoryInclusionStore
-          .getState()
-          .setInclusion('vancouver|tokyo', 'tax', true);
-      });
-
-      // 세금이 합산되면 기준 합이 2,984,492원 이 된다 — 결측 카테고리는 빠져야 한다.
-      expect(heroLineValue(0)).toBe('1,710,492원');
-      expect(heroLineValue(1)).toBe('1,053,000원');
-      expect(getByTestId('compare-pair-tax-toggle').props.value).toBe(true);
-      // 합계에 안 들어가므로 footer 의 포함 목록에도 적지 않는다.
-      expect(within(getByTestId('compare-hero-footer')).getByText(
-        '포함한 항목의 단가 합 · 월세·식비·교통',
-      )).toBeTruthy();
+      const rent = getByTestId('compare-pair-rent');
+      expect(within(rent).getByText('밴쿠버 —')).toBeTruthy();
+      expect(within(rent).getByText('585,000원')).toBeTruthy();
+      expect(cardDiffLabel('rent')).toBeNull();
+      expect(screen.queryByTestId('compare-pair-rent-bar')).toBeNull();
+      expect(rent.props.accessibilityLabel).toBe('월세, 밴쿠버 —, 도쿄 585,000원');
+      expect(heroLineValue(0)).toBe('779,492원');
+      expect(heroLineValue(1)).toBe('468,000원');
+      expect(within(getByTestId('compare-hero-footer')).getByText('식비·교통을 더한 금액')).toBeTruthy();
     });
 
-    it('양쪽 모두 값 없음 → 카드 숨김 (현행 유지)', async () => {
+    it('양쪽 모두 값 없음 → 줄 숨김 (현행 유지)', async () => {
       setupPairMocks({ base: vancouverNoTax });
 
       const { queryByTestId, getByTestId } = render(<CompareScreen />);

@@ -4,7 +4,7 @@
 
 import { CATEGORY_LABEL } from '../categoryMeta';
 import { InvariantError } from '../errors';
-import { topicParticle } from '../josa';
+import { objectParticle, topicParticle } from '../josa';
 
 describe('topicParticle', () => {
   it.each([
@@ -44,5 +44,21 @@ describe('topicParticle', () => {
     ['이모지', '월세🏠'],
   ])('한글 음절로 끝나지 않으면 throw — %s', (_label, word) => {
     expect(() => topicParticle(word)).toThrow(InvariantError);
+  });
+});
+
+describe('objectParticle — 을/를', () => {
+  it.each([
+    ['받침 있음 — 교통', '교통', '을'],
+    ['받침 없음 — 식비', '식비', '를'],
+    ['받침 없음 — 월세', '월세', '를'],
+    ['가운뎃점으로 이은 말은 마지막 글자로 — 월세·식비·교통', '월세·식비·교통', '을'],
+  ])('%s', (_label, word, particle) => {
+    expect(objectParticle(word)).toBe(particle);
+  });
+
+  it('한글 음절로 끝나지 않으면 throw', () => {
+    expect(() => objectParticle('')).toThrow(InvariantError);
+    expect(() => objectParticle('rent')).toThrow(InvariantError);
   });
 });

@@ -33,12 +33,14 @@ overseas-cost-app/
 │   │   ├── cards/AmountSummaryCard.tsx # 금액만 말하는 요약 카드 — 서울 0원 화면 (ADR-103)
 │   │   ├── MenuRow.tsx           # 설정 메뉴 행
 │   │   ├── RegionPill.tsx        # 권역 필터 칩
-│   │   ├── ComparePair.tsx       # Compare 화면 항목 카드 — 기준선 막대 (ADR-103)
+│   │   ├── ComparePair.tsx       # Compare 화면 항목 목록의 줄 (월세·식비·교통) — 기준선 막대 (ADR-108)
+│   │   ├── CompareExtraRow.tsx   # Compare 화면 "기타 알아보기" 줄 (학비·세금·비자) — 금액만 (ADR-108)
 │   │   ├── FavCard.tsx           # 홈 즐겨찾기 가로 카드 (만원·배수 표기 — ADR-103 범위 밖)
 │   │   ├── RecentRow.tsx         # 홈 최근 본 도시 행 (만원·배수 표기 — ADR-103 범위 밖)
 │   │   ├── DiffRow.tsx           # 상세 차이 목록 행 — 기준선 막대 (ADR-102 → ADR-103)
 │   │   ├── AmountRow.tsx         # 상세 금액 크기 목록 행 — 살구색 막대 (ADR-103·106)
 │   │   ├── DiffBar.tsx           # 기준선 막대 공용 조각 — DiffRow·ComparePair (ADR-103)
+│   │   ├── DiffAxis.tsx          # 축 안내 줄 ('← 쌈'·'비쌈 →') — 상세·비교 공용 (ADR-108)
 │   │   ├── InfoBand.tsx          # bg-light 정보 띠 (ADR-102)
 │   │   ├── RateBand.tsx          # 환율 띠 — 상세·비교 공통 (ADR-103)
 │   │   ├── SourceBand.tsx        # 출처 띠 — 상세·비교 공통 (ADR-103)
@@ -124,7 +126,7 @@ overseas-cost-app/
 ```
 
 - 비교 탭은 두 도시를 고르는 선택 화면이다 (ADR-089 — ADR-041 의 라우팅 단축 제거). 즐겨찾기 탭은 목록 화면이다 (ADR-084). 4개 탭 모두 redirect 없이 기본 navigate 로만 동작한다.
-- **`base` query param (ADR-089)**: `/compare/[cityId]` 와 `/detail/[cityId]/[category]` 의 **기준 도시(왼쪽)**. 생략하거나 `seoul` 이면 서울 모드 = 종전 동작과 완전히 동일하다. 도시 목록에 없는 `base` 는 `"도시 데이터를 찾을 수 없습니다"`, `base === cityId` 는 `"같은 도시끼리는 비교할 수 없어요"` ErrorView. `cityId === 'seoul'` + 다른 `base` 는 서울 모드 주소(`/compare/<base>` · `/detail/<base>/<category>`)로 `router.replace` 정규화한다 (서울은 항상 왼쪽 — 오른쪽에 두면 `0 ÷ 값` 배수로 `formatMultiplier`·`isHot` 이 throw). 도시끼리 모드에서는 학비·세금 선택값을 도시별로 따로 적용하고(상세는 도시마다 선택 줄 1개 — `detail-picker-city-<도시 id>`), 비교 화면의 포함 토글 저장 키는 `"<base>|<cityId>"`, 상세의 출처는 도시별로 묶어 양쪽 모두 노출한다 (ADR-076). 한쪽만 값이 없으면 그 값은 `—` 로 적고 배수·합계에서 제외한다 (0원으로 표시하지 않는다).
+- **`base` query param (ADR-089)**: `/compare/[cityId]` 와 `/detail/[cityId]/[category]` 의 **기준 도시(왼쪽)**. 생략하거나 `seoul` 이면 서울 모드 = 종전 동작과 완전히 동일하다. 도시 목록에 없는 `base` 는 `"도시 데이터를 찾을 수 없습니다"`, `base === cityId` 는 `"같은 도시끼리는 비교할 수 없어요"` ErrorView. `cityId === 'seoul'` + 다른 `base` 는 서울 모드 주소(`/compare/<base>` · `/detail/<base>/<category>`)로 `router.replace` 정규화한다 (서울은 항상 왼쪽 — 오른쪽에 두면 `0 ÷ 값` 배수로 `formatMultiplier`·`isHot` 이 throw). 도시끼리 모드에서는 학비·세금 선택값을 도시별로 따로 적용하고(상세는 도시마다 선택 줄 1개 — `detail-picker-city-<도시 id>`), 비교 화면의 "기타 알아보기" 줄은 두 도시 금액을 이름과 함께 내고(ADR-108), 상세의 출처는 도시별로 묶어 양쪽 모두 노출한다 (ADR-076). 한쪽만 값이 없으면 그 값은 `—` 로 적고 배수·합계에서 제외한다 (0원으로 표시하지 않는다).
 - Stack 기반 push/pop. 비교 → 상세 → 비교 → 홈 백 스택 보존.
 
 ## 데이터 흐름
@@ -158,13 +160,13 @@ overseas-cost-app/
 ```
 [비교 계산]
   컴포넌트 (Compare 화면)
-    ─(useStore)→ favorites, recent, rentChoice/tuitionChoice/taxChoice/categoryInclusion
+    ─(useStore)→ favorites, recent, rentChoice/tuitionChoice/taxChoice
     ─(getAllCities)→ data.ts → 메모리에서 cities 맵 즉시 반환 (fetch 없음)
     ─(compute)→ CategoryConfig 6개 (rent/food/transport/tuition/tax/visa) — 페르소나 분기 없음 (ADR-067)
                 ├─ 카테고리별 비교값 (seoul vs city, fx)
-                └─ hero 월 합계 = inclusion ON 카테고리만 누적 (기본 rent/food/transport)
+                └─ hero 합계 = 언제나 rent + food + transport (ADR-108 — 포함 토글 없음)
     ─(format)→ src/lib/format.ts → "↑1.9×", "175만"
-    ─(render)→ <ComparePair /> 등
+    ─(render)→ <ComparePair /> (월세·식비·교통) · <CompareExtraRow /> (학비·세금·비자)
 ```
 
 ### 핵심 원칙
@@ -199,7 +201,7 @@ export async function refreshCache(): Promise<{ ok: boolean; lastSync: string }>
 | `useSettingsStore`  | `lastSync: ISOString \| null`                                       | ✅     | 설정 화면, 데이터 새로고침 표시   |
 | `useComparePairStore` | `baseId: string \| null` · `cityId: string \| null`              | ✅     | 비교 탭(도시끼리 비교) 의 두 칸 — 마지막으로 고른 기준·대상 도시 |
 
-위 표의 앞 4개가 부팅 hydration 합성(`waitForAllStoresHydrated`)에 참여하는 코어 store. 이 외에 Compare/Detail 상호작용용 도시별 선택 store (`useRentChoiceStore` / `useTuitionChoiceStore` / `useTaxChoiceStore` / `useCategoryInclusionStore` — ADR-060~062) 도 동일 hydration 합성에 포함된다. 비교 탭의 `useComparePairStore` (`comparePair:v1`) 도 같은 합성에 참여한다 — 도시 id 의 존재 여부와 `baseId === cityId` 는 store 가 검증하지 않고 선택 화면이 판단한다.
+위 표의 앞 4개가 부팅 hydration 합성(`waitForAllStoresHydrated`)에 참여하는 코어 store. 이 외에 Compare/Detail 상호작용용 도시별 선택 store (`useRentChoiceStore` / `useTuitionChoiceStore` / `useTaxChoiceStore` — ADR-060·061; 포함 토글 store 는 ADR-108 로 삭제) 도 동일 hydration 합성에 포함된다. 비교 탭의 `useComparePairStore` (`comparePair:v1`) 도 같은 합성에 참여한다 — 도시 id 의 존재 여부와 `baseId === cityId` 는 store 가 검증하지 않고 선택 화면이 판단한다.
 
 모두 `zustand/middleware` 의 `persist` + AsyncStorage 어댑터 사용. 첫 렌더 전 hydration 보장 위해 `_layout.tsx` 에서 `useStore.persist.onFinishHydration` 으로 splash 유지.
 
@@ -227,15 +229,16 @@ export async function refreshCache(): Promise<{ ok: boolean; lastSync: string }>
 
 화면은 도메인 컴포넌트를 **조립**할 뿐 새 시각 컴포넌트를 만들지 않는다. 디자인 변경은 위 단계 중 가장 낮은 층에서 시작.
 
-## Compare 카테고리 카드 (통합 뷰 — ADR-067)
+## Compare 카테고리 구성 (통합 뷰 — ADR-067 · ADR-108)
 
-페르소나 분기 없이 **항상 6개 카테고리 카드**를 렌더한다.
+페르소나 분기 없이 **항상 6개 카테고리**를 두 묶음으로 렌더한다.
 
 ```ts
-const COMPARE_CATEGORIES = ['rent', 'food', 'transport', 'tuition', 'tax', 'visa'];
+const MAIN_CATEGORIES = ['rent', 'food', 'transport']; // 한 목록 — 기준선 막대·차이, 합계에 더한다
+const EXTRA_CATEGORIES = ['tuition', 'tax', 'visa'];   // "기타 알아보기" — 금액만, 합계에 더하지 않는다
 ```
 
-hero 월 합계의 기본 포함(inclusion) 은 `rent/food/transport = ON`, `tuition/tax/visa = OFF` 로 고정한다 (`getDefaultInclusion`, ADR-062→ADR-067). 카드는 6개 모두 표시되며, 사용자가 카드별 토글로 합산 포함 여부를 도시별로 바꿀 수 있다 (`useCategoryInclusionStore`). 이는 페르소나 제거 이전의 `'unknown'`(합집합) 동작과 동일하다.
+hero 합계는 **언제나 월세 + 식비 + 교통**이다 (ADR-108). 포함/제외 토글(`useCategoryInclusionStore`, ADR-062)은 없앴고, 기기에 남는 옛 `categoryInclusion:v1` 값은 읽지 않는 고아 키다. "기타 알아보기" 줄은 값이 있는 항목만 그리고(세금은 데이터가 없어 나오지 않는다), 하나도 없으면 제목도 그리지 않는다.
 
 ## 캐시·오프라인 전략
 
@@ -253,7 +256,7 @@ hero 월 합계의 기본 포함(inclusion) 은 `rent/food/transport = ON`, `tui
   ├─ Expo splash 표시 (system)
   ├─ app/_layout.tsx mount
   │    ├─ useFonts(Manrope, Mulish, Pretendard)        ─ Promise A
-  │    ├─ useOnboardingStore.persist.hasHydrated()     ─ Promise B  (+ rentChoice/tuitionChoice/taxChoice/categoryInclusion)
+  │    ├─ useOnboardingStore.persist.hasHydrated()     ─ Promise B  (+ rentChoice/tuitionChoice/taxChoice)
   │    ├─ useFavoritesStore.persist.hasHydrated()      ─ Promise C
   │    ├─ useRecentStore.persist.hasHydrated()         ─ Promise D
   │    └─ useSettingsStore.persist.hasHydrated()       ─ Promise E
@@ -474,21 +477,6 @@ export function useNetworkStatus(): { isOnline: boolean; isSlow: boolean };
 - `isSlow`: 응답 시간 추정 (3G 이하면 true) — v1.x 검토
 - 변경 시 reactive: 오프라인 → 온라인 전환 시 자동으로 stale 캐시 갱신 트리거 (백그라운드 fetch)
 - OfflineBadge 컴포넌트가 이 hook 구독
-
-## 카테고리 포함(inclusion) 변경 시 영향 정책 (ADR-067)
-
-페르소나 개념이 제거되어(ADR-067) 페르소나 변경 흐름 자체가 없다. 대신 사용자는 Compare 화면에서 카드별 **합산 포함(inclusion) 토글**로 hero 월 합계 구성을 도시별로 조정한다.
-
-| 영향받는 항목       | 정책                                                          |
-| ------------------- | ------------------------------------------------------------- |
-| 즐겨찾기            | **유지** (inclusion 토글과 무관)                              |
-| 최근 본 도시        | **유지**                                                      |
-| Compare 카드 구성   | **항상 6개** (rent/food/transport/tuition/tax/visa) — 불변    |
-| hero 월 합계        | inclusion ON 카테고리만 즉시 재계산 (reactive)                |
-| inclusion 영속화    | 도시별 `useCategoryInclusionStore` (`categoryInclusion:v1`)   |
-| onboarded 플래그    | 유지 (true 그대로)                                            |
-
-inclusion 토글은 **mid-session reactive** — 별도 새로고침 불필요. 기본값은 rent/food/transport ON, tuition/tax/visa OFF 고정.
 
 ## 성능 예산
 

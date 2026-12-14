@@ -51,16 +51,6 @@ export type {
   TaxChoiceActions,
   TaxChoiceState,
 } from './taxChoice';
-export {
-  getDefaultInclusion,
-  resolveInclusion,
-  useCategoryInclusionStore,
-} from './categoryInclusion';
-export type {
-  CategoryInclusionActions,
-  CategoryInclusionMap,
-  CategoryInclusionState,
-} from './categoryInclusion';
 export { useComparePairStore } from './comparePair';
 export type { ComparePairActions, ComparePairState } from './comparePair';
 
