@@ -2480,7 +2480,7 @@ screens phase step 1 구현 — v1.0 1차 타겟 food + 다른 카테고리는 �
 - [x] 실데이터 모양 (tax 없음) → 빈 상태 "세금 데이터가 아직 준비되지 않았어요." 안내만 — 주황 `직접 입력` 버튼(`detail-picker-empty-tax`) 없음 (주인 결정 2026-12-14) + 환율 띠·출처 띠는 그대로
 - [x] 옛 구성 없음: `detail-section-월 세금 (대략)`·`detail-row-…-mult`·`detail-hero-footer` 부재
 - [x] 요약 카드 — "밴쿠버 세금 · 연봉 5880만원" + "월 1,274,000원" + "연 15,288,000원 · 서울 기준은 0원으로 봅니다" (연봉 표기는 `taxChoiceName` 의 만원 표기 그대로 — 값이 아니라 **선택지의 이름**이라 시트 안 표기와 같아야 한다)
-- [x] 목록 (`detail-tax-list`) — 머리 "연봉별 월 세금 (대략)" + "3개", **월 세금이 큰 순서**, 행 testID `detail-row-tax-<연봉>`
+- [x] 목록 (`detail-tax-list`) — 머리 "연봉별 월 세금 (대략)" (개수 글자 "N개" 없음), **월 세금이 큰 순서**, 행 testID `detail-row-tax-<연봉>`
 - [x] 고른 줄은 기본 선택(첫 tier) — 금액 순서와 무관하게 표식이 붙는다
 - [x] 줄 탭 → `setTaxChoice(cityId, {kind:'preset', annualSalary})` + 요약 카드 갱신 (시트를 거치지 않는다)
 - [x] "직접 입력" 줄 (`detail-picker-change-tax`) → 시트가 입력 모드로 열리고, 값이 있으면 그 줄이 고른 줄 + "(직접 입력)" 꼬리가 요약 카드에

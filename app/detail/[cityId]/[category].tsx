@@ -351,8 +351,6 @@ type AmountItem = {
 type AmountList = {
   /** 목록 머리 글자 — "학교별 월 환산 학비" / "연봉별 월 세금 (대략)" / "항목별 비용". */
   heading: string;
-  /** 머리 오른쪽 개수 ("4개") — 세금만 적는다. 그릴 항목이 없으면 `null` ("0개" 를 적지 않는다). 학비·비자는 항상 `null`. */
-  count: string | null;
   /** 금액 아래 작은 글자 — "월" / "1회" (비자는 한 번 드는 비용이라 "월" 이 거짓이 된다). */
   unit: string;
   /** 줄을 **금액이 큰 순서**로. "직접 입력" 줄은 화면이 맨 아래에 따로 붙인다. */
@@ -420,7 +418,6 @@ function buildAmountList(
           };
     return {
       heading: '학교별 월 환산 학비',
-      count: null,
       unit: '월',
       items,
       summary:
@@ -475,7 +472,6 @@ function buildAmountList(
           };
     return {
       heading: '연봉별 월 세금 (대략)',
-      count: entries.length > 0 ? `${entries.length}개` : null,
       unit: '월',
       items,
       summary:
@@ -509,7 +505,6 @@ function buildAmountList(
   const total = cost.total ?? 0;
   return {
     heading: '항목별 비용',
-    count: null,
     unit: '1회',
     items,
     summary:
@@ -1162,11 +1157,8 @@ export default function DetailScreen(): React.ReactElement {
         )}
 
         <View className="px-screen-x mt-4" testID={`detail-${cat}-list`}>
-          <View className="flex-row items-center justify-between mb-2">
+          <View className="mb-2">
             <MonoLabel>{amountList.heading}</MonoLabel>
-            {amountList.count !== null && (
-              <Tiny color="gray-2">{amountList.count}</Tiny>
-            )}
           </View>
           {amountList.items.length === 0 && customAmount === null ? (
             // 안내만 둔다 — 데이터가 없는 도시는 직접 입력도 계산할 수 없어 (시트가
