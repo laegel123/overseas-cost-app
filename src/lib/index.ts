@@ -22,7 +22,6 @@ export { parseAllCitiesText, validateAllJson, validateCity } from './citySchema'
 export { convertToKRW, fetchExchangeRates, FX_BASELINE_2026Q2, refreshFx } from './currency';
 export { getAllCities, getCity, getLastSync, loadAllCities, refreshCache } from './data';
 export {
-  computeBarPcts,
   computeMultiplier,
   formatKRW,
   formatKRWFull,
@@ -34,8 +33,9 @@ export {
   scaleRateUnit,
 } from './format';
 export { computeCityTotal, multFromTotals } from './homeTotals';
+export { topicParticle } from './josa';
 export type { DiffKind, PriceDiff, PriceDiffItem, PriceDiffSummary } from './priceDiff';
-export { DIFF_SIMILAR_PCT, priceDiff, summarizePriceDiffs } from './priceDiff';
+export { BAR_MAX_SCALE_PCT, BAR_MIN_SCALE_PCT, DIFF_SIMILAR_PCT, priceDiff, summarizePriceDiffs } from './priceDiff';
 export type { PrivacyBlock, PrivacyPolicy, PrivacySection } from './privacyPolicy';
 export { PRIVACY_POLICY } from './privacyPolicy';
 export type { SourceAgency } from './sourceAgency';

@@ -59,9 +59,10 @@ npm run e2e                               # 전체 (smoke + flows/**)
 - **리스크(광고, ADR-077):** 하단 배너(로드 시 높이 발생)로 스크롤 거리가 달라질 수 있음. 스크린샷에 'Test Ad' 라벨은 정상(dev 빌드).
 
 ### 03-compare
-- **관찰(ADR-067):** hero, **통합 6 카테고리**(페르소나 분기 없음 — `unified-categories`: 학비·비자 항상 노출, tax 는 데이터 부재로 숨김), 배수 3중 인코딩, 뒤로가기.
+- **관찰(ADR-067):** hero, **통합 6 카테고리**(페르소나 분기 없음 — `unified-categories`: 학비·비자 항상 노출, tax 는 데이터 부재로 숨김), 차이 3중 인코딩, 뒤로가기.
 - **관찰(ADR-089, 신규 2개):** `city-pair` — 비교 탭에서 밴쿠버·토론토를 골라 `/compare/toronto?base=vancouver` 진입(제목 `밴쿠버 vs 토론토`, 즐겨찾기 별 없음, tax 카드 숨김, 뒤로 가면 두 칸 유지). `city-pair-seoul-normalize` — 서울을 **오른쪽** 칸에 넣어도 `/compare/tokyo` (서울 모드)로 열려 제목이 `서울 vs 도쿄` 이고 별이 다시 생긴다. 칸의 좌우 순서는 사용자가 고른 그대로 남는다.
-- **리스크:** `multiplier-encoding` 은 정규식 `↑\d.*×` — 밴쿠버 총비용>서울이라 방향(↑)은 고정이나, **환율 로드 완료 후**라야 hero 에 배수가 렌더된다(로딩 넘어갈 시간 필요, Maestro 기본 대기로 흡수).
+- **관찰(ADR-103 step 4):** 비교 화면 표기가 상세와 한 벌이 됐다 — 제목 아래 환율 부제 대신 **환율 띠**(`compare-rate`, `open-and-hero` 에서 단정), 주황 합계 카드 대신 **남색 합계 카드**(testID `compare-hero` 유지), 항목 카드의 배수 대신 **퍼센트 차이**(`compare-pair-<카테고리>-diff`). 카드·토글 testID 는 그대로라 나머지 03 flow 는 손대지 않았다.
+- **리스크:** `multiplier-encoding` 은 옛 정규식 `↑\d.*×`(hero 배수) 를 쓸 수 없다 — 배수 표기가 없어졌다. 대신 월세 카드의 차이 표기(`compare-pair-rent-diff`)에 `[+−]\d+%|\d\.\d배|비슷` 을 건다. 세 모양 중 어느 쪽이 나올지는 실시간 환율·데이터에 달렸고(서울<밴쿠버라 방향은 고정), **환율 로드 완료 후**라야 카드가 렌더된다(로딩 넘어갈 시간 필요, Maestro 기본 대기로 흡수). 카드 Pressable 의 `accessibilityLabel`('월세 비교 카드')이 자식 텍스트를 가릴 수 있으나(GOTCHAS §5) `-diff` 는 실기에서 트리에 노출됐다(2026-12-14 검증).
 - **리스크(도시끼리):** 도시 목록 시트는 21행 × `max-h-[420px]` 이라 가나다순 10번째 이후(토론토 18·서울 13)는 화면 밖이다 → `scrollUntilVisible` 필수(이미 보이면 즉시 통과). 시트 오픈 단정은 `compare-tab-picker-body`(접두사 전개 — GOTCHAS §3).
 - **리스크(광고, ADR-077):** 하단 배너(로드 시 높이 발생)로 스크롤 거리가 달라질 수 있음. 스크린샷에 'Test Ad' 라벨은 정상(dev 빌드). 비교 탭 선택 화면에는 배너가 없다(ADR-089).
 
@@ -71,12 +72,14 @@ npm run e2e                               # 전체 (smoke + flows/**)
 - **리스크:** 탭 바는 라벨 텍스트로 탭한다 — 커스텀 `BottomTabBar` 는 `accessibilityLabel` = 라벨('비교'/'즐겨찾기')만 주고 testID 를 주지 않으며, Expo Router 기본 탭바의 `'비교, tab, N of M'` 형식이 **아니다**(admob step 9 에서 옛 `'비교, tab.*'` 매칭이 실패한 원인). 선택 화면의 `도시끼리 비교`·`비교하기` 는 전체 매칭(GOTCHAS §1)이 아니라 `'비교'` 와 충돌하지 않지만, 탭은 홈에서만 누른다.
 
 ### 05-detail
-- **관찰:** 식비 상세, 월세 인라인 선택(hero 반영), 학비 시트(preset+직접입력), 세금 no-data, 출처.
+- **관찰:** 식비 상세, 월세 인라인 선택(요약 카드 반영), 학비 줄 선택 + 직접 입력 시트, 세금 no-data, 비자 상세, 출처.
+- **관찰(ADR-103 step 2, 신규 1개):** `category-transport` — 교통 상세가 식비와 같은 차이 목록 구성인지. 요약 카드가 만원 합계가 아니라 "평균" 차이(`detail-hero` + 텍스트 `평균`), 환율 띠(`detail-rate`), 차이순 목록(`detail-transport-list` + `detail-row-monthlyPass`), 출처 띠(`detail-sources`). 교통은 Compare 카드 3번째라 탭 전에 `scrollUntilVisible` 이 필요하다(식비는 2번째라 바로 보인다).
+- **관찰(ADR-103 step 3·5·6):** `rent-inline-cycle` 은 섹션이 아니라 `detail-rent-list` + 요약 카드 문구로, `tuition-sheet` 는 시트 preset 이 아니라 **학교 줄 탭**(`detail-row-tuition-<학교>`) + 맨 아래 '직접 입력' 줄로 재작성됐다. `category-visa`(신규)는 서울 0원이라 퍼센트가 없는 **금액 크기 목록**을 본다(`detail-visa-list` + `.*서울 기준은 0원으로 봅니다.*`, 비자는 Compare 6번째 카드라 `scrollUntilVisible` 필요).
 - **관찰(ADR-089, 신규 1개):** `city-pair-tuition` — 도시끼리 학비 상세. 도시마다 선택 줄 1개(`detail-picker-city-vancouver` / `-toronto`), 서울 모드의 `detail-picker-change-tuition` 줄은 없음, hero caption 은 `학비 · 선택 항목`. 밴쿠버만 SFU 로 바꿔도 토론토 선택값은 그대로다(시트에 토론토 학교만 뜨고 SFU 는 없다).
-- **리스크(도시끼리 학비):** 선택 줄에 적힌 학교명은 Pressable 의 `accessibilityLabel`('밴쿠버 학교 변경')에 가려 접근성 트리에 없다(GOTCHAS §5 — VoiceOver 로도 현재 선택을 읽을 수 없는 접근성 갭). 그래서 선택 반영은 **배수 텍스트**(`detail-row-tuition-pair-mult`)로 검증한다. 밴쿠버·토론토가 모두 CAD 라 KRW 환산이 약분돼 배수가 환율과 무관한 것이 전제다 — `↑1.3×`(UBC 45,000 vs U of T 60,000) → `↑1.9×`(SFU 32,000 vs 60,000). 학비 데이터가 갱신되면 두 리터럴도 갱신 필요.
+- **리스크(도시끼리 학비):** 선택 줄에 적힌 학교명은 Pressable 의 `accessibilityLabel`('밴쿠버 학교 변경')에 가려 접근성 트리에 없다(GOTCHAS §5 — VoiceOver 로도 현재 선택을 읽을 수 없는 접근성 갭). 그래서 선택 반영은 **차이 텍스트**(`detail-row-tuition-pair-diff` — ADR-103 step 5 로 배수 `-mult` 에서 바뀌었다)로 검증한다. 밴쿠버·토론토가 모두 CAD 라 KRW 환산이 약분돼 차이가 환율과 무관한 것이 전제다 — `+33%`(UBC 45,000 vs U of T 60,000) → `+88%`(SFU 32,000 vs 60,000). 학비 데이터가 갱신되면 두 리터럴도 갱신 필요.
 - **리스크(중요):**
   - `tax-nodata` 는 **deep link**(`overseascost://detail/vancouver/tax`)에 의존한다. tax 카드가 어디에도 안 떠(데이터 전무) UI 로는 도달 불가하기 때문. dev client 에서 openLink 라우팅이 앱 내부로 이어지지 않으면(런처 가로채기) 이 flow 는 **'데이터 추가 전 검증 보류'**로 처리하고 TESTING §18-A 에 사유 기록.
-  - 섹션 testID 에 한글 라벨 사용(`detail-section-외식` 등). 대부분의 iOS accessibilityIdentifier 는 유니코드를 허용하나, 혹시 매칭 실패 시 텍스트 assert(예: '외식')로 대체 가능.
+  - ~~섹션 testID 에 한글 라벨 사용(`detail-section-외식` 등)~~ — ADR-103 step 6 으로 `detail-section-*` 이 전부 없어졌다. 지금 상세의 앵커는 `detail-<카테고리>-list` / `detail-row-<키>` 다. 한글 testID 는 시트(`detail-tuition-sheet-preset-<학교>`)에만 남아 있다.
   - 학교 preset testID 는 `detail-tuition-sheet-preset-UBC/SFU/BCIT`(data/all.json 밴쿠버 기준). 데이터 갱신으로 학교명이 바뀌면 이 리터럴도 갱신 필요.
 - **리스크(광고, ADR-077):** 하단 배너(로드 시 높이 발생)로 스크롤 거리가 달라질 수 있음. 스크린샷에 'Test Ad' 라벨은 정상(dev 빌드).
 
@@ -86,14 +89,46 @@ npm run e2e                               # 전체 (smoke + flows/**)
 - **ADR-071 파급(2026-09-07):** `menu-sources`·`menu-privacy` 가 외부 링크에서 **인앱 화면 push** 로 바뀌었다. 설정에서 앱 밖으로 나가는 메뉴는 `menu-feedback`(mailto) 하나뿐이라 `external-links` 를 그 대상으로 재작성했다. 이전 판본은 `menu-privacy` 탭 후 `launchApp` → 홈을 단정했는데, 인앱 push 로 바뀐 뒤에도 `launchApp` 이 콜드스타트로 홈에 착지시켜 **통과하면서 아무것도 검증하지 않는 false-green** 이었다. 인앱 화면 검증은 08 배치가 담당.
 
 ### 07-visual-a11y
-- **관찰:** 7개 화면 스크린샷(온보딩/홈/Compare/상세×2/시트/설정). Hot tint·색·레이아웃·그림자 등 **색/픽셀은 사람이 눈으로 리뷰**.
-- **산출물:** `.maestro/.artifacts/` 에 `01-onboarding.png` … `10-privacy.png` (10컷). 리뷰 후 UI_GUIDE 대비 시각 회귀 판단.
+- **관찰:** 화면 스크린샷(온보딩/홈/Compare/상세×3/시트/설정/출처×2/처리방침). Hot tint·색·레이아웃·그림자 등 **색/픽셀은 사람이 눈으로 리뷰**.
+- **산출물:** `.maestro/.artifacts/` 에 `01-onboarding.png` … `11-detail-rent.png` (11컷). 리뷰 후 UI_GUIDE 대비 시각 회귀 판단.
+- **고침(2026-12-14):** `source-city-topbar-back` 뒤에 §8 재탭 가드가 없어 `sources-screen` 단정이 떨어졌다(09 컷 직후의 첫 탭 — 탭은 COMPLETED 인데 내비게이션이 유실). 같은 파일의 다른 세 탭과 같은 `runFlow: when visible` 가드를 붙여 해결.
+- **관찰(ADR-103 step 7):** 상세의 세 모양을 모두 담는다 — 차이 목록(`04-detail-food`) · 고르는 목록(`11-detail-rent`, 신규) · 금액 크기 목록(`05-detail-tuition`). 월세는 Compare 첫 카드라 스크롤 없이 탭할 수 있고 Hot tint 확인 컷이기도 하다.
 - **리스크(광고, ADR-077):** 하단 배너(로드 시 높이 발생)로 스크롤 거리가 달라질 수 있음. 스크린샷에 'Test Ad' 라벨은 정상(dev 빌드).
 - 08~10 컷은 ADR-071 신규 화면(출처 목록/도시별 출처/처리방침). 도시는 **밴쿠버** — 학비·비자 출처가 있어 도시별 공공 출처가 실제로 렌더되는지 함께 본다.
 
 ### 08-sources-privacy (ADR-071 신규 화면)
 - **관찰:** 설정 → `/sources` → `/sources/[cityId]` 2단계 드릴다운, 설정 → `/privacy`.
 - **리스크:** 앵커 도시 선택이 데이터 소스에 민감하다. 밴쿠버는 **번들 시드에만 `tax` 출처가 있고** 원격 전량 데이터에는 21개 도시 모두 `tax` 가 0건이라, 밴쿠버를 앵커로 쓰면 `source-group-tax` 존재 여부가 갈려 flaky 해진다 → `sources-drilldown` 은 **서울** 고정. 처리방침은 정본(`src/lib/privacyPolicy.json`) 개정에 flow 가 끌려가지 않도록 문구 리터럴 대신 구조(섹션 수·번호·블록 testID)와 날짜 **형식**만 단정한다.
+
+---
+
+## 1-A. 실기 미검증 flow (2026-12-14, ADR-103 step 7 기준)
+
+아래 flow 는 **저작·`check-syntax` 는 끝났지만 시뮬레이터 실기 통과 기록이 없다** (`docs/TESTING.md §18-A.3`
+에서 `[ ]`). 전부 **한 가지 원인**으로 묶인다 — 비교 탭 선택 화면의 도시 목록 시트다.
+
+| flow | 막히는 지점 | 비고 |
+| --- | --- | --- |
+| `common/open-vancouver-toronto-compare.yaml` | `compare-tab-picker-body is visible` 단정 실패 (시트는 스크린샷상 열려 있다) | 아래 두 flow 가 이 서브플로우를 `runFlow` 한다 |
+| `03-compare/city-pair.yaml` | 위 서브플로우 | ADR-089 |
+| `05-detail/city-pair-tuition.yaml` | 위 서브플로우 | ADR-089 + ADR-103 step 5 (차이 `+33%`→`+88%`) |
+| `03-compare/city-pair-seoul-normalize.yaml` | 같은 선택 화면·같은 시트(`compare-tab-picker-body`)를 직접 단정 | ADR-089 |
+| `04-favorites-recent/tabs-compare-empty.yaml` | 비교 탭 선택 화면 | ADR-089 |
+| `04-favorites-recent/tabs-compare-select.yaml` | 비교 탭 선택 화면 | ADR-089 |
+
+- **ADR-103(상세·비교 재구성) 과 무관한 기존 결함이다.** 비교 탭 화면(`app/(tabs)/compare.tsx`)·`BottomSheet` 는
+  이 phase 의 diff 에 없고, 같은 지점에서 막히는 `city-pair.yaml` 은 ADR-089 때부터 `[ ]` 였다 (2026-11-27
+  city-pair-compare step 4 는 Release 빌드라 실기 검증 자체를 못 했다 — §0 의 ⚠).
+- 접근성 트리에서 `compare-tab-picker-body` 가 어떻게 잡히는지부터 확인해야 한다(`maestro hierarchy`).
+  시트 자식이 접근성에 안 잡히는 GOTCHAS §3·§5 와 같은 계열일 가능성이 높다 — 그렇다면 앵커를
+  `…-backdrop` 이나 도시 행 testID 로 바꾸는 것이 해법이다. **별도 작업**(이 phase 범위 밖).
+- 나머지 03·05 flow 11개(`back-nav`·`multiplier-encoding`·`open-and-hero`·`unified-categories` + `category-food`·
+  `category-transport`·`category-visa`·`rent-inline-cycle`·`sources`·`tax-nodata`·`tuition-sheet`)는 2026-12-14
+  step 7 에서 실기 재통과했다. `07-visual-a11y/screenshots` 도 11컷 전부 통과.
+- **한 배치를 길게 돌리면 앱이 한 번씩 죽는다.** 2026-12-14 배치 실행에서 `category-food` 가
+  `Application … is not running`(launchApp 직후)으로, 뒤따른 `tax-nodata` 가 `home-screen` 단정으로 떨어졌는데
+  둘만 다시 돌리니 바로 통과했다. 상세 화면과 무관한 **런타임 flake** 다 — 배치가 통째로 실패하면 떨어진
+  flow 만 따로 한 번 더 돌려 보고 판단한다.
 
 ---
 
@@ -132,7 +167,7 @@ flow 는 **실제 구현 기준**으로 작성했다. 아래는 PRD/UI_GUIDE 스
 | 비교 탭 = 마지막 비교 도시로 이동(PRD) | 비교 탭 = 두 도시 선택 화면 (ADR-089) | 선택 화면 기준으로 검증 (`city-pair*`, `tabs-compare-*`) |
 | 페르소나 개념 전반(ADR-067로 폐기) | 온보딩=도시 선택 · Compare=통합 6 카테고리 · 설정=데이터 최신화 카드 | 도시 선택/통합 카테고리로 검증 |
 | hero ❓ '가정' 시트(Sheet A) | Compare hero 에 ❓ 없음(footer '항목 단가 합'만, ADR-075) | 미검증(구현 없음) |
-| '출처 보기' 모달(Sheet C) | Compare 는 비활성('준비 중'), 상세는 인라인 텍스트 | 상세 인라인 출처만 검증 |
+| '출처 보기' 모달(Sheet C) | 모달 없음. 상세·비교 모두 화면 하단 **출처 띠**(ADR-102 → ADR-103 step 4 — Compare 의 비활성 '출처 보기 →' 줄도 없어졌다) | 출처 띠(`detail-sources` / `compare-sources`)로 검증 |
 | 의료 카테고리 | 코드에 의료 카테고리 없음 | 미검증 |
 | 세금/실수령 해피패스 | tax 데이터 전무(21개 도시 모두) → 카드 숨김 | no-data 경로만(deep link) |
 | 오프라인/신선도 배지 | 화면에 배지 미구현 | 미검증 |

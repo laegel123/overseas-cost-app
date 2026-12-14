@@ -3,7 +3,7 @@
  */
 
 import { InvalidNumberError } from '../errors';
-import { priceDiff, summarizePriceDiffs } from '../priceDiff';
+import { BAR_MAX_SCALE_PCT, BAR_MIN_SCALE_PCT, priceDiff, summarizePriceDiffs } from '../priceDiff';
 
 describe('priceDiff', () => {
   describe('비슷 — 반올림한 차이가 ±5% 안', () => {
@@ -129,6 +129,34 @@ describe('summarizePriceDiffs', () => {
       { key: 'b', baseVal: 100, cityVal: 40 },
     ]);
     expect(s.maxAbsPct).toBeCloseTo(60, 5);
+  });
+
+  it('barScalePct — 최대 차이가 50~100% 면 최대 차이 그대로 (그 항목이 끝에 닿는다)', () => {
+    const s = summarizePriceDiffs([
+      { key: 'a', baseVal: 100, cityVal: 166 },
+      { key: 'b', baseVal: 100, cityVal: 40 },
+    ]);
+    expect(s.barScalePct).toBeCloseTo(66, 5);
+  });
+
+  it('barScalePct — 최대 차이가 100% 를 넘으면 100 (2배 넘는 항목은 끝까지, 숫자로 구분)', () => {
+    expect(summarizePriceDiffs(rows).maxAbsPct).toBeCloseTo(110, 5);
+    expect(summarizePriceDiffs(rows).barScalePct).toBe(BAR_MAX_SCALE_PCT);
+    expect(BAR_MAX_SCALE_PCT).toBe(100);
+  });
+
+  it('barScalePct — 차이가 모두 작으면 50 (막대가 끝까지 차지 않는다)', () => {
+    const s = summarizePriceDiffs([
+      { key: 'a', baseVal: 100, cityVal: 87 },
+      { key: 'b', baseVal: 100, cityVal: 90 },
+    ]);
+    expect(s.maxAbsPct).toBeCloseTo(13, 5);
+    expect(s.barScalePct).toBe(BAR_MIN_SCALE_PCT);
+    expect(BAR_MIN_SCALE_PCT).toBe(50);
+  });
+
+  it('barScalePct — 비교할 항목이 없어도 50 (0 으로 나누지 않는다)', () => {
+    expect(summarizePriceDiffs([]).barScalePct).toBe(50);
   });
 
   it('비싼 항목이 없으면 mostExpensive=null, 싼 항목이 없으면 cheapest=null', () => {

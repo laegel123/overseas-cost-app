@@ -1,5 +1,7 @@
-# UC(ADR-061): 학비 상세 → 학교 선택 시트. preset(UBC/SFU/BCIT) 선택 + 직접 입력.
+# UC(ADR-061 + ADR-103 결정 7): 학비 서울 기준 상세 — 학교는 **화면 목록**에서 바로 고르고,
+# 맨 아래 "직접 입력" 줄이 선택 시트를 입력 모드로 연다 (학교 목록 모드를 거치지 않는다).
 # 밴쿠버 tuition: UBC/SFU/BCIT (data/all.json 기준).
+# 파일 이름은 유지한다 (PLAN.md 배치 인덱스).
 appId: com.laegel.overseascostapp
 tags:
   - detail
@@ -9,31 +11,25 @@ tags:
 - runFlow: ../../common/open-vancouver-compare.yaml
 - tapOn:
     id: 'compare-pair-tuition'
-# testID 는 정규식으로 매칭되므로 라벨의 괄호를 이스케이프한다 (실제 id: '학교 (월 환산)').
 - assertVisible:
-    id: 'detail-section-학교 \(월 환산\)'
-# 시트 열기 → preset 선택
+    id: 'detail-tuition-list'
+# 기본 선택 = entries[0] = UBC (요약 카드 첫 줄). Maestro 텍스트 단정은 전체 매칭이라
+# 앞뒤를 `.*` 로 감싼다 (GOTCHAS §1).
+- assertVisible: '.*학비 · UBC.*'
+# 학교 줄 탭 → 시트 없이 바로 선택 (요약 카드가 따라 바뀐다)
 - tapOn:
-    id: 'detail-picker-change-tuition'
-- assertVisible:
-    id: 'detail-tuition-sheet-body'
-- assertVisible: '학교 선택'
-# preset 행은 accessibilityRole=button 으로 자식 텍스트가 라벨에 병합돼 순수 'UBC'/'SFU'
-# 텍스트 노드가 없다 — 행 testID 로 학교 목록 노출을 검증한다 (README 앵커 규약: testID 우선).
-- assertVisible:
-    id: 'detail-tuition-sheet-preset-UBC'
-- assertVisible:
-    id: 'detail-tuition-sheet-preset-SFU'
-- tapOn:
-    id: 'detail-tuition-sheet-preset-SFU'
+    id: 'detail-row-tuition-SFU'
 - assertNotVisible:
     id: 'detail-tuition-sheet-body'
-- assertVisible: '학비 · SFU'
-# 다시 열어 직접 입력
+- assertVisible: '.*학비 · SFU.*'
+# "직접 입력" 줄 → 시트가 **입력 모드**로 바로 열린다 (학교 목록이 아니다)
 - tapOn:
     id: 'detail-picker-change-tuition'
-- tapOn:
-    id: 'detail-tuition-sheet-custom-row'
+- assertVisible:
+    id: 'detail-tuition-sheet-body'
+- assertVisible: '학비 직접 입력'
+- assertNotVisible:
+    id: 'detail-tuition-sheet-preset-UBC'
 - tapOn:
     id: 'detail-tuition-sheet-custom-input'
 - inputText: '20000'
@@ -52,3 +48,5 @@ tags:
     id: 'detail-tuition-sheet-body'
 - assertVisible:
     id: 'detail-screen'
+# 저장한 직접 입력 값이 고른 줄이 된다 → 요약 카드 첫 줄이 바뀐다
+- assertVisible: '.*학비 · 직접 입력.*'

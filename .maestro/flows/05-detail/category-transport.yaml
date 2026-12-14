@@ -1,0 +1,39 @@
+# UC-1: Compare 교통 카드 → 항목 단위 상세. 환율 띠 + 요약 카드 + 차이순 목록 + 출처 (ADR-103 step 2).
+appId: com.laegel.overseascostapp
+tags:
+  - detail
+---
+- runFlow: ../../common/onboard.yaml
+- runFlow: ../../common/open-vancouver-compare.yaml
+# 교통은 Compare 카드 3번째라 화면 밖에 있을 수 있다 (식비는 2번째라 바로 보인다).
+- scrollUntilVisible:
+    element:
+      id: 'compare-pair-transport'
+    direction: DOWN
+- tapOn:
+    id: 'compare-pair-transport'
+- assertVisible:
+    id: 'detail-screen'
+- assertVisible:
+    id: 'detail-hero'
+# 요약 카드는 합계가 아니라 평균 차이다 (ADR-103 — 옛 남색 hero 의 만원 합계가 아님).
+- assertVisible: '평균'
+- assertVisible:
+    id: 'detail-rate'
+- assertVisible:
+    id: 'detail-transport-list'
+- assertVisible:
+    id: 'detail-row-monthlyPass'
+- scrollUntilVisible:
+    element:
+      id: 'detail-sources'
+    direction: DOWN
+# 뒤로가기 → Compare 복귀. TopBar 는 스크롤 영역 안이라 출처까지 내려가면 화면 밖이다.
+- scrollUntilVisible:
+    element:
+      id: 'detail-topbar-back'
+    direction: UP
+- tapOn:
+    id: 'detail-topbar-back'
+- assertVisible:
+    id: 'compare-screen'

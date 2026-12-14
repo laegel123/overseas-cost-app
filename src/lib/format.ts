@@ -211,28 +211,12 @@ export function computeMultiplier(
 }
 
 /**
- * 두 값의 막대 폭 비율을 [0, 1] 로 계산. 합 0 이면 0.5 / 0.5 반환 (UI 가
- * "둘 다 0" 을 시각적으로 표현).
- */
-export function computeBarPcts(
-  seoulVal: number,
-  cityVal: number,
-): { swPct: number; cwPct: number } {
-  const total = seoulVal + cityVal;
-  if (total === 0) return { swPct: 0.5, cwPct: 0.5 };
-  return { swPct: seoulVal / total, cwPct: cityVal / total };
-}
-
-/**
  * 배수 + hot 상태에 따른 텍스트 색상 — `ComparePair` / `FavCard` / `RecentRow`
  * 공통 정책. 디자인 spec (design/README.md §2·§3):
  * - hot → orange (강조)
  * - '신규' → navy (mid, 비교 불가지만 텍스트는 정보 가치)
  * - 표시값 ≤ 1.0 (cool 또는 동일) → gray-2 (de-emphasis)
  * - 그 외 (mid, mult > 1) → navy
- *
- * `GroceryRow` 는 디자인 의도상 cool/mid 구분 없이 단순 `'gray'` 를 사용 — 본
- * 헬퍼 미사용 (design/README.md §4 명시).
  *
  * `isHot` / `formatMultiplier` 와 동일하게 잘못된 입력 (NaN / 0 / 음수 / Infinity)
  * 을 silent fallback 없이 차단 — exported 퍼블릭 API 안전성 (PR #16 review 이슈 3).

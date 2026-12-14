@@ -1,17 +1,14 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import { ComparePair, type ComparePairProps } from '../ComparePair';
 
 const defaultProps: ComparePairProps = {
   category: 'rent',
   label: '월세',
-  sLabel: '서울',
-  sValue: '60만',
-  cLabel: '밴쿠버',
-  cValue: '135만',
-  mult: 2.3,
-  swPct: 0.4,
-  cwPct: 1.0,
+  baseLabel: '서울 776,667원',
+  cityValue: '1,605,578원',
+  diff: { kind: 'up', label: '+66%' },
+  barRatio: 0.6,
   testID: 'compare-pair',
 };
 
@@ -20,213 +17,197 @@ function renderPair(overrides: Partial<ComparePairProps> = {}) {
 }
 
 describe('ComparePair', () => {
-  describe('Hot 규칙 (경계값) — 표시값 (rounded) 기반', () => {
-    it('mult=1.94 → not hot (반올림 1.9, icon bg-light)', () => {
-      renderPair({ mult: 1.94 });
-      const iconBox = screen.getByTestId('compare-pair-icon-box');
-      expect(iconBox.props.className).toContain('bg-light');
-      expect(iconBox.props.className).not.toContain('bg-orange-soft');
+  describe('금액 · 차이 표기 (ADR-103 — 원 단위 + 퍼센트 차이)', () => {
+    it('기준 금액 한 줄 / 대상 금액 / 차이 표기 렌더', () => {
+      renderPair();
+      const card = screen.getByTestId('compare-pair');
+      expect(within(card).getByText('월세')).toBeTruthy();
+      expect(within(card).getByText('서울 776,667원')).toBeTruthy();
+      expect(within(card).getByText('1,605,578원')).toBeTruthy();
+      expect(within(card).getByTestId('compare-pair-diff').props.children).toBe('+66%');
     });
 
-    it('mult=1.95 → hot (반올림 2.0, formatMultiplier 와 일관 — PR #16 review 이슈 1)', () => {
-      renderPair({ mult: 1.95 });
-      const iconBox = screen.getByTestId('compare-pair-icon-box');
-      expect(iconBox.props.className).toContain('bg-orange-soft');
+    it('비쌈 → 주황 막대 + 주황 글자', () => {
+      renderPair({ diff: { kind: 'up', label: '+66%' } });
+      expect(screen.getByTestId('compare-pair-bar').props.className).toContain(
+        'bg-orange',
+      );
+      expect(screen.getByTestId('compare-pair-diff').props.className).toContain(
+        'text-orange',
+      );
     });
 
-    it('mult=1.99 → hot (반올림 2.0)', () => {
-      renderPair({ mult: 1.99 });
-      const iconBox = screen.getByTestId('compare-pair-icon-box');
-      expect(iconBox.props.className).toContain('bg-orange-soft');
+    it('쌈 → 청록 막대 + 청록 글자', () => {
+      renderPair({ diff: { kind: 'down', label: '−46%' } });
+      expect(screen.getByTestId('compare-pair-bar').props.className).toContain('bg-teal');
+      expect(screen.getByTestId('compare-pair-diff').props.className).toContain(
+        'text-teal',
+      );
     });
 
-    it('mult=2.0 → hot (icon bg-orange-soft, mult orange)', () => {
-      renderPair({ mult: 2.0 });
-      const iconBox = screen.getByTestId('compare-pair-icon-box');
-      expect(iconBox.props.className).toContain('bg-orange-soft');
+    it('비슷 → 회색 표시 + 회색 글자', () => {
+      renderPair({ diff: { kind: 'same', label: '비슷' } });
+      expect(screen.getByTestId('compare-pair-bar').props.className).toContain(
+        'bg-gray-2',
+      );
+      expect(screen.getByTestId('compare-pair-diff').props.className).toContain(
+        'text-gray-2',
+      );
     });
 
-    it('mult=2.01 → hot', () => {
-      renderPair({ mult: 2.01 });
-      const iconBox = screen.getByTestId('compare-pair-icon-box');
-      expect(iconBox.props.className).toContain('bg-orange-soft');
+    it('막대 길이 = barRatio (기준선 한쪽 폭 대비)', () => {
+      renderPair({ barRatio: 0.35 });
+      expect(screen.getByTestId('compare-pair-bar').props.style).toMatchObject({
+        width: '35%',
+      });
     });
 
-    it('mult=10.0 → hot', () => {
-      renderPair({ mult: 10.0 });
-      const iconBox = screen.getByTestId('compare-pair-icon-box');
-      expect(iconBox.props.className).toContain('bg-orange-soft');
+    it('막대 방향 — 비쌈은 기준선 오른쪽, 쌈은 왼쪽 (DiffRow 와 같은 조각)', () => {
+      renderPair({ diff: { kind: 'up', label: '2.1배' } });
+      expect(barColumn().props.className).toContain('items-start');
+
+      renderPair({ diff: { kind: 'down', label: '−46%' } });
+      expect(barColumn().props.className).toContain('items-end');
     });
 
-    it('mult=0.5 → not hot (cool)', () => {
-      renderPair({ mult: 0.5 });
-      const iconBox = screen.getByTestId('compare-pair-icon-box');
-      expect(iconBox.props.className).toContain('bg-light');
-    });
-  });
-
-  describe('Hot prop override', () => {
-    it('hot=true 강제 (mult=1.5) → orange', () => {
-      renderPair({ mult: 1.5, hot: true });
-      const iconBox = screen.getByTestId('compare-pair-icon-box');
-      expect(iconBox.props.className).toContain('bg-orange-soft');
-    });
-
-    it('hot=false 강제 (mult=3.0) → not hot', () => {
-      renderPair({ mult: 3.0, hot: false });
-      const iconBox = screen.getByTestId('compare-pair-icon-box');
-      expect(iconBox.props.className).toContain('bg-light');
-      expect(iconBox.props.className).not.toContain('bg-orange-soft');
-    });
-
-    it('hot 미지정 → 자동 판정 (isHot)', () => {
-      renderPair({ mult: 2.5 });
-      const iconBox = screen.getByTestId('compare-pair-icon-box');
-      expect(iconBox.props.className).toContain('bg-orange-soft');
-    });
-  });
-
-  describe('신규 케이스', () => {
-    it('mult="신규" → "신규" 표기', () => {
-      renderPair({ mult: '신규' });
-      const multText = screen.getByTestId('compare-pair-mult');
-      expect(multText.props.children).toBe('신규');
-    });
-
-    it('mult="신규" → not hot (navy color)', () => {
-      renderPair({ mult: '신규' });
-      const iconBox = screen.getByTestId('compare-pair-icon-box');
-      expect(iconBox.props.className).toContain('bg-light');
-    });
-
-    it('mult="신규" + hot=true override → orange-soft 아이콘 (PR #16 review 이슈 3)', () => {
-      renderPair({ mult: '신규', hot: true });
-      const iconBox = screen.getByTestId('compare-pair-icon-box');
-      expect(iconBox.props.className).toContain('bg-orange-soft');
-      const multText = screen.getByTestId('compare-pair-mult');
-      expect(multText.props.children).toBe('신규');
-      expect(multText.props.className).toContain('text-orange');
-    });
-  });
-
-  describe('mult=null — 한쪽 도시 값 결측 (ADR-089)', () => {
-    // 도시끼리 비교에서 한쪽 값이 없으면 호출부가 값 자리에 `—` 를, 배수에 null 을
-    // 넘긴다. 결측을 0 으로 바꿔 배수를 꾸미지 않는다 (CLAUDE.md 에러 삼킴 금지).
-
-    it('mult=null → 배수 영역 미렌더 (값은 그대로 표시)', () => {
-      renderPair({ mult: null, sValue: '127.4만원', cValue: '\u2014' });
+    it('만원 표기·배수(`↑1.9×`) 는 쓰지 않는다 — 옛 `-mult` testID 없음', () => {
+      renderPair();
       expect(screen.queryByTestId('compare-pair-mult')).toBeNull();
-      expect(screen.getByText('127.4만원')).toBeTruthy();
-      expect(screen.getByText('\u2014')).toBeTruthy();
+      expect(screen.queryByTestId('compare-pair-bar-seoul')).toBeNull();
+      expect(screen.queryByTestId('compare-pair-bar-city')).toBeNull();
     });
 
-    it('mult=null → not hot (아이콘 bg-light), 라벨·막대는 그대로', () => {
-      renderPair({ mult: null, swPct: 1.0, cwPct: 0 });
+    it('글자는 한 줄 + 폭에 맞춰 축소 — 긴 도시명·큰 금액을 잘라내지 않는다', () => {
+      renderPair({
+        baseLabel: '샌프란시스코 3,689,000원',
+        cityValue: '12,345,678원',
+        diff: { kind: 'up', label: '2.1배' },
+      });
+      for (const text of ['샌프란시스코 3,689,000원', '12,345,678원', '2.1배']) {
+        const node = screen.getByText(text);
+        expect(node.props.numberOfLines).toBe(1);
+        expect(node.props.adjustsFontSizeToFit).toBe(true);
+      }
+    });
+  });
+
+  describe('Hot 규칙 — 아이콘 박스 tint (판정은 호출부의 isHot, CLAUDE.md)', () => {
+    it('hot=true ("N.N배" 카드) → 아이콘 박스 orange tint', () => {
+      renderPair({ diff: { kind: 'up', label: '2.1배' }, hot: true });
+      const iconBox = screen.getByTestId('compare-pair-icon-box');
+      expect(iconBox.props.className).toContain('bg-orange-soft');
+      expect(iconBox.props.className).not.toContain('bg-light');
+    });
+
+    it('hot=false → tint 없음 (bg-light)', () => {
+      renderPair({ diff: { kind: 'up', label: '+66%' }, hot: false });
+      const iconBox = screen.getByTestId('compare-pair-icon-box');
+      expect(iconBox.props.className).toContain('bg-light');
+      expect(iconBox.props.className).not.toContain('bg-orange-soft');
+    });
+
+    it('hot 미지정 → tint 없음 (카드가 배수를 스스로 판정하지 않는다)', () => {
+      renderPair({ diff: { kind: 'up', label: '2.1배' } });
       expect(screen.getByTestId('compare-pair-icon-box').props.className).toContain(
         'bg-light',
       );
-      expect(screen.getByText('월세')).toBeTruthy();
-      expect(screen.getByTestId('compare-pair-bar-seoul')).toBeTruthy();
-      expect(screen.queryByTestId('compare-pair-bar-city')).toBeNull();
-    });
-
-    it('mult=null + hot=true override → 아이콘만 orange (배수는 여전히 미렌더)', () => {
-      renderPair({ mult: null, hot: true });
-      expect(screen.getByTestId('compare-pair-icon-box').props.className).toContain(
-        'bg-orange-soft',
-      );
-      expect(screen.queryByTestId('compare-pair-mult')).toBeNull();
-    });
-
-    it('mult=null + 토글 → Switch 는 그대로 렌더', () => {
-      renderPair({ mult: null, included: false, onToggleInclude: jest.fn() });
-      expect(screen.getByTestId('compare-pair-toggle').props.value).toBe(false);
-      expect(screen.getByTestId('compare-pair-excluded-badge')).toBeTruthy();
-      expect(screen.queryByTestId('compare-pair-mult')).toBeNull();
     });
   });
 
-  describe('막대 폭', () => {
-    it('sw=0.4, cw=1.0 → 막대 정상 렌더', () => {
-      renderPair({ swPct: 0.4, cwPct: 1.0 });
-      const seoulBar = screen.getByTestId('compare-pair-bar-seoul');
-      const cityBar = screen.getByTestId('compare-pair-bar-city');
-      expect(seoulBar.props.style.width).toBe('40%');
-      expect(cityBar.props.style.width).toBe('100%');
+  describe('결측 — 한쪽 도시 값 없음 (ADR-089)', () => {
+    // 도시끼리 비교에서 한쪽 값이 없으면 호출부가 값 자리에 `—`, `diff` 에 null 을 넘긴다.
+    // 결측을 0 으로 바꿔 차이를 꾸미지 않는다 (CLAUDE.md 에러 삼킴 금지).
+
+    it('diff=null → 차이 표기·막대 미렌더, 금액은 그대로', () => {
+      renderPair({ diff: null, baseLabel: '밴쿠버 1,274,000원', cityValue: '—' });
+      expect(screen.queryByTestId('compare-pair-diff')).toBeNull();
+      expect(screen.queryByTestId('compare-pair-bar')).toBeNull();
+      expect(screen.getByText('밴쿠버 1,274,000원')).toBeTruthy();
+      expect(screen.getByText('—')).toBeTruthy();
+      expect(screen.queryByText('0원')).toBeNull();
     });
 
-    it('sw=0.0, cw=1.0 → 서울 막대 미표시', () => {
-      renderPair({ swPct: 0.0, cwPct: 1.0 });
-      expect(screen.queryByTestId('compare-pair-bar-seoul')).toBeNull();
-      expect(screen.getByTestId('compare-pair-bar-city')).toBeTruthy();
+    it('기준 쪽 결측도 같은 모양 (`—` 는 기준 금액 줄 안에)', () => {
+      renderPair({ diff: null, baseLabel: '밴쿠버 —', cityValue: '1,827,000원' });
+      expect(screen.getByText('밴쿠버 —')).toBeTruthy();
+      expect(screen.queryByTestId('compare-pair-diff')).toBeNull();
     });
 
-    it('sw=1.0, cw=0.5 → 정상', () => {
-      renderPair({ swPct: 1.0, cwPct: 0.5 });
-      const seoulBar = screen.getByTestId('compare-pair-bar-seoul');
-      const cityBar = screen.getByTestId('compare-pair-bar-city');
-      expect(seoulBar.props.style.width).toBe('100%');
-      expect(cityBar.props.style.width).toBe('50%');
+    it('diff=null + 토글 → Switch·"제외됨" 배지는 그대로 렌더', () => {
+      renderPair({
+        diff: null,
+        cityValue: '—',
+        included: false,
+        onToggleInclude: jest.fn(),
+      });
+      expect(screen.getByTestId('compare-pair-toggle').props.value).toBe(false);
+      expect(screen.getByTestId('compare-pair-excluded-badge')).toBeTruthy();
+      expect(screen.queryByTestId('compare-pair-diff')).toBeNull();
+    });
+  });
+
+  describe('서울 0원 카드 — 금액만 (ADR-103 결정 7)', () => {
+    // 서울 학비·비자는 정책상 0원이라 퍼센트의 기준이 없다. 서울과 견주지 않는다.
+
+    it('baseLabel=null → 왼쪽 "서울 기준 0원" + 오른쪽 금액만', () => {
+      renderPair({
+        category: 'tuition',
+        label: '학비',
+        baseLabel: null,
+        cityValue: '3,607,500원',
+        diff: null,
+      });
+      expect(screen.getByText('서울 기준 0원')).toBeTruthy();
+      expect(screen.getByText('3,607,500원')).toBeTruthy();
     });
 
-    it('범위 벗어난 값 → clamp + warn', () => {
-      const warnSpy = jest.spyOn(console, 'warn').mockImplementation();
-      renderPair({ swPct: 1.5, cwPct: -0.2 });
-      expect(warnSpy).toHaveBeenCalledWith(
-        expect.stringContaining('[ComparePair] swPct out of [0,1]'),
+    it('차이 표기·막대·아이콘 tint 없음, 옛 "신규" 글자도 없음', () => {
+      renderPair({
+        category: 'visa',
+        label: '비자/정착',
+        baseLabel: null,
+        cityValue: '1,617,000원',
+        diff: null,
+      });
+      expect(screen.queryByTestId('compare-pair-diff')).toBeNull();
+      expect(screen.queryByTestId('compare-pair-bar')).toBeNull();
+      expect(screen.getByTestId('compare-pair-icon-box').props.className).toContain(
+        'bg-light',
       );
-      expect(warnSpy).toHaveBeenCalledWith(
-        expect.stringContaining('[ComparePair] cwPct out of [0,1]'),
-      );
-      const seoulBar = screen.getByTestId('compare-pair-bar-seoul');
-      expect(seoulBar.props.style.width).toBe('100%');
-      expect(screen.queryByTestId('compare-pair-bar-city')).toBeNull();
-      warnSpy.mockRestore();
+      expect(screen.queryByText('신규')).toBeNull();
+      expect(screen.queryByText('서울 0원')).toBeNull();
+    });
+
+    it('차이를 함께 넘겨도 그리지 않는다 (기준이 0원이면 비교하지 않는다)', () => {
+      renderPair({ baseLabel: null, diff: { kind: 'up', label: '2.1배' }, hot: true });
+      expect(screen.queryByTestId('compare-pair-diff')).toBeNull();
+      expect(screen.queryByTestId('compare-pair-bar')).toBeNull();
+    });
+
+    it('토글·탭은 다른 카드와 같다', () => {
+      const onPress = jest.fn();
+      const onToggleInclude = jest.fn();
+      renderPair({ baseLabel: null, diff: null, onPress, onToggleInclude });
+      fireEvent.press(screen.getByRole('button'));
+      expect(onPress).toHaveBeenCalledTimes(1);
+      fireEvent(screen.getByTestId('compare-pair-toggle'), 'valueChange', false);
+      expect(onToggleInclude).toHaveBeenCalledWith(false);
     });
   });
 
   describe('Icon 매핑', () => {
-    const categories: { category: ComparePairProps['category']; icon: string }[] = [
-      { category: 'rent', icon: 'house' },
-      { category: 'food', icon: 'fork' },
-      { category: 'transport', icon: 'bus' },
-      { category: 'tuition', icon: 'graduation' },
-      { category: 'tax', icon: 'briefcase' },
-      { category: 'visa', icon: 'passport' },
+    const categories: ComparePairProps['category'][] = [
+      'rent',
+      'food',
+      'transport',
+      'tuition',
+      'tax',
+      'visa',
     ];
 
-    it.each(categories)('category=$category → $icon icon', ({ category }) => {
+    it.each(categories)('category=%s → 아이콘 박스 렌더', (category) => {
       renderPair({ category });
       expect(screen.getByTestId('compare-pair-icon-box')).toBeTruthy();
-    });
-  });
-
-  describe('텍스트 렌더링', () => {
-    it('라벨 / 값 표시', () => {
-      renderPair();
-      expect(screen.getByText('월세')).toBeTruthy();
-      expect(screen.getByText('서울')).toBeTruthy();
-      expect(screen.getByText('60만')).toBeTruthy();
-      expect(screen.getByText('밴쿠버')).toBeTruthy();
-      expect(screen.getByText('135만')).toBeTruthy();
-    });
-
-    it('mult 포매팅 — 2.3 → "↑2.3×"', () => {
-      renderPair({ mult: 2.3 });
-      const multText = screen.getByTestId('compare-pair-mult');
-      expect(multText.props.children).toBe('↑2.3×');
-    });
-
-    it('mult=1.0 → "1.0×" (화살표 없음, gray-2)', () => {
-      renderPair({ mult: 1.0 });
-      const multText = screen.getByTestId('compare-pair-mult');
-      expect(multText.props.children).toBe('1.0×');
-    });
-
-    it('mult=0.8 → "↓0.8×" (cool)', () => {
-      renderPair({ mult: 0.8 });
-      const multText = screen.getByTestId('compare-pair-mult');
-      expect(multText.props.children).toBe('↓0.8×');
     });
   });
 
@@ -260,6 +241,7 @@ describe('ComparePair', () => {
       const { testID: _, ...propsWithoutTestID } = defaultProps;
       render(<ComparePair {...propsWithoutTestID} />);
       expect(screen.queryByTestId('compare-pair')).toBeNull();
+      expect(screen.queryByTestId('compare-pair-diff')).toBeNull();
     });
   });
 
@@ -330,25 +312,6 @@ describe('ComparePair', () => {
   });
 
   describe('토글 접근성 구조 (e2e-defects step 2)', () => {
-    /** testID 요소의 조상 체인을 루트까지 배열로 수집. */
-    function ancestorsOf(testID: string): ReturnType<typeof screen.getByTestId>[] {
-      const chain: ReturnType<typeof screen.getByTestId>[] = [];
-      let node = screen.getByTestId(testID).parent;
-      while (node !== null) {
-        chain.push(node);
-        node = node.parent;
-      }
-      return chain;
-    }
-
-    /** 조상들의 className 을 하나의 문자열로 (레이아웃 클래스 존재 여부 단정용). */
-    function ancestorClassNames(testID: string): string {
-      return ancestorsOf(testID)
-        .map((node) => node.props.className)
-        .filter((cn) => typeof cn === 'string')
-        .join(' ');
-    }
-
     it('included=true → accessibilityState.checked=true', () => {
       renderPair({ included: true, onToggleInclude: jest.fn() });
       const toggle = screen.getByTestId('compare-pair-toggle');
@@ -390,9 +353,7 @@ describe('ComparePair', () => {
 
     it('불변식 B — onPress 미지정 시 button 요소 없이도 토글은 렌더', () => {
       const { onPress: _, ...propsWithoutOnPress } = defaultProps;
-      render(
-        <ComparePair {...propsWithoutOnPress} onToggleInclude={jest.fn()} />,
-      );
+      render(<ComparePair {...propsWithoutOnPress} onToggleInclude={jest.fn()} />);
       expect(screen.queryByRole('button')).toBeNull();
       expect(screen.getByTestId('compare-pair-toggle')).toBeTruthy();
     });
@@ -407,126 +368,78 @@ describe('ComparePair', () => {
     });
 
     // 여백 값은 iOS Switch 실측 폭 63pt + right-3(12pt) = 75pt 를 덮어야 한다.
-    // mr-14(56px) 은 16pt 부족해 배수 텍스트가 Switch 에 가려졌다 (실측 회귀).
-    it('불변식 C — 토글이 있으면 배수 텍스트 우측에 Switch 폭만큼 여백 (mr-20 = 80px ≥ 75pt)', () => {
+    // 옛 판본은 배수 텍스트에 mr-14(56px) 를 줘 16pt 부족해 글자가 가려졌다 (실측 회귀).
+    // ADR-103 으로 배수 텍스트가 없어진 뒤에도 머리 줄(라벨·배지) 이 Switch 밑으로
+    // 들어가면 안 되므로 같은 폭을 머리 줄 오른쪽 padding 으로 남긴다.
+    it('불변식 C — 토글이 있으면 머리 줄 오른쪽에 Switch 폭만큼 여백 (pr-20 = 80px ≥ 75pt)', () => {
       renderPair({ onToggleInclude: jest.fn() });
-      expect(ancestorClassNames('compare-pair-mult')).toContain('mr-20');
+      expect(headerClassName()).toContain('pr-20');
     });
 
-    it('불변식 C — 여백이 Switch 를 덮기에 부족한 mr-14 로 되돌아가지 않는다', () => {
+    it('불변식 C — 여백이 Switch 를 덮기에 부족한 pr-14 로 되돌아가지 않는다', () => {
       renderPair({ onToggleInclude: jest.fn() });
-      expect(ancestorClassNames('compare-pair-mult')).not.toContain('mr-14');
+      expect(headerClassName()).not.toContain('pr-14');
     });
 
     it('불변식 C — 토글이 없으면 여백도 없음', () => {
       renderPair();
-      expect(ancestorClassNames('compare-pair-mult')).not.toContain('mr-20');
+      expect(headerClassName()).not.toContain('pr-20');
     });
   });
 
-  describe('막대 영역 레이아웃 (e2e-defects step 3)', () => {
-    type Node = ReturnType<typeof screen.getByText>;
-
-    /** host(View/Text) 조상만 루트까지 수집 — composite 래퍼는 건너뛴다. */
-    function hostAncestorsOf(node: Node): Node[] {
-      const chain: Node[] = [];
-      let current = node.parent;
-      while (current !== null) {
-        if (typeof current.type === 'string') chain.push(current);
-        current = current.parent;
-      }
-      return chain;
-    }
-
-    /** 막대 행 3컬럼 (라벨 / 막대 / 값) 컨테이너. */
-    function columns(): { label: Node; bar: Node; value: Node } {
-      return {
-        label: hostAncestorsOf(screen.getByText(defaultProps.sLabel))[1],
-        bar: hostAncestorsOf(screen.getByTestId('compare-pair-bar-seoul'))[2],
-        value: hostAncestorsOf(screen.getByText(defaultProps.sValue))[1],
-      };
-    }
-
-    it('불변식 A — 라벨·값에 고정 폭 클래스(w-7 / w-14) 없음', () => {
+  describe('몸통 레이아웃 (카드끼리 기준선 정렬)', () => {
+    it('바깥 두 열은 고정 폭, 막대가 남는 폭을 흡수 → 카드 6개의 기준선이 같은 x', () => {
       renderPair();
-      [
-        defaultProps.sLabel,
-        defaultProps.cLabel,
-        defaultProps.sValue,
-        defaultProps.cValue,
-      ].forEach((text) => {
-        const className = screen.getByText(text).props.className as string;
-        expect(className).not.toContain('w-7');
-        expect(className).not.toContain('w-14');
-      });
+      const base = hostAncestorsOf(screen.getByText('서울 776,667원'))[0];
+      const value = hostAncestorsOf(screen.getByText('1,605,578원'))[0];
+      expect(base.props.className).toBe('w-[112px]');
+      expect(value.props.className).toBe('w-[72px] items-end');
+      expect(barRoot().props.className).toContain('flex-1');
     });
 
-    it('불변식 A — 라벨·값 컬럼은 내용 폭(shrink-0), 막대 컬럼이 남는 폭 흡수(flex-1 min-w-0)', () => {
-      renderPair();
-      const { label, bar, value } = columns();
-      expect(label.props.className).toContain('shrink-0');
-      expect(value.props.className).toContain('shrink-0');
-      expect(value.props.className).toContain('items-end');
-      expect(bar.props.className).toContain('flex-1');
-      expect(bar.props.className).toContain('min-w-0');
-    });
-
-    it('불변식 A — 긴 도시명·금액이 생략 없이 그대로 렌더 (numberOfLines=1 안전망 유지)', () => {
-      renderPair({
-        sValue: '368.9만원',
-        cLabel: '샌프란시스코',
-        cValue: '1234.5만원',
-      });
-      ['서울', '368.9만원', '샌프란시스코', '1234.5만원'].forEach((text) => {
-        const node = screen.getByText(text);
-        expect(node.props.children).toBe(text);
-        expect(node.props.numberOfLines).toBe(1);
-      });
-    });
-
-    it('불변식 B — 세 컬럼의 행 간격(gap-1.5) 과 셀 높이(h-4 justify-center) 가 동일 (두 막대 x 정렬)', () => {
-      renderPair({ cLabel: '샌프란시스코', cValue: '1234.5만원' });
-      Object.values(columns()).forEach((column) => {
-        expect(column.props.className).toContain('gap-1.5');
-      });
-
-      const cells = [
-        hostAncestorsOf(screen.getByText(defaultProps.sLabel))[0],
-        hostAncestorsOf(screen.getByText('샌프란시스코'))[0],
-        hostAncestorsOf(screen.getByTestId('compare-pair-bar-seoul'))[1],
-        hostAncestorsOf(screen.getByTestId('compare-pair-bar-city'))[1],
-        hostAncestorsOf(screen.getByText(defaultProps.sValue))[0],
-        hostAncestorsOf(screen.getByText('1234.5만원'))[0],
-      ];
-      expect(cells).toHaveLength(6);
-      cells.forEach((cell) => {
-        expect(cell.props.className).toBe('h-4 justify-center');
-      });
-    });
-
-    it('불변식 C — 색상·폰트·막대 스타일 유지', () => {
-      renderPair();
-      expect(screen.getByText(defaultProps.sLabel).props.className).toContain(
-        'text-gray-2',
-      );
-      expect(screen.getByText(defaultProps.cLabel).props.className).toContain(
-        'text-orange',
-      );
-      expect(screen.getByText(defaultProps.sValue).props.className).toContain(
-        'font-manrope-semibold',
-      );
-      expect(screen.getByText(defaultProps.cValue).props.className).toContain(
-        'text-navy',
-      );
-
-      const seoulBar = screen.getByTestId('compare-pair-bar-seoul');
-      expect(seoulBar.props.className).toContain('bg-gray');
-      expect(hostAncestorsOf(seoulBar)[0].props.className).toBe(
-        'h-2 bg-light rounded',
-      );
-      expect(screen.getByTestId('compare-pair-bar-city').props.className).toContain(
-        'bg-orange',
-      );
+    it('서울 0원 카드는 막대 자리까지 글자가 쓴다 (flex-1)', () => {
+      renderPair({ baseLabel: null, diff: null });
+      const zero = hostAncestorsOf(screen.getByText('서울 기준 0원'))[0];
+      expect(zero.props.className).toContain('flex-1');
     });
   });
 });
+
+type Node = ReturnType<typeof screen.getByText>;
+
+/** testID 요소의 조상 체인을 루트까지 배열로 수집. */
+function ancestorsOf(testID: string): Node[] {
+  const chain: Node[] = [];
+  let node = screen.getByTestId(testID).parent;
+  while (node !== null) {
+    chain.push(node);
+    node = node.parent;
+  }
+  return chain;
+}
+
+/** host(View/Text) 조상만 루트까지 수집 — composite 래퍼는 건너뛴다. */
+function hostAncestorsOf(node: Node): Node[] {
+  const chain: Node[] = [];
+  let current = node.parent;
+  while (current !== null) {
+    if (typeof current.type === 'string') chain.push(current);
+    current = current.parent;
+  }
+  return chain;
+}
+
+/** 머리 줄 (아이콘 박스가 들어 있는 행) 의 className. */
+function headerClassName(): string {
+  return String(hostAncestorsOf(screen.getByTestId('compare-pair-icon-box'))[0].props.className);
+}
+
+/** 막대가 들어 있는 반쪽 칸 (기준선 왼쪽 `items-end` / 오른쪽 `items-start`). */
+function barColumn(): Node {
+  return hostAncestorsOf(screen.getByTestId('compare-pair-bar'))[0];
+}
+
+/** `DiffBar` 의 루트 — 몸통에서 남는 폭을 흡수하는 칸. */
+function barRoot(): Node {
+  return hostAncestorsOf(screen.getByTestId('compare-pair-bar'))[1];
+}

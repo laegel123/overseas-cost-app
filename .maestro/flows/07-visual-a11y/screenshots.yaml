@@ -1,6 +1,8 @@
 # UI/UX 시각 검증용 — 주요 화면 상태를 스크린샷으로 캡처한다(자동 assert 로는
 # 색/레이아웃/그림자/hot tint 를 못 잡으므로 다른 세션에서 눈으로 리뷰).
-# 산출물: 실행 디렉터리에 01~07 png. Hot 카드(월세), 3중 인코딩 배수, 시트 등 포함.
+# 산출물: `.maestro/.artifacts/` 에 01~11 png. Hot 카드(월세), 차이 3중 인코딩, 시트 등 포함.
+# ADR-103: 상세 화면의 세 가지 모양을 모두 담는다 — 차이 목록(04 식비) · 고르는 목록(11 월세,
+# 줄 탭 선택 + ✓ 표식) · 금액 크기 목록(05 학비, 서울 0원이라 퍼센트 없음).
 # ADR-067: 온보딩은 페르소나가 아니라 '도시 선택' — 도시를 고르면 곧바로 Compare 로 진입한다.
 appId: com.laegel.overseascostapp
 tags:
@@ -17,6 +19,25 @@ tags:
 - assertVisible:
     id: 'compare-screen'
 - takeScreenshot: '.maestro/.artifacts/03-compare'
+# 월세 상세 — 상세의 '고르는 목록' 모양(ADR-103 step 3). 월세는 Compare 첫 카드라
+# 스크롤 없이 탭할 수 있고, Hot tint 를 눈으로 확인하는 카드이기도 하다.
+- tapOn:
+    id: 'compare-pair-rent'
+- assertVisible:
+    id: 'detail-screen'
+- takeScreenshot: '.maestro/.artifacts/11-detail-rent'
+- tapOn:
+    id: 'detail-topbar-back'
+# takeScreenshot 직후의 첫 탭은 간헐적으로 내비게이션을 놓친다 — 아래 식비 블록과 같은 가드.
+- runFlow:
+    when:
+      visible:
+        id: 'detail-topbar-back'
+    commands:
+      - tapOn:
+          id: 'detail-topbar-back'
+- assertVisible:
+    id: 'compare-screen'
 - tapOn:
     id: 'compare-pair-food'
 - assertVisible:
@@ -103,6 +124,14 @@ tags:
 - takeScreenshot: '.maestro/.artifacts/09-source-city'
 - tapOn:
     id: 'source-city-topbar-back'
+# takeScreenshot(09) 직후의 첫 탭이라 같은 재탭 가드가 필요하다 (GOTCHAS §8).
+- runFlow:
+    when:
+      visible:
+        id: 'source-city-screen'
+    commands:
+      - tapOn:
+          id: 'source-city-topbar-back'
 - assertVisible:
     id: 'sources-screen'
 - tapOn:

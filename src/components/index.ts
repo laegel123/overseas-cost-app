@@ -20,17 +20,29 @@ export type { MenuRowProps, MenuRowVariant } from './MenuRow';
 export { RegionPill } from './RegionPill';
 export type { RegionPillProps } from './RegionPill';
 
-export { HeroCard } from './cards/HeroCard';
-export type { HeroCardProps, HeroCardVariant } from './cards/HeroCard';
-
 export { DiffSummaryCard } from './cards/DiffSummaryCard';
 export type { DiffSummaryCardProps } from './cards/DiffSummaryCard';
+
+export { AmountSummaryCard } from './cards/AmountSummaryCard';
+export type { AmountSummaryCardProps } from './cards/AmountSummaryCard';
 
 export { DiffRow } from './DiffRow';
 export type { DiffRowProps } from './DiffRow';
 
+export { AmountRow } from './AmountRow';
+export type { AmountRowProps } from './AmountRow';
+
+export { DiffBar, DIFF_TEXT_COLOR } from './DiffBar';
+export type { DiffBarProps } from './DiffBar';
+
 export { InfoBand } from './InfoBand';
 export type { InfoBandProps } from './InfoBand';
+
+export { RateBand } from './RateBand';
+export type { RateBandProps } from './RateBand';
+
+export { SourceBand } from './SourceBand';
+export type { SourceBandGroup, SourceBandProps } from './SourceBand';
 
 export { ComparePair } from './ComparePair';
 export type { ComparePairProps } from './ComparePair';
@@ -40,9 +52,6 @@ export type { FavCardProps } from './FavCard';
 
 export { RecentRow } from './RecentRow';
 export type { RecentRowProps } from './RecentRow';
-
-export { GroceryRow } from './GroceryRow';
-export type { GroceryRowProps } from './GroceryRow';
 
 export { ErrorBoundary } from './ErrorBoundary';
 export { ErrorView } from './ErrorView';

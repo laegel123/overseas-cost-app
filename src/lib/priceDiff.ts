@@ -18,6 +18,19 @@ import { isHot } from './format';
 /** 반올림한 차이의 절대값이 이 값 이하면 "비슷". */
 export const DIFF_SIMILAR_PCT = 5;
 
+/**
+ * 막대 한쪽 끝이 뜻하는 차이의 최솟값 (ADR-103). 화면의 차이가 모두 작으면(예: −13%)
+ * 막대가 끝까지 차지 않게 한다 — 작은 차이가 큰 차이처럼 보이지 않도록.
+ */
+export const BAR_MIN_SCALE_PCT = 50;
+
+/**
+ * 막대 한쪽 끝이 뜻하는 차이의 최댓값 (ADR-103). +100%(2배)를 넘는 항목은 막대를 끝까지
+ * 채우고 숫자("2.1배"·"2.9배")로 구분한다 — 한 항목이 크게 튀어도 나머지 막대가
+ * 눌리지 않도록.
+ */
+export const BAR_MAX_SCALE_PCT = 100;
+
 export type DiffKind = 'up' | 'same' | 'down';
 
 export type PriceDiff = {
@@ -82,8 +95,13 @@ export type PriceDiffSummary<T> = {
   mostExpensive: (T & { diff: PriceDiff }) | null;
   /** 가장 싼 항목 — `'down'` 인 항목이 하나도 없으면 `null`. */
   cheapest: (T & { diff: PriceDiff }) | null;
-  /** 차이 절대값의 최댓값 — 막대 길이의 기준 (이 항목의 막대가 끝에 닿는다). */
+  /** 차이 절대값의 최댓값. */
   maxAbsPct: number;
+  /**
+   * 막대 한쪽 끝이 뜻하는 차이 — `maxAbsPct` 를 [`BAR_MIN_SCALE_PCT`, `BAR_MAX_SCALE_PCT`]
+   * 로 자른 값. 막대 길이는 `|pct| ÷ barScalePct` 를 1 로 자른 값(`DiffBar` 가 자른다).
+   */
+  barScalePct: number;
 };
 
 /**
@@ -123,5 +141,6 @@ export function summarizePriceDiffs<
     mostExpensive: first !== undefined && first.diff.kind === 'up' ? first : null,
     cheapest: last !== undefined && last.diff.kind === 'down' ? last : null,
     maxAbsPct,
+    barScalePct: Math.min(Math.max(maxAbsPct, BAR_MIN_SCALE_PCT), BAR_MAX_SCALE_PCT),
   };
 }

@@ -21,7 +21,7 @@ ADR-066 E2E 검증 세션에서 **실증으로 얻은** maestro(2.6.1) + 이 앱
 | `아직 즐겨찾기가 없어요.\n도시를…` (다중 라인) | `아직 즐겨찾기가 없어요` | `(?s)아직 즐겨찾기가 없어요.*` |
 | `세금 데이터가 아직 준비되지 않았어요.` (끝 마침표) | `…않았어요` | `…않았어요.*` |
 | `비교, tab, 2 of 4` (탭 접근성 라벨) | `비교` | `비교, tab.*` |
-| testID `detail-section-학교 (월 환산)` (괄호) | `id: '…학교 (월 환산)'` | `id: '…학교 \(월 환산\)'` |
+| 괄호가 든 testID (옛 `detail-section-학교 (월 환산)` — ADR-103 으로 소멸) | `id: '…학교 (월 환산)'` | `id: '…학교 \(월 환산\)'` |
 
 - **다중 라인**: `(?s)` DOTALL 로 `.` 가 개행까지 매칭.
 - **id 도 정규식**: 괄호 `()` 는 캡처 그룹으로 해석되므로 `\(` `\)` 이스케이프.
@@ -56,7 +56,8 @@ ScrollView(`Screen scroll`)·BottomSheet 는 키보드가 떠 있을 때 **첫 �
 ## 4. `accessibilityRole="button"` 은 자식 텍스트를 라벨로 병합한다
 
 버튼 역할 행(preset 행, 검색 결과 행 등)은 자식 Text 가 **하나의 접근성 라벨로 합쳐진다**.
-예: preset-SFU 의 acc = `🎓, SFU, 연 32,000 CAD · 월 287.5만원` → 순수 `SFU` 텍스트 노드가 없다.
+예: preset-SFU 의 acc = `SFU, 연 32,000 CAD · 월 2,875,000원` → 순수 `SFU` 텍스트 노드가 없다
+(이모지 타일·만원 표기는 ADR-103 으로 없어졌고, 라벨이 합쳐지는 성질은 그대로다).
 → 텍스트 대신 **행 testID**(`detail-tuition-sheet-preset-SFU`)로 검증. (README 앵커 규약: testID 우선.)
 
 ## 5. 접근성에 없으면 단정 불가 = 동시에 접근성 결함 신호
@@ -71,7 +72,8 @@ ScrollView(`Screen scroll`)·BottomSheet 는 키보드가 떠 있을 때 **첫 �
 - **명시적 `accessibilityLabel` 은 자식 텍스트를 가린다** (§4 의 역방향). 도시끼리 상세의 도시별 선택 줄
   (`detail-picker-city-{cityId}`, ADR-089) 은 라벨이 `'밴쿠버 학교 변경'` 으로 고정이라 **지금 고른 학교명이
   접근성 트리에 아예 없다** — maestro 로 단정 불가 + VoiceOver 로도 현재 선택을 읽을 수 없다.
-  → `city-pair-tuition.yaml` 은 선택 반영을 배수 텍스트(`detail-row-tuition-pair-mult`)로 대신 검증한다.
+  → `city-pair-tuition.yaml` 은 선택 반영을 차이 텍스트(`detail-row-tuition-pair-diff`)로 대신 검증한다
+  (ADR-103 step 5 로 배수 `-mult` 가 퍼센트 차이 `-diff` 로 바뀌었다).
   (2026-11-27 구현 코드에서 확인 — 실기 미검증. 접근성 개선 후보: 라벨에 현재 선택을 넣기.)
 
 → flow 는 노출되는 앵커(backdrop, 행 testID)로 대체 검증하고, **접근성 갭은 별도 이슈로 보고**.
@@ -116,10 +118,24 @@ python3 -c "import sys;d=open(sys.argv[1],'rb').read();print(d.find('도시끼�
 Debug 빌드에는 `main.jsbundle` 이 없다. 또 Metro 로그에 `iOS Bundling` 줄이 **한 줄도 없으면**
 앱이 Metro 에서 JS 를 받지 않았다는 뜻이다.
 
+**Metro 가 이 워크트리의 파일 변경을 못 보는 수도 있다** (2026-12-11 detail-compare-redesign step 3):
+Debug 빌드 + 이 워크트리의 Metro 인데도 flow 가 **옛 화면**(예: 새 testID 대신 `detail-section-…`)을
+본다면 워처가 죽은 것이다. 확인법 — 소스 문자열을 잠깐 바꾸고 같은 번들 URL 을 다시 받아 본다:
+
+```bash
+curl -s "http://localhost:8081/node_modules/expo-router/entry.bundle?platform=ios&dev=true&minify=false" \
+  | grep -c '<바꾼 문자열>'   # 0 이면 Metro 가 변경을 못 봤다 (URL 마다 그래프가 따로라 새 URL 은 최신이다)
+```
+
+고치는 법은 Metro 재시작뿐이다: `npx expo start --port 8081 --clear`.
+
 ## 8. takeScreenshot 직후 탭은 유실될 수 있다
 
 `takeScreenshot` 바로 다음 `tapOn` 이 간헐적으로 내비게이션을 놓친다 (동일 시퀀스가 스크린샷 없으면 안정).
+탭 자체는 `COMPLETED` 로 찍히고 **다음 화면 단정만 실패**하므로 로그만 보면 원인이 안 보인다.
 → 스크린샷 뒤 탭에는 §2 와 같은 **조건부 재탭** 가드를 둔다 (`07-visual-a11y/screenshots.yaml` 참고).
+2026-12-14 에 `source-city-topbar-back`(09 컷 직후) 한 곳이 가드 없이 남아 있던 것을 찾아 붙였다 — 같은 파일
+안에서도 빠뜨리기 쉽다.
 
 ---
 

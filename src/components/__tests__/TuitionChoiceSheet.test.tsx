@@ -47,6 +47,16 @@ describe('TuitionChoiceSheet', () => {
     expect(screen.getByTestId('sheet-custom-row')).toBeTruthy();
   });
 
+  it('금액은 원 단위 (만원 표기 없음) + 이모지 타일 없음 (ADR-103)', () => {
+    renderSheet();
+    // 3,800 EUR × 1500 ÷ 12 = 475,000원
+    expect(screen.getByText('연 3,800 EUR · 월 475,000원')).toBeTruthy();
+    expect(screen.getByText('연 14,500 EUR · 월 1,812,500원')).toBeTruthy();
+    expect(screen.queryByText(/만원/)).toBeNull();
+    expect(screen.queryByText('🎓')).toBeNull();
+    expect(screen.queryByText('✏️')).toBeNull();
+  });
+
   it('preset 탭 → store 갱신 + onDismiss 호출', () => {
     const { onDismiss } = renderSheet();
     fireEvent.press(screen.getByTestId('sheet-preset-Sciences Po'));
@@ -247,6 +257,90 @@ describe('TuitionChoiceSheet', () => {
         />,
       );
       expect(screen.queryByTestId('sheet-clear-stale')).toBeNull();
+    });
+  });
+  // ADR-103 step 5 — 서울 기준 상세의 "직접 입력" 줄이 시트를 입력 모드로 바로 연다
+  // (학교 고르기는 화면 목록이 맡는다). 넘기지 않으면 종전 동작 그대로여야 한다.
+  describe('initialMode (ADR-103 step 5)', () => {
+    it("'custom' → 저장된 선택이 없어도 입력 모드로 열린다", () => {
+      render(
+        <TuitionChoiceSheet
+          visible
+          onDismiss={jest.fn()}
+          cityId="paris"
+          cityCurrency="EUR"
+          cityTuition={tuition}
+          fx={fx}
+          initialMode="custom"
+          testID="sheet"
+        />,
+      );
+      expect(screen.getByTestId('sheet-custom-input')).toBeTruthy();
+      expect(screen.queryByTestId('sheet-preset-Sorbonne')).toBeNull();
+    });
+
+    it("'custom' 으로 열려도 ← 학교 목록 으로 돌아갈 수 있다", () => {
+      render(
+        <TuitionChoiceSheet
+          visible
+          onDismiss={jest.fn()}
+          cityId="paris"
+          cityCurrency="EUR"
+          cityTuition={tuition}
+          fx={fx}
+          initialMode="custom"
+          testID="sheet"
+        />,
+      );
+      fireEvent.press(screen.getByTestId('sheet-back'));
+      expect(screen.getByTestId('sheet-preset-Sorbonne')).toBeTruthy();
+    });
+
+    it("'custom' 으로 연 창에서 초기화 → 목록으로 돌아간다 (입력 칸에 남지 않는다)", () => {
+      act(() => {
+        useTuitionChoiceStore
+          .getState()
+          .setTuitionChoice('paris', { kind: 'custom', annual: 9000 });
+      });
+      render(
+        <TuitionChoiceSheet
+          visible
+          onDismiss={jest.fn()}
+          cityId="paris"
+          cityCurrency="EUR"
+          cityTuition={tuition}
+          fx={fx}
+          initialMode="custom"
+          testID="sheet"
+        />,
+      );
+      fireEvent.press(screen.getByTestId('sheet-clear'));
+      expect(useTuitionChoiceStore.getState().choices.paris).toBeUndefined();
+      expect(screen.queryByTestId('sheet-custom-input')).toBeNull();
+      expect(screen.getByTestId('sheet-preset-Sorbonne')).toBeTruthy();
+    });
+
+    it('미지정 → 종전 동작 (preset 선택이면 목록 모드)', () => {
+      renderSheet();
+      expect(screen.queryByTestId('sheet-custom-input')).toBeNull();
+      expect(screen.getByTestId('sheet-preset-Sorbonne')).toBeTruthy();
+    });
+
+    it("entries=0 차단이 'custom' 보다 앞선다 (저장이 silent fail 이 되지 않게)", () => {
+      render(
+        <TuitionChoiceSheet
+          visible
+          onDismiss={jest.fn()}
+          cityId="ghostCity"
+          cityCurrency="EUR"
+          cityTuition={undefined}
+          fx={fx}
+          initialMode="custom"
+          testID="sheet"
+        />,
+      );
+      expect(screen.queryByTestId('sheet-custom-input')).toBeNull();
+      expect(screen.getByTestId('sheet-custom-disabled')).toBeTruthy();
     });
   });
 });
