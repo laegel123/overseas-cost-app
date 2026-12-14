@@ -804,7 +804,7 @@ CPI 또는 공공 가격조사 데이터에서 매핑. 항목별 매핑은 도�
 ### 비자
 
 - Vietnam Immigration Department: https://immigration.gov.vn/en/
-- 수수료는 달러 고시 (재무부 Thông tư 28/2026/TT-BTC — 단수 25 USD, 복수 90일 이하 50 USD). `visas.mjs` 가 `VN_USD_TO_VND` 로 동으로 환산 (ADR-104)
+- 수수료는 달러 고시 (재무부 Thông tư 28/2026/TT-BTC — 단수 25 USD, 복수 90일 이하 50 USD). `visas.mjs` 가 `VN_USD_TO_VND` 로 동으로 환산 (ADR-105)
 - 자동화: `visas.mjs`
 
 ---

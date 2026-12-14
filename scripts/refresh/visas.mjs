@@ -19,7 +19,7 @@ import { computePctChange } from './_outlier.mjs';
 import { OVERSEAS_CITY_CONFIGS } from './_cities.mjs';
 
 /**
- * 베트남 비자 수수료 환산 기준 환율 — 1 USD = 26,000 VND (ADR-104).
+ * 베트남 비자 수수료 환산 기준 환율 — 1 USD = 26,000 VND (ADR-105).
  *
  * 베트남은 비자 수수료를 **달러로 고시**한다 (재무부 Thông tư 28/2026/TT-BTC, 2026-04-01 시행 —
  * 단수 25 USD, 복수 90일 이하 50 USD). 도시 JSON 의 visa 필드는 도시 통화(VND) 기준이므로
