@@ -2,7 +2,7 @@
 
 # ADR-062: Compare 카테고리 항목별 포함/제외 토글 (`useCategoryInclusionStore`)
 
-**상태:** 채택 (2026-05-07) · **부분 supersede (ADR-067, 2026-07-06):** 페르소나 제거로 `getDefaultInclusion`/`resolveInclusion` 의 persona-aware default 는 **고정 default**(rent/food/transport ON, tuition/tax/visa OFF)로 대체된다. 도시별 사용자 토글 메커니즘 자체는 그대로 유지.
+**상태:** **Superseded (ADR-108, 2026-12-14)** — 포함/제외 토글과 `useCategoryInclusionStore` 를 없앴다. 합계는 언제나 월세·식비·교통이다. 아래는 지난 기록이다. · 채택 (2026-05-07) · **부분 supersede (ADR-067, 2026-07-06):** 페르소나 제거로 `getDefaultInclusion`/`resolveInclusion` 의 persona-aware default 는 **고정 default**(rent/food/transport ON, tuition/tax/visa OFF)로 대체된다. 도시별 사용자 토글 메커니즘 자체는 그대로 유지.
 
 **맥락:**
 

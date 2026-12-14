@@ -15,7 +15,7 @@ import {
 const defaultProps: AmountSummaryCardProps = {
   caption: '밴쿠버 학비 · UBC',
   amount: '월 3,607,500원',
-  note: '연 43,290,000원 · 서울 기준은 0원으로 봅니다',
+  note: '연 43,290,000원',
   testID: 'card',
 };
 
@@ -29,9 +29,15 @@ describe('AmountSummaryCard', () => {
     const card = screen.getByTestId('card');
     expect(within(card).getByText('밴쿠버 학비 · UBC')).toBeTruthy();
     expect(screen.getByTestId('card-amount').props.children).toBe('월 3,607,500원');
-    expect(screen.getByTestId('card-note').props.children).toBe(
-      '연 43,290,000원 · 서울 기준은 0원으로 봅니다',
+    expect(screen.getByTestId('card-note').props.children).toBe('연 43,290,000원');
+  });
+
+  it('note 가 없으면 작은 줄을 그리지 않는다 (빈 줄·여백 없음)', () => {
+    render(
+      <AmountSummaryCard caption="밴쿠버 학비 · UBC" amount="1년 43,290,000원" testID="card" />,
     );
+    expect(screen.queryByTestId('card-note')).toBeNull();
+    expect(screen.getByTestId('card-amount').props.children).toBe('1년 43,290,000원');
   });
 
   it('살구색 카드 (DiffSummaryCard 와 같은 겉모습, ADR-106)', () => {

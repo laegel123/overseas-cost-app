@@ -19,9 +19,9 @@ tags:
     id: 'compare-pair-tuition'
 - assertVisible:
     id: 'detail-screen'
-# 요약 카드 첫 줄 — '{대상} 학비는 {기준}보다' (ADR-103 step 5). 서울 모드는 '학비 · UBC' 다.
+# 요약 카드 첫 줄 — '{대상} 1년 학비는 {기준}보다' (ADR-103 step 5, 학비는 1년 금액 — ADR-109). 서울 모드는 '학비 · UBC' 다.
 # Maestro 텍스트 단정은 전체 매칭이라 앞뒤를 `.*` 로 감싼다 (GOTCHAS §1).
-- assertVisible: '.*학비는 밴쿠버보다.*'
+- assertVisible: '.*1년 학비는 밴쿠버보다.*'
 - assertVisible:
     id: 'detail-tuition-list'
 # 도시마다 선택 줄 1개. 서울 모드의 '직접 입력' 줄은 도시끼리 모드엔 없다.

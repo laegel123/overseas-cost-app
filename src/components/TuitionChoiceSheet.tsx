@@ -135,7 +135,8 @@ export function TuitionChoiceSheet({
           {entries.map((e) => {
             const isSelected =
               resolved !== null && !resolved.isCustom && resolved.school === e.school;
-            const monthlyKRW = convertToKRW(e.annual / 12, cityCurrency, fx);
+            // ADR-109 — 1년 금액. 현지 통화 연 학비를 바로 원으로 바꾼다.
+            const annualKRW = convertToKRW(e.annual, cityCurrency, fx);
             return (
               <Pressable
                 key={e.school}
@@ -158,7 +159,7 @@ export function TuitionChoiceSheet({
                     {e.school}
                   </Body>
                   <Tiny color={isSelected ? 'selected-gray' : 'gray-2'} numberOfLines={1}>
-                    연 {e.annual.toLocaleString()} {cityCurrency} · 월 {formatKRWFull(monthlyKRW)}
+                    1년 {e.annual.toLocaleString()} {cityCurrency} · {formatKRWFull(annualKRW)}
                   </Tiny>
                 </View>
               </Pressable>
@@ -232,8 +233,10 @@ export function TuitionChoiceSheet({
                   color={resolved !== null && resolved.isCustom ? 'selected-gray' : 'gray-2'}
                 >
                   {resolved !== null && resolved.isCustom
-                    ? `연 ${resolved.annual.toLocaleString()} ${cityCurrency}`
-                    : '연 학비를 직접 입력해요'}
+                    ? `1년 ${resolved.annual.toLocaleString()} ${cityCurrency} · ${formatKRWFull(
+                        convertToKRW(resolved.annual, cityCurrency, fx),
+                      )}`
+                    : '1년 학비를 직접 입력해요'}
                 </Tiny>
               </View>
             </Pressable>
@@ -243,7 +246,7 @@ export function TuitionChoiceSheet({
         <View className="gap-4">
           <View className="gap-1">
             <Small color="navy" className="font-manrope-bold">
-              연 학비 ({cityCurrency})
+              1년 학비 ({cityCurrency})
             </Small>
             <TextInput
               value={draft}
@@ -251,7 +254,7 @@ export function TuitionChoiceSheet({
               keyboardType="numeric"
               placeholder="예: 12000"
               placeholderTextColor={colors.gray2}
-              accessibilityLabel="연 학비"
+              accessibilityLabel="1년 학비"
               className="bg-light-2 rounded-card px-4 py-3 text-body text-navy"
               testID={testID !== undefined ? `${testID}-custom-input` : undefined}
             />

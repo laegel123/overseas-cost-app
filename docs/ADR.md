@@ -76,8 +76,8 @@
 | [058](adr/058-persona-card-tokens.md) | PersonaCard 전용 토큰 | Active | (페르소나 제거로 실질 폐기) |
 | [059](adr/059-automation-estimation.md) | 데이터 자동화 추정·보정 결정 | Active | CPI→실가 보정계수, 정적 관리, 미국 BLS 우유 단위·닭고기 품목은 ADR-096 이 정정 |
 | [060](adr/060-rent-category-store.md) | 월세 카테고리 — 단일 선택 + 전역 store | Active | useRentChoiceStore 전역값 |
-| [061](adr/061-tuition-tax-category.md) | 학비·세금 카테고리 — 도시별 선택 + 직접입력 | Active | 도시별 map + 직접입력 시트 |
-| [062](adr/062-inclusion-toggle.md) | Compare 카테고리 포함/제외 토글 | 부분 supersede (ADR-067) | persona-aware default→고정 default |
+| [061](adr/061-tuition-tax-category.md) | 학비·세금 카테고리 — 도시별 선택 + 직접입력 | Active | 도시별 map + 직접입력 시트 (학비 금액 표기는 ADR-109 — 1년 금액) |
+| [062](adr/062-inclusion-toggle.md) | Compare 카테고리 포함/제외 토글 | Superseded (ADR-108) | 토글·저장소 제거 — 합계는 언제나 월세·식비·교통 |
 | [063](adr/063-eas-build-android.md) | EAS Build 출시 전략 — Android 단독 v1.0 | Active | iOS v1.1+, Android 우선 출시 |
 | [064](adr/064-eas-update-track.md) | EAS Update 도입 + 비공개 테스트 트랙 | Active | Closed testing 14일 게이트 |
 | [065](adr/065-source-count-privacy.md) | 출처 유형 총수 단일 출처화 + 개인정보 링크 | Superseded (ADR-071) | 실측 카운트 + 인앱 화면으로 전환 |
@@ -104,7 +104,7 @@
 | [086](adr/086-us-hud-hmfa-entity-ids.md) | `us_hud` — 도시 중심 HMFA 코드 + Small Area FMR 의 `MSA level` 행 | Active | MSA 코드는 404, `listMetroAreas` 확인값 사용, `basicdata` 배열이면 `MSA level` 행만, 연도 미지정 |
 | [087](adr/087-kr-molit-deposit-conversion.md) | 서울 월세 = 보증금 환산 월세 메디안 (전환율 4.6%) | Active | 월세 + 보증금 × 4.6% ÷ 12, 한국부동산원 서울 연립·다세대 2026-09, 상수로 고정 |
 | [088](adr/088-kr-molit-min-sample-size.md) | 서울 월세 — 월세 계약 30건 미만 면적 구간은 기존 값 유지 | Active | `MIN_SAMPLE_SIZE = 30`, 네 구간 같은 기준, 건너뛴 구간·표본 수는 warnings, 2026-10 share 3건 |
-| [089](adr/089-compare-tab-city-pair.md) | 비교 탭 = 두 도시 선택 화면, 기준 도시는 `?base=` (Supersedes ADR-041 비교 탭) | Active | 서울은 항상 기준(왼쪽), 선택 화면 광고 없음, 포함 토글 키 `"<base>\|<cityId>"` |
+| [089](adr/089-compare-tab-city-pair.md) | 비교 탭 = 두 도시 선택 화면, 기준 도시는 `?base=` (Supersedes ADR-041 비교 탭) | Active | 서울은 항상 기준(왼쪽), 선택 화면 광고 없음, 포함 토글 키 `"<base>\|<cityId>"`(ADR-108 로 토글 제거) |
 | [090](adr/090-kr-prices-kca-kosis-endpoints.md) | 서울 물가 — 참가격은 생필품 가격 정보 API(B551919), KOSIS 는 전용 키 `KOSIS_API_KEY` | Active | `kr_kca` 대표 상품 × 서울 대형마트 판매가 메디안 (apple1kg·eggs12·chicken1kg 제외), `kr_kosis` 키 없으면 skip, KOSIS 통계표 코드·`objL1` 은 ADR-091 에서 확정 |
 | [091](adr/091-kr-kosis-seoul-dining-cpi-table.md) | 서울 외식·카페 — KOSIS 품목별 소비자물가지수 `DT_1J22112` 의 서울 외식·커피(외식) 지수 | Active | `objL1=T11`·`objL2=F01+F01K01133`·`itmId=T`, 품목 코드는 `C2`, 단위 2020=100 아니면 errors, 최신 월 3개월 초과면 warnings, 기준 가격 근거 미확인 |
 | [092](adr/092-uk-ons-pipr-london-rent.md) | 런던 월세 — ONS PIPR 월간 xlsx 의 런던 지역 1·2베드 평균 월세 | Active | v0 API(`api.ons.gov.uk`) 2024-11 퇴역·기존 CDID 는 지수·담배·위스키, `v1/data` → 최신 판 xlsx, `E12000007`, studio·share 기존 값 유지, 최신 월 3개월 초과 지연이면 미갱신, 식재료(결정 7)는 ADR-093 이 대체 |
@@ -123,3 +123,5 @@
 | [105](adr/105-vn-visa-fee-usd-to-vnd.md) | 베트남 비자 수수료는 달러 고시 금액을 고정 기준 환율로 동(VND)으로 환산해 둔다 | Active | 호치민 수수료 "1원" 결함 — 등록부의 25·50 은 USD 였다, `VN_USD_TO_VND = 26000` 으로 650,000·1,300,000 VND, 비자 종류(단수·복수 90일 이하)는 그대로, 등록부 금액 원화 1만원 하한 테스트, 정착 비용·출처 주소는 불변 |
 | [106](adr/106-apricot-base-color.md) | 강조 카드의 바탕을 남색에서 연한 살구색으로, "쌈" 색을 청록에서 파랑으로 바꾼다 — `orange-deep`·`apricot`·`blue` 토큰 | Active | 요약 카드·홈 즐겨찾기 첫 카드·설정 데이터 최신화 카드 바탕 = `orange-soft`, 카드 안 글자 남색, 살구 바탕 위 비쌈 = `orange-deep` `#BF3F0A`(4.56:1), 쌈 = 앱 전체 `blue` `#1B63D8`(흰 바탕 5.49:1·살구 4.69:1, `teal` 삭제), 권역 버튼 선택 = 주황 + 흰 글자, 금액 크기 막대 = `apricot` `#F5A97A`, `teal-light`·`navy-2`·`gradients`·`shadows.navyCard` 삭제 → 요약 카드는 `shadows.card`, 글자색 남색·비쌈 주황·스위치·광고는 불변 |
 | [107](adr/107-selected-row-background-only.md) | 목록에서 고른 줄은 연한 파랑 배경 하나로 표시한다 — `selected` 토큰, `✓`·"선택" 글자 제거 | Active | 월세·학비·세금 상세 목록과 학교·연봉·도시 선택 창의 고른 줄 = `bg-selected`(`#C2DAFB`) + `accessibilityState.selected`, 고른 줄에서만 작은 글자 `gray-2`→`selected-gray` `#4A5963`(5.07:1)·`orange`→`selected-orange` `#A83406`(4.66:1)·`blue`→`selected-blue` `#124AA8`(5.72:1)·트랙 `bg-white`, 선택 창의 주황 줄 대체(ADR-106 결정 6 일부) |
+| [108](adr/108-compare-groups-no-toggle.md) | 비교 화면은 월세·식비·교통 한 목록 + "기타 알아보기" — 포함 토글 제거 (Supersedes ADR-062) | Active | 합계 = 언제나 월세 + 식비 + 교통, 요약 카드 맨 아래 `월세·식비·교통을 더한 금액`(더한 항목만), 세 항목은 한 목록(아이콘·기준 금액·기준선 막대·차이) + 축 안내 줄, 학비·세금·비자는 금액 + 기간 + 꺾쇠만(막대·차이·"서울 기준 0원" 없음), 도시끼리는 두 도시 금액을 이름과 함께, `useCategoryInclusionStore` 삭제·옛 `categoryInclusion:v1` 은 고아 키로 둠 |
+| [109](adr/109-tuition-annual-total.md) | 학비는 월 환산이 아니라 1년 금액으로 적는다 (앱 전체) | Active | 상세·비교·학교 선택 창 모두 `1년 …원`, 연 학비를 바로 원으로 환산(월 반올림 × 12 금지), 세금·월세·교통의 월 표기는 그대로 |

@@ -16,6 +16,8 @@ tags:
 # 기본 선택 = entries[0] = UBC (요약 카드 첫 줄). Maestro 텍스트 단정은 전체 매칭이라
 # 앞뒤를 `.*` 로 감싼다 (GOTCHAS §1).
 - assertVisible: '.*학비 · UBC.*'
+# 학비는 1년 금액이다 (ADR-109) — 목록 머리. MonoLabel 이라 대소문자 변환이 없는 한글 그대로.
+- assertVisible: '학교별 1년 학비'
 # 학교 줄 탭 → 시트 없이 바로 선택 (요약 카드가 따라 바뀐다)
 - tapOn:
     id: 'detail-row-tuition-SFU'

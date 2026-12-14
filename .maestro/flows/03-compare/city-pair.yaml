@@ -27,12 +27,18 @@ tags:
     id: 'compare-pair-food'
 - assertVisible:
     id: 'compare-pair-transport'
-# 학비·비자는 양쪽 모두 실데이터가 있어 노출된다 (서울 모드에선 왼쪽이 0 원이었다).
+# 학비·비자는 "기타 알아보기" 목록에 두 도시 금액이 도시 이름과 함께 나온다 (ADR-108).
+- assertVisible:
+    id: 'compare-extra-list'
+- assertVisible:
+    id: 'compare-pair-tuition-amount-0'
+- assertVisible:
+    id: 'compare-pair-tuition-amount-1'
 - assertVisible:
     id: 'compare-pair-tuition'
 - assertVisible:
     id: 'compare-pair-visa'
-# tax 는 21개 도시 모두 비어 있어 '양쪽 결측' → 카드 숨김 (서울 모드와 동일 규칙).
+# tax 는 21개 도시 모두 비어 있어 '양쪽 결측' → 줄 숨김.
 - assertNotVisible:
     id: 'compare-pair-tax'
 # 도시끼리 모드에는 즐겨찾기 별이 없다 (어느 도시의 별인지 모호 — ADR-089).

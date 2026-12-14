@@ -16,7 +16,6 @@ import {
   getLastSync as mockGetLastSync,
   loadAllCities as mockLoadAllCities,
 } from '@/lib';
-import { useCategoryInclusionStore } from '@/store/categoryInclusion';
 import type { CityCostData, ExchangeRates } from '@/types/city';
 
 import seedAll from '../../../data/seed/all.json';
@@ -108,7 +107,6 @@ async function detailVisaAmounts(cityId: string): Promise<{ total: string; rows:
 describe('비자 합계 — 비교 화면 = 상세 화면', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    useCategoryInclusionStore.getState().reset();
     jest.useRealTimers();
   });
 

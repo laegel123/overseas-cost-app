@@ -58,9 +58,9 @@ import {
   DiffSummaryCard,
   type DiffSummaryCardProps,
 } from '@/components/cards/DiffSummaryCard';
+import { DiffAxis } from '@/components/DiffAxis';
 import { DiffRow } from '@/components/DiffRow';
 import { ErrorView } from '@/components/ErrorView';
-import { Icon } from '@/components/Icon';
 import { RateBand } from '@/components/RateBand';
 import { Screen } from '@/components/Screen';
 import { SourceBand } from '@/components/SourceBand';
@@ -107,26 +107,13 @@ const MISSING_VALUE = '—';
  * 東京大学) 한 이름으로 묶을 수 없으므로 무엇의 금액인지만 적는다 (ADR-103).
  * 각 도시의 실제 선택 항목은 위 선택 줄에 적힌다.
  */
-const PAIR_ROW_NAME = { tuition: '월 학비', tax: '월 세금' } as const;
+const PAIR_ROW_NAME = { tuition: '1년 학비', tax: '월 세금' } as const;
 
 /** 비자 두 항목의 줄 이름 — 서울 기준 모드(금액 크기 목록)와 도시끼리 모드가 함께 쓴다. */
 const VISA_ROW_NAME = { fee: '비자 신청 수수료', settle: '정착 비용 (대략)' } as const;
 
 /** 대상 도시에 비자 데이터가 없을 때의 빈 상태 문구 (두 모드 공통). */
 const VISA_EMPTY_TEXT = '비자 데이터가 아직 준비되지 않았어요.';
-
-/**
- * 금액 요약 카드의 꼬리말 (ADR-103 결정 7) — 서울과 견주지 않는다는 안내. 서울 값이
- * 0원이면 퍼센트의 기준이 없어 차이를 내지 않으므로, 그 사실을 화면에 적는다.
- */
-const SEOUL_ZERO_NOTE = '서울 기준은 0원으로 봅니다';
-
-/**
- * 축 안내 화살표 — 촉이 작고 몸통이 긴 모양 (Icon arrow-left·arrow-right). 11px 글자 옆에서
- * 굵은 글자와 무게가 맞는 크기·선 굵기다. 몸통이 가로로만 길어 2.4 가 얇아 보이지 않는 최소다.
- */
-const AXIS_ARROW_SIZE = 14;
-const AXIS_ARROW_STROKE = 2.4;
 
 const VALID_CATEGORIES = new Set<SourceCategory>([
   'rent',
@@ -338,7 +325,7 @@ type AmountItem = {
   key: string;
   /** 줄 왼쪽 이름 — 학교 이름(데이터의 `school` 그대로)·연봉 표기·비자 항목 이름. */
   name: string;
-  /** 금액 (KRW). 학비·세금은 월 환산, 비자는 한 번 드는 값이다. */
+  /** 금액 (KRW). 학비는 1년(ADR-109), 세금은 월 환산, 비자는 한 번 드는 값이다. */
   amount: number;
   /**
    * 이 줄을 눌렀을 때의 선택값. **고르는 목록만** 가진다 — 비자는 고르는 동작이 없어
@@ -349,9 +336,9 @@ type AmountItem = {
 
 /** 서울 기준 모드의 금액 크기 화면이 그릴 것 전부 (ADR-103 결정 7). */
 type AmountList = {
-  /** 목록 머리 글자 — "학교별 월 환산 학비" / "연봉별 월 세금 (대략)" / "항목별 비용". */
+  /** 목록 머리 글자 — "학교별 1년 학비" / "연봉별 월 세금 (대략)" / "항목별 비용". */
   heading: string;
-  /** 금액 아래 작은 글자 — "월" / "1회" (비자는 한 번 드는 비용이라 "월" 이 거짓이 된다). */
+  /** 금액 아래 작은 글자 — "1년"(학비) / "월"(세금) / "1회"(비자). */
   unit: string;
   /** 줄을 **금액이 큰 순서**로. "직접 입력" 줄은 화면이 맨 아래에 따로 붙인다. */
   items: AmountItem[];
@@ -359,7 +346,7 @@ type AmountList = {
    * 요약 카드 세 줄. `null` = 할 말이 없음 (빈 상태) → 카드를 그리지 않는다.
    * 학비·세금은 고른 값 하나를, 비자는 두 항목의 **합계**를 말한다.
    */
-  summary: { caption: string; amount: string; note: string } | null;
+  summary: { caption: string; amount: string; note?: string } | null;
   /**
    * 고른 줄의 key. `null` = 고른 줄이 `items` 안에 없다 — 직접 입력이 고른 값이거나
    * (아래 `custom`), 고르는 목록이 아니거나(비자), 고를 것이 없는 경우다.
@@ -399,12 +386,12 @@ function buildAmountList(
       .map((e) => ({
         key: `tuition-${e.school}`,
         name: e.school,
-        amount: convertToKRW(e.annual / 12, city.currency, fx),
+        amount: convertToKRW(e.annual, city.currency, fx),
         choice: { kind: 'preset' as const, school: e.school },
       }))
       .sort((a, b) => b.amount - a.amount);
-    // `annual` 은 월 금액 ×12 가 아니라 **원 값에서 바로** 환산한다 (반올림한 월 금액을
-    // 12배 하면 몇 원이 어긋난다).
+    // ADR-109 — 학비는 **1년 금액**이다. 현지 통화 연 학비를 바로 원으로 바꾼다 (월로 나눠
+    // 반올림한 값에 12 를 곱하면 몇 원이 어긋난다).
     const picked =
       resolved === null
         ? null
@@ -413,24 +400,24 @@ function buildAmountList(
             isCustom: resolved.isCustom,
             // resolved.school 은 custom 일 때 이미 '직접 입력' 문자열 (resolver 정책).
             name: resolved.school,
-            monthly: convertToKRW(resolved.annual / 12, city.currency, fx),
             annual: convertToKRW(resolved.annual, city.currency, fx),
           };
     return {
-      heading: '학교별 월 환산 학비',
-      unit: '월',
+      heading: '학교별 1년 학비',
+      unit: '1년',
       items,
       summary:
         picked === null
           ? null
           : {
               caption: `${city.name.ko} ${categoryLabel} · ${picked.name}`,
-              amount: `월 ${formatKRWFull(picked.monthly)}`,
-              note: `연 ${formatKRWFull(picked.annual)} · ${SEOUL_ZERO_NOTE}`,
+              // "1년" 을 함께 적는다 — 입학부터 졸업까지의 금액으로 읽히지 않게. 작은 줄은
+              // 없다 (같은 금액을 되풀이하지 않는다).
+              amount: `1년 ${formatKRWFull(picked.annual)}`,
             },
       pickedKey: picked?.key ?? null,
-      custom: { amount: picked !== null && picked.isCustom ? picked.monthly : null },
-      maxAmount: Math.max(0, ...items.map((i) => i.amount), picked?.monthly ?? 0),
+      custom: { amount: picked !== null && picked.isCustom ? picked.annual : null },
+      maxAmount: Math.max(0, ...items.map((i) => i.amount), picked?.annual ?? 0),
       emptyText: '학비 데이터가 아직 준비되지 않았어요.',
     };
   }
@@ -480,7 +467,7 @@ function buildAmountList(
           : {
               caption: `${city.name.ko} ${categoryLabel} · ${picked.name}`,
               amount: `월 ${formatKRWFull(picked.monthly)}`,
-              note: `연 ${formatKRWFull(picked.annual)} · ${SEOUL_ZERO_NOTE}`,
+              note: `연 ${formatKRWFull(picked.annual)}`,
             },
       pickedKey: picked?.key ?? null,
       custom: { amount: picked !== null && picked.isCustom ? picked.monthly : null },
@@ -514,7 +501,7 @@ function buildAmountList(
             caption: `${city.name.ko} ${categoryLabel} 비용`,
             // 한 번 드는 비용이라 "월" 을 붙이지 않는다 (ADR-103 결정 7 (가)).
             amount: formatKRWFull(total),
-            note: `한 번 드는 비용 · ${SEOUL_ZERO_NOTE}`,
+            note: '한 번 드는 비용',
           },
     pickedKey: null,
     custom: null,
@@ -601,7 +588,7 @@ function buildSections(
 
   if (category === 'tuition') {
     // ADR-061 — 합산 비교는 의미 없어 사용자 선택 1개를 단일 출처로.
-    const label = '학교 (월 환산)';
+    const label = '학교별 1년 학비';
     const emptyText = '학비 데이터가 아직 준비되지 않았어요.';
     // 서울 기준 모드는 **금액 크기 목록**이라 섹션을 만들지 않는다 (ADR-103 결정 7 —
     // 서울이 0원이라 견주지 않는다). 화면이 `buildAmountList` 로 따로 그린다.
@@ -619,14 +606,14 @@ function buildSections(
         ? null
         : {
             choice: resolvedBase.school,
-            value: convertToKRW(resolvedBase.annual / 12, base.currency, fx),
+            value: convertToKRW(resolvedBase.annual, base.currency, fx),
           };
     const cityPick =
       resolved === null
         ? null
         : {
             choice: resolved.school,
-            value: convertToKRW(resolved.annual / 12, city.currency, fx),
+            value: convertToKRW(resolved.annual, city.currency, fx),
           };
     return [
       {
@@ -1022,11 +1009,14 @@ export default function DetailScreen(): React.ReactElement {
   // 요약 카드의 큰 글자: 식비·교통은 평균, 월세·학비·세금은 고른 줄 하나의 차이 (ADR-103).
   const summaryDiff = isRowSummary ? selectedItem?.diff ?? null : diffSummary.average;
   // 고른 형태는 카테고리 라벨 앞 수식어 — 조사는 라벨("월세") 로 고르므로 흔들리지 않는다.
-  // 학비·세금 도시끼리는 양쪽 항목 이름이 달라 (UBC vs 東京大学) 수식어를 붙이지 않는다.
+  // 학비·세금 도시끼리는 양쪽 항목 이름이 달라 (UBC vs 東京大学) 항목 이름을 붙이지 않는다.
+  // 학비는 "1년" 을 붙인다 — 요약 카드의 금액이 1년 금액임을 카드 안에서 말한다 (ADR-109).
   const summarySubject =
     isPickList && selectedRow !== undefined
       ? `${selectedRow.name} ${categoryLabel}`
-      : categoryLabel;
+      : isPairPick && cat === 'tuition'
+        ? `1년 ${categoryLabel}`
+        : categoryLabel;
   // 비자는 항목이 2개뿐이라 극값 두 줄이 아래 목록과 같은 말이 된다 (ADR-103 결정 6).
   const hideExtremes = EXTREMES_HIDDEN_CATEGORIES.has(cat);
   const summaryParts: Pick<
@@ -1332,56 +1322,13 @@ export default function DetailScreen(): React.ReactElement {
           </View>
         ) : (
           <>
-            {/* 축 안내 — 막대 열과 같은 폭에 '← 쌈'(왼쪽 끝)·'비쌈 →'(오른쪽 끝)을 둔다.
-                화살표는 글꼴 글자가 아니라 선 아이콘(Icon arrow-left·arrow-right)이고 화면
-                읽기에서는 읽히지 않는다 (라벨이 대신 말한다).
-                글자 위치·화살표·색이 아래 막대가 뻗는 방향·색과 같다. 양옆 칸은 DiffRow 의
-                바깥 열 + 간격 (이름 88 + 10, 가격 72 + 10) 이고 비어 있다 (항목 개수 "N 항목"
-                은 2026-12-14 에 없앴다). 기준 도시 이름은 화면에 쓰지 않고 (요약
-                카드가 이미 말한다) 화면 읽기용 라벨에만 남긴다. */}
-            <View className="flex-row items-center px-3 mb-1.5">
-              <View
-                className="flex-1 flex-row items-center"
-                accessible
-                accessibilityLabel={`막대가 왼쪽이면 ${baseCity.name.ko}보다 쌈, 오른쪽이면 비쌈`}
-                testID={`detail-${cat}-axis`}
-              >
-                <View className="w-[98px]" />
-                {/* -mx-px: 아이콘 상자 안쪽 여백(14 × 2/24 ≈ 1)만큼 밀어 화살촉이 막대 끝에 닿게 한다.
-                    -translate-y-px: 한글 글자가 줄 가운데보다 조금 위에 앉아, 화살표를 1 올려 맞춘다. */}
-                <View className="flex-1 flex-row items-center justify-between -mx-px">
-                  <View className="flex-row items-center gap-[3px]">
-                    <View className="-translate-y-px">
-                      <Icon
-                        name="arrow-left"
-                        size={AXIS_ARROW_SIZE}
-                        strokeWidth={AXIS_ARROW_STROKE}
-                        color={colors.blue}
-                        testID={`detail-${cat}-axis-arrow-left`}
-                      />
-                    </View>
-                    <Tiny color="blue" className="font-manrope-bold">
-                      쌈
-                    </Tiny>
-                  </View>
-                  <View className="flex-row items-center gap-[3px]">
-                    <Tiny color="orange" className="font-manrope-bold">
-                      비쌈
-                    </Tiny>
-                    <View className="-translate-y-px">
-                      <Icon
-                        name="arrow-right"
-                        size={AXIS_ARROW_SIZE}
-                        strokeWidth={AXIS_ARROW_STROKE}
-                        color={colors.orange}
-                        testID={`detail-${cat}-axis-arrow-right`}
-                      />
-                    </View>
-                  </View>
-                </View>
-              </View>
-              <View className="w-[82px]" />
-            </View>
+            {/* 축 안내 — 양옆 칸은 DiffRow 의 바깥 열 + 간격 (이름 88 + 10, 가격 72 + 10). */}
+            <DiffAxis
+              baseName={baseCity.name.ko}
+              leftClassName="w-[98px]"
+              rightClassName="w-[82px]"
+              testID={`detail-${cat}-axis`}
+            />
             <View className="bg-white rounded-card border border-line overflow-hidden">
               {listItems.map((row, idx) => (
                 <DiffRow

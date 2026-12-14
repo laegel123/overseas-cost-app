@@ -26,3 +26,12 @@ export function topicParticle(word: string): '은' | '는' {
   }
   return (code - HANGUL_BASE) % JONGSEONG_COUNT === 0 ? '는' : '은';
 }
+
+/**
+ * 마지막 글자의 받침 유무로 '을' / '를' 을 고른다.
+ *
+ * @throws InvariantError 마지막 글자가 한글 음절이 아니면 (`topicParticle` 과 같은 규칙)
+ */
+export function objectParticle(word: string): '을' | '를' {
+  return topicParticle(word) === '는' ? '를' : '을';
+}

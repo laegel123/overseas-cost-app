@@ -18,9 +18,8 @@ tags:
     id: 'detail-screen'
 - assertVisible:
     id: 'detail-hero'
-# 요약 카드는 퍼센트 차이가 아니라 금액이다 — 그 사실을 화면이 말한다.
-# Maestro 텍스트 단정은 전체 매칭이라 앞뒤를 `.*` 로 감싼다 (GOTCHAS §1).
-- assertVisible: '.*서울 기준은 0원으로 봅니다.*'
+# 요약 카드는 퍼센트 차이가 아니라 금액이다 — 작은 줄이 한 번 드는 비용임을 말한다.
+- assertVisible: '한 번 드는 비용'
 - assertVisible:
     id: 'detail-rate'
 - assertVisible:

@@ -5,7 +5,7 @@
  * custom 저장 / 0 이하 입력 무시.
  */
 
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import { useTuitionChoiceStore } from '@/store';
 import type { CityCostData, ExchangeRates } from '@/types/city';
@@ -49,12 +49,34 @@ describe('TuitionChoiceSheet', () => {
 
   it('금액은 원 단위 (만원 표기 없음) + 이모지 타일 없음 (ADR-103)', () => {
     renderSheet();
-    // 3,800 EUR × 1500 ÷ 12 = 475,000원
-    expect(screen.getByText('연 3,800 EUR · 월 475,000원')).toBeTruthy();
-    expect(screen.getByText('연 14,500 EUR · 월 1,812,500원')).toBeTruthy();
+    // ADR-109 — 1년 금액: 3,800 EUR × 1500 = 5,700,000원 (월 환산 아님)
+    expect(screen.getByText('1년 3,800 EUR · 5,700,000원')).toBeTruthy();
+    expect(screen.getByText('1년 14,500 EUR · 21,750,000원')).toBeTruthy();
+    expect(screen.queryByText(/월 /)).toBeNull();
     expect(screen.queryByText(/만원/)).toBeNull();
     expect(screen.queryByText('🎓')).toBeNull();
     expect(screen.queryByText('✏️')).toBeNull();
+  });
+
+  it('직접 입력 값이 있으면 그 줄에도 1년 현지 금액 + 원화 금액 (ADR-109)', () => {
+    useTuitionChoiceStore.getState().setTuitionChoice('paris', { kind: 'custom', annual: 9000 });
+    // 직접 입력 값이 있으면 창이 입력 칸으로 열린다 — 목록을 보려고 `initialMode` 를 준다.
+    render(
+      <TuitionChoiceSheet
+        visible
+        onDismiss={jest.fn()}
+        cityId="paris"
+        cityCurrency="EUR"
+        cityTuition={tuition}
+        fx={fx}
+        initialMode="list"
+        testID="sheet"
+      />,
+    );
+    // 9,000 EUR × 1500 = 13,500,000원
+    expect(
+      within(screen.getByTestId('sheet-custom-row')).getByText('1년 9,000 EUR · 13,500,000원'),
+    ).toBeTruthy();
   });
 
   it('preset 탭 → store 갱신 + onDismiss 호출', () => {
