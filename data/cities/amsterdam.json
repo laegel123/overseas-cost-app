@@ -7,7 +7,7 @@
   "country": "NL",
   "currency": "EUR",
   "region": "eu",
-  "lastUpdated": "2026-09-07",
+  "lastUpdated": "2026-12-14",
   "rent": {
     "share": 700,
     "studio": 1200,
@@ -52,8 +52,7 @@
   ],
   "visa": {
     "studentApplicationFee": 210,
-    "workApplicationFee": 350,
-    "settlementApprox": 2500
+    "workApplicationFee": 350
   },
   "sources": [
     {
@@ -84,7 +83,7 @@
       "category": "visa",
       "name": "네덜란드 이민귀화청(IND) 공식 비자 수수료 페이지 (정적 추정치)",
       "url": "https://ind.nl/en/Pages/Costs.aspx",
-      "accessedAt": "2026-09-07"
+      "accessedAt": "2026-12-14"
     }
   ]
 }

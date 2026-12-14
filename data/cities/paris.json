@@ -7,7 +7,7 @@
   "country": "FR",
   "currency": "EUR",
   "region": "eu",
-  "lastUpdated": "2026-09-07",
+  "lastUpdated": "2026-12-14",
   "rent": {
     "share": 650,
     "studio": 1050,
@@ -52,8 +52,7 @@
   ],
   "visa": {
     "studentApplicationFee": 99,
-    "workApplicationFee": 225,
-    "settlementApprox": 2000
+    "workApplicationFee": 225
   },
   "sources": [
     {
@@ -84,7 +83,7 @@
       "category": "visa",
       "name": "프랑스 France-Visas 공식 비자 수수료 페이지 (정적 추정치)",
       "url": "https://france-visas.gouv.fr/",
-      "accessedAt": "2026-09-07"
+      "accessedAt": "2026-12-14"
     }
   ]
 }

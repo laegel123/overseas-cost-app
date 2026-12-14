@@ -7,7 +7,7 @@
   "country": "JP",
   "currency": "JPY",
   "region": "asia",
-  "lastUpdated": "2026-09-07",
+  "lastUpdated": "2026-12-14",
   "rent": {
     "share": 65000,
     "studio": 85000,
@@ -52,8 +52,7 @@
   ],
   "visa": {
     "studentApplicationFee": 3000,
-    "workApplicationFee": 6000,
-    "settlementApprox": 200000
+    "workApplicationFee": 6000
   },
   "sources": [
     {
@@ -84,7 +83,7 @@
       "category": "visa",
       "name": "일본 외무성 공식 비자 수수료 페이지 (정적 추정치)",
       "url": "https://www.mofa.go.jp/j_info/visit/visa/short/novisa.html",
-      "accessedAt": "2026-09-07"
+      "accessedAt": "2026-12-14"
     }
   ]
 }

@@ -52,8 +52,7 @@
   ],
   "visa": {
     "studentApplicationFee": 650000,
-    "workApplicationFee": 1300000,
-    "settlementApprox": 5000000
+    "workApplicationFee": 1300000
   },
   "sources": [
     {
