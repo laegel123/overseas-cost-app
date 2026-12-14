@@ -18,6 +18,17 @@ import { fetchWithRetry, readCity, writeCity, createCitySeed, redactErrorMessage
 import { computePctChange } from './_outlier.mjs';
 import { OVERSEAS_CITY_CONFIGS } from './_cities.mjs';
 
+/**
+ * 베트남 비자 수수료 환산 기준 환율 — 1 USD = 26,000 VND (ADR-105).
+ *
+ * 베트남은 비자 수수료를 **달러로 고시**한다 (재무부 Thông tư 28/2026/TT-BTC, 2026-04-01 시행 —
+ * 단수 25 USD, 복수 90일 이하 50 USD). 도시 JSON 의 visa 필드는 도시 통화(VND) 기준이므로
+ * (DATA.md §11.7) 등록부에 달러 금액을 그대로 두면 25 VND ≈ 1원으로 표시된다.
+ * 기준 환율은 2026-12-14 open.er-api.com 의 USD→VND 26,076 을 천 단위에서 반올림한 값이다.
+ * 등록부의 다른 값과 같은 정적 추정치이며, 환율이 크게 움직이면 이 상수만 고친다.
+ */
+export const VN_USD_TO_VND = 26000;
+
 export const VISA_REGISTRY = {
   CA: {
     name: '캐나다 이민·난민·시민권부(IRCC)',
@@ -85,8 +96,8 @@ export const VISA_REGISTRY = {
   VN: {
     name: '베트남 출입국관리국',
     url: 'https://immigration.gov.vn/en/',
-    studentApplicationFee: 25,
-    workApplicationFee: 50,
+    studentApplicationFee: 25 * VN_USD_TO_VND, // 단수 비자 25 USD
+    workApplicationFee: 50 * VN_USD_TO_VND, // 복수 비자(90일 이하) 50 USD
     settlementApprox: 5000000,
   },
   AE: {

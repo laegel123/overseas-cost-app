@@ -430,6 +430,8 @@ v1.0 은 항목별 신고 없음(ADR-010). v1.1:
   `settlementApprox`) 는 **각 도시의 로컬 통화 기준** (도시 JSON 의 `currency` 필드 단위). 예:
   도쿄 `200000` JPY (≈ $1,300), 호치민 `5000000` VND (≈ $200). UI 환산은 클라이언트가 `currency.ts`
   fx rate 로 처리. KRW 환산값은 직접 저장하지 않음 (환율 변동 따라 stale 됨).
+- 정부가 **다른 통화로 고시**하는 수수료(베트남 = USD)도 도시 통화로 환산해 저장한다 — `visas.mjs` 의
+  `VN_USD_TO_VND` 고정 기준 환율 (ADR-105). 고시 금액을 그대로 넣으면 25 VND ≈ 1원이 된다.
 - studentApplicationFee: 정부 공식 신청 수수료
 - workApplicationFee: 한국인 적용 카테고리 (워홀 협정국가)
 - settlementApprox: 비자료 + 건강검진 + 편도 항공권 추정. 가정을 sources 에 명시.
