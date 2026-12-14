@@ -67,7 +67,7 @@ fastlane 은 설치돼 있지 않다. 이번 버전은 6단계를 웹에서 하�
 ```
 • 비교 화면을 새로 정리했어요. 월세·식비·교통 합계를 서울과 비교해 맨 위에 보여 주고, 항목마다 서울보다 싼지 비싼지 막대와 퍼센트로 보여 줘요
 • 금액은 원 단위까지 보여 주고, 학비는 1년 금액으로 표시해요
-• 합계는 언제나 월세·식비·교통을 더한 금액이에요. 학비·세금·비자는 '기타 알아보기'에서 따로 볼 수 있어요
+• 합계는 언제나 월세·식비·교통을 더한 금액이에요. 학비·비자는 '기타 알아보기'에서 따로 볼 수 있어요
 • 비자 금액은 신청 수수료만 보여 줘요
 ```
 
@@ -92,15 +92,17 @@ fastlane 은 설치돼 있지 않다. 이번 버전은 6단계를 웹에서 하�
 20개 해외 도시와 서울을 항목별로 나란히 비교합니다. 월세·식비·교통은 서울보다 싼지 비싼지 막대와 퍼센트로 한눈에 볼 수 있습니다.
 
 • 한 달 생활비 합계
-합계는 월세·식비·교통을 더한 금액입니다. 학비(1년)·세금·비자 신청 수수료는 '기타 알아보기'에서 따로 확인할 수 있습니다.
+합계는 월세·식비·교통을 더한 금액입니다. 학비(1년)·비자 신청 수수료는 '기타 알아보기'에서 따로 확인할 수 있습니다.
 ```
+
+세금은 1.2.0 의 새로운 기능·설명·심사 메모에서 뺐다. 세금 데이터가 있는 도시가 없어(2026-12-15 `data/cities/*.json` 21개 확인) 앱에 나오지 않으므로, 적으면 설명과 앱이 다르다고 볼 수 있다. 위 "바꾸기 전"과 아래 1.1.x 제출값은 실제로 올라간 값이라 그대로 둔다.
 
 **프로모션 텍스트·키워드·부제:** 그대로. 바뀐 기능과 어긋나는 곳이 없다.
 
 **심사 메모** — 1.1.x 메모(아래 "심사 메모")에서 1·2·3·6번을 바꾼다. 4·5번은 그대로다.
 - 1번: 5단계에서 새로 찍은 녹화 링크와 기기 OS 버전
-- 2번: 차이 표기가 배수만이 아니게 됐다
-- 3번: 카드 토글이 없어졌다
+- 2번: 차이 표기가 배수만이 아니게 됐다. 앱에 나오지 않는 세금(tax)을 뺐다
+- 3번: 카드 토글이 없어졌다. 따로 보이는 항목에서 세금을 뺐다
 - 6번: App Store Connect 에 올라간 메모는 6번 둘째 문장이 중간에 잘려 있다 ("advice.ailable government…", "figuresates.") — `eas metadata:pull` 로 확인. 아래처럼 온전한 문장으로 넣는다
 
 ```
@@ -108,12 +110,12 @@ fastlane 은 설치돼 있지 않다. 이번 버전은 6단계를 웹에서 하�
 <새 녹화 링크>
 
 2. Purpose and target audience
-Salkka Malkka helps Korean residents of Seoul who are preparing to study or work abroad compare the cost of living in Seoul with 20 overseas cities. It compares rent, food, transport, tuition, tax, and visa costs item by item, with values converted to KRW and the difference from Seoul shown as a percentage or multiple. It solves the problem of scattered, hard-to-compare cost information by putting public data side by side in one view.
+Salkka Malkka helps Korean residents of Seoul who are preparing to study or work abroad compare the cost of living in Seoul with 20 overseas cities. It compares rent, food, transport, tuition, and visa costs item by item, with values converted to KRW and the difference from Seoul shown as a percentage or multiple. It solves the problem of scattered, hard-to-compare cost information by putting public data side by side in one view.
 
 3. How to use the app
 No account, login, or sample files are required. There is no user-generated content and no paid content or in-app purchase.
 - On first launch, select any city on the onboarding screen. The comparison screen opens.
-- The comparison screen shows the monthly total of rent, food, and transport, and how each item compares with Seoul. Tuition, tax, and visa fees are listed separately below. Tap any item to open its detail screen.
+- The comparison screen shows the monthly total of rent, food, and transport, and how each item compares with Seoul. Tuition and visa fees are listed separately below. Tap any item to open its detail screen.
 - Tap the star to add a city to Favorites (Favorites tab).
 - Settings shows data sources, the privacy policy, and ad privacy options.
 
