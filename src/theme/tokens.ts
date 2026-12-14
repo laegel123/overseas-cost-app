@@ -10,13 +10,13 @@ import { Platform } from 'react-native';
 
 export const colors = {
   orange: '#FC6011',
+  orangeDeep: '#BF3F0A',
   orangeSoft: '#FFE9DC',
   orangeTint: '#FFF4ED',
+  apricot: '#F5A97A',
   yellow: '#FFC107',
   teal: '#0B7566',
-  tealLight: '#3CC4AE',
   navy: '#11263C',
-  navy2: '#1d3a55',
   gray: '#52616B',
   gray2: '#8A98A0',
   light: '#F0F5F9',
@@ -26,10 +26,6 @@ export const colors = {
 } as const;
 
 export type ColorToken = keyof typeof colors;
-
-export const gradients = {
-  navyPersonaCard: { start: colors.navy, end: colors.navy2 } as const,
-} as const;
 
 /**
  * iOS 는 shadow*, Android 는 elevation 을 쓴다. 본 export 는 양쪽 모두 한 객체로 반환.
@@ -76,14 +72,15 @@ export const shadows = {
     android: { elevation: 8 },
     default: {},
   }),
-  navyCard: Platform.select({
+  // 살구 요약 카드 (ADR-106) — 옅은 바탕이라 남색 카드 때(0.18)보다 훨씬 옅게.
+  summaryCard: Platform.select({
     ios: {
-      shadowColor: colors.navy,
-      shadowOpacity: 0.18,
-      shadowRadius: 32,
-      shadowOffset: { width: 0, height: 12 },
+      shadowColor: colors.orange,
+      shadowOpacity: 0.1,
+      shadowRadius: 24,
+      shadowOffset: { width: 0, height: 8 },
     },
-    android: { elevation: 6 },
+    android: { elevation: 2 },
     default: {},
   }),
 } as const;
@@ -116,6 +113,7 @@ export const FAV_CARD_SUB_OPACITY = 0.7;
 /**
  * FavCard 의 보조 라벨 ("vs 서울") 투명도 — design/README §2.
  * 배수 본문보다 더 약하게 강조 (0.6). 부제목보다 더 작은 보조 정보라 한 단계 낮춤.
+ * 강조(살구) 카드는 이 두 투명도를 쓰지 않고 `gray` 토큰을 그대로 쓴다 (ADR-106 — 대비 4.5:1).
  */
 export const FAV_CARD_LABEL_OPACITY = 0.6;
 

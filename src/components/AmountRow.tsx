@@ -5,7 +5,7 @@
  * 비교가 아니라 **금액 크기**만 말하므로 기준선(가운데 세로선)·부호·퍼센트가 없고,
  * 막대는 왼쪽 끝에서 시작해 화면에서 가장 큰 금액이 가득 찬 길이가 된다.
  *
- * 막대 색은 남색 계열(`bg-navy-2`)이다 — 주황·청록은 "기준보다 비쌈/쌈" 의 뜻이라
+ * 막대 색은 진한 살구(`bg-apricot`, ADR-106)다 — 주황·청록은 "기준보다 비쌈/쌈" 의 뜻이라
  * (`DiffBar`) 비교가 없는 막대에 쓰면 거짓말이 된다. 트랙(`bg-line`)은 고른 줄의 배경
  * tint 위에서도 보여 "가득 찬 길이" 가 읽힌다.
  *
@@ -72,7 +72,7 @@ export function AmountRow({
       {/* 금액 크기 막대 — 왼쪽 끝에서 시작한다 (기준선이 없다). */}
       <View className="flex-1 h-2.5 rounded-sm bg-line overflow-hidden">
         <View
-          className="h-full rounded-sm bg-navy-2"
+          className="h-full rounded-sm bg-apricot"
           style={{ width: barWidth }}
           {...(testID !== undefined ? { testID: `${testID}-bar` } : {})}
         />

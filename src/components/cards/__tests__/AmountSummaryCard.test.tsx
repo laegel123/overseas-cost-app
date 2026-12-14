@@ -34,17 +34,17 @@ describe('AmountSummaryCard', () => {
     );
   });
 
-  it('남색 카드 (DiffSummaryCard 와 같은 겉모습)', () => {
+  it('살구색 카드 (DiffSummaryCard 와 같은 겉모습, ADR-106)', () => {
     renderCard();
     const card = screen.getByTestId('card');
-    expect(card.props.className).toContain('bg-navy');
+    expect(card.props.className).toContain('bg-orange-soft');
     expect(card.props.className).toContain('rounded-hero');
   });
 
-  it('큰 금액은 흰 글자 한 줄 — 길어도 잘리지 않고 줄어든다', () => {
+  it('큰 금액은 남색 글자 한 줄 — 길어도 잘리지 않고 줄어든다', () => {
     renderCard({ amount: '월 12,345,678원' });
     const amount = screen.getByTestId('card-amount');
-    expect(amount.props.className).toContain('text-white');
+    expect(amount.props.className).toContain('text-navy');
     expect(amount.props.numberOfLines).toBe(1);
     expect(amount.props.adjustsFontSizeToFit).toBe(true);
   });

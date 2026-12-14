@@ -2,7 +2,7 @@
  * FavCard — Home 화면 즐겨찾기 가로 스크롤 카드.
  * design/README §2 + UI_GUIDE §FavCard.
  *
- * accent=true: navy bg (첫 카드), accent=false: white bg + border.
+ * accent=true: 살구 bg (첫 카드, ADR-106), accent=false: white bg + border.
  * Hot 판정은 isHot(mult) 단일 함수 사용 (CLAUDE.md CRITICAL).
  */
 
@@ -30,7 +30,7 @@ export type FavCardProps = {
   countryCode: string;
   /** 배수 — 도시 vs 서울. '신규' 는 서울에 없는 항목 (예: 비자비). */
   mult: number | '신규';
-  /** true = navy bg (첫 카드), false = white bg */
+  /** true = 살구 bg (첫 카드), false = white bg */
   accent?: boolean;
   onPress?: (cityId: string) => void;
   testID?: string;
@@ -58,7 +58,7 @@ export function FavCard({
   const card = (
     <View
       className={`min-w-[168px] p-4 rounded-card-lg ${
-        accent ? 'bg-navy' : 'bg-white border border-line'
+        accent ? 'bg-orange-soft' : 'bg-white border border-line'
       }`}
       testID={testID}
     >
@@ -66,12 +66,12 @@ export function FavCard({
       <View className="flex-row items-center justify-between mb-2">
         <View
           className={`w-8 h-6 items-center justify-center rounded ${
-            accent ? 'bg-white/20' : 'bg-light'
+            accent ? 'bg-white/60' : 'bg-light'
           }`}
           {...(testID !== undefined ? { testID: `${testID}-country-box` } : {})}
         >
           <Tiny
-            color={accent ? 'white' : 'navy'}
+            color="navy"
             className="font-manrope-extrabold"
             numberOfLines={1}
           >
@@ -81,14 +81,14 @@ export function FavCard({
         <Icon
           name="star"
           size={16}
-          color={accent ? colors.white : colors.orange}
+          color={accent ? colors.orangeDeep : colors.orange}
           {...(testID !== undefined ? { testID: `${testID}-star` } : {})}
         />
       </View>
 
       {/* 도시명 */}
       <H3
-        color={accent ? 'white' : 'navy'}
+        color="navy"
         numberOfLines={1}
         className="font-manrope-extrabold"
       >
@@ -97,9 +97,9 @@ export function FavCard({
 
       {/* 영문명 */}
       <Tiny
-        color={accent ? 'white' : 'gray-2'}
+        color={accent ? 'gray' : 'gray-2'}
         numberOfLines={1}
-        style={{ opacity: FAV_CARD_SUB_OPACITY }}
+        {...(accent ? {} : { style: { opacity: FAV_CARD_SUB_OPACITY } })}
         {...(testID !== undefined ? { testID: `${testID}-sub` } : {})}
       >
         {cityNameEn}
@@ -108,7 +108,7 @@ export function FavCard({
       {/* 배수 + vs 서울 */}
       <View className="mt-2 flex-row items-baseline gap-1">
         <H3
-          color={accent && !hot ? 'white' : multColor}
+          color={accent ? (hot ? 'orange-deep' : 'navy') : multColor}
           className="text-2xl font-manrope-extrabold"
           numberOfLines={1}
           {...(testID !== undefined ? { testID: `${testID}-mult` } : {})}
@@ -116,8 +116,8 @@ export function FavCard({
           {multText}
         </H3>
         <Tiny
-          color={accent ? 'white' : 'gray-2'}
-          style={{ opacity: FAV_CARD_LABEL_OPACITY }}
+          color={accent ? 'gray' : 'gray-2'}
+          {...(accent ? {} : { style: { opacity: FAV_CARD_LABEL_OPACITY } })}
           numberOfLines={1}
         >
           vs 서울

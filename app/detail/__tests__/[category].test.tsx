@@ -782,7 +782,7 @@ describe('DetailScreen', () => {
       await renderTuition();
       const ubcBar = screen.getByTestId('detail-row-tuition-UBC-bar');
       expect(ubcBar.props.style).toMatchObject({ width: '100%' });
-      expect(ubcBar.props.className).toContain('bg-navy-2');
+      expect(ubcBar.props.className).toContain('bg-apricot');
       expect(ubcBar.props.className).not.toContain('bg-orange');
       expect(ubcBar.props.className).not.toContain('bg-teal');
       // SFU = 35 / 45
@@ -1187,7 +1187,7 @@ describe('DetailScreen', () => {
       await renderVisa();
       const settleBar = screen.getByTestId('detail-row-visa-settle-bar');
       expect(settleBar.props.style).toMatchObject({ width: '100%' });
-      expect(settleBar.props.className).toContain('bg-navy-2');
+      expect(settleBar.props.className).toContain('bg-apricot');
       expect(settleBar.props.className).not.toContain('bg-orange');
       expect(settleBar.props.className).not.toContain('bg-teal');
       // 수수료 = 147,000 / 1,470,000

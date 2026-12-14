@@ -140,7 +140,7 @@ export default function SettingsScreen(): React.ReactElement {
 
       {/* Data Refresh Card — 마지막 동기화 시각 + 새로고침 (ADR-067) */}
       <View
-        className="bg-navy rounded-hero-lg p-hero-pad mb-4"
+        className="bg-orange-soft rounded-hero-lg p-hero-pad mb-4"
         testID="data-refresh-card"
       >
         <View className="flex-row items-center gap-3">
@@ -153,22 +153,22 @@ export default function SettingsScreen(): React.ReactElement {
             />
           </View>
           <View className="flex-1">
-            <H3 color="white" testID="data-refresh-title">
+            <H3 color="navy" testID="data-refresh-title">
               데이터 최신화
             </H3>
-            <Tiny color="white" className="opacity-70" testID="data-refresh-last-sync">
+            <Tiny color="navy" className="opacity-70" testID="data-refresh-last-sync">
               {formatLastSync()}
             </Tiny>
           </View>
           <Pressable
             onPress={handleRefresh}
             disabled={refreshState === 'loading'}
-            className="px-3 py-1.5 rounded-btn bg-white/10 border border-white/20"
+            className="px-3 py-1.5 rounded-btn bg-white/60 border border-navy/15"
             accessibilityRole="button"
             accessibilityLabel="데이터 새로고침"
             testID="data-refresh-btn"
           >
-            <Tiny color="white">새로고침</Tiny>
+            <Tiny color="navy">새로고침</Tiny>
           </Pressable>
         </View>
       </View>

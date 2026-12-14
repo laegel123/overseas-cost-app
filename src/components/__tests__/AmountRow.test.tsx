@@ -61,7 +61,7 @@ describe('AmountRow', () => {
       renderRow({ barRatio: 0.4 });
       const bar = screen.getByTestId('row-bar');
       expect(bar.props.style).toMatchObject({ width: '40%' });
-      expect(bar.props.className).toContain('bg-navy-2');
+      expect(bar.props.className).toContain('bg-apricot');
       expect(bar.props.className).not.toContain('bg-orange');
       expect(bar.props.className).not.toContain('bg-teal');
     });

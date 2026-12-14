@@ -1604,7 +1604,7 @@ chrome 클래스 검증은 inner 노드 기준).
 ### 9.14 `src/components/cards/HeroCard.tsx` (삭제됨 — ADR-103, detail-compare-redesign step 7)
 
 Compare(orange) / Detail(navy) hero card. 듀얼 progress bar + 가운데 배수 + footer. 비교 화면 합계 카드가
-남색 `DiffSummaryCard`(§9.20.0c, step 4) 로, 마지막 호출처였던 비자 상세가 `AmountSummaryCard`(§9.20.0h, step 6)
+`DiffSummaryCard`(§9.20.0c, step 4) 로, 마지막 호출처였던 비자 상세가 `AmountSummaryCard`(§9.20.0h, step 6)
 로 옮겨가 호출처가 0 이 되어 컴포넌트·테스트·스냅샷과 전용 토큰(`HERO_SEOUL_BAR_OPACITY`·`HERO_FOOTER_OPACITY`)을
 모두 지웠다. 막대 정규화 케이스는 `DiffBar` 의 `barRatio` 클램프(§9.20.0f) 가 잇는다.
 
@@ -1631,7 +1631,7 @@ disabled + showChevron + rightText. design/README §5 (Settings).
 
 홈 권역 필터 chip. design/README §3.
 
-- [x] active=true → bg-navy + white label + accessibilityState.selected=true
+- [x] active=true → bg-orange + white label + accessibilityState.selected=true (ADR-106)
 - [x] active=false → bg-white + border-line + navy label + selected=false
 - [x] count 있을 때 → `"북미 (8)"` 형식
 - [x] count 없을 때 → 라벨만
@@ -1723,7 +1723,7 @@ disabled + showChevron + rightText. design/README §5 (Settings).
 
 **accent variant:**
 
-- [x] accent=true: bg-navy (첫 카드)
+- [x] accent=true: bg-orange-soft (첫 카드, ADR-106) — hot 배수 orange-deep, 그 외 배수 navy, 영문명은 투명도 없이 gray
 - [x] accent=false: bg-white + border-line (기본)
 - [x] accent 미지정 → false
 
@@ -1835,10 +1835,10 @@ Detail 항목 행 (36×36 이모지 박스 + 품목명 + `1.2만 → 2.2만` + �
 ### 9.20.0c `src/components/cards/DiffSummaryCard.tsx` (ADR-102 → ADR-103)
 
 - [x] 문구 + 앞말(`lead='평균'`) + 큰 글자 렌더
-- [x] 큰 글자 색 — 비쌈 orange / 쌈 teal-light / 비슷 white, `average=null` → "—"
+- [x] 큰 글자 색 — 비쌈 orange-deep / 쌈 teal / 비슷 navy (ADR-106), `average=null` → "—"
 - [x] 비쌈·비슷·쌈 개수 칩은 그리지 않는다 (2026-12-14 에 없앰)
 - [x] 가장 비싼 항목 · 가장 싼 항목 — `null` 이면 그 줄 없음
-- [x] 남색 카드 (bg-navy)
+- [x] 살구색 카드 (bg-orange-soft, ADR-106)
 - [x] `lines` 미지정 → 금액 줄 없음 (식비·교통 — 단가 합계를 내지 않는다)
 
 **한 항목만 말하는 카드 (ADR-103 step 3 — 월세. `lead` 미지정 + `lines`):**
@@ -1877,7 +1877,7 @@ testID — 행 `<testID>` / 막대 `<testID>-bar`.
 - [x] 이름 · 금액 · 단위(금액 아래 작은 글자) 렌더
 - [x] 접근성 라벨 = 이름 + 단위 + 금액
 - [x] 이름은 `adjustsFontSizeToFit`·`numberOfLines` 없음 (긴 학교 이름은 줄이지 않고 줄을 나눈다), 금액은 한 줄 + `adjustsFontSizeToFit`
-- [x] `barRatio` → 한쪽 폭 대비 퍼센트, 색은 **남색 계열**(`bg-navy-2`) — 주황·청록 아님
+- [x] `barRatio` → 한쪽 폭 대비 퍼센트, 색은 **진한 살구**(`bg-apricot`, ADR-106) — 주황·청록 아님
 - [x] `barRatio=1` (최대 금액) → 가득 찬 길이
 - [x] 범위 밖 값은 [0, 1] 로 clamp
 - [x] 기준선(가운데 세로선)·퍼센트 표기가 없다 (`DiffRow` 와 다른 점)
@@ -1897,7 +1897,7 @@ testID — 행 `<testID>` / 막대 `<testID>-bar`.
 작은 줄 `<testID>-note`.
 
 - [x] 문구(`caption`) · 큰 금액(`amount`) · 작은 한 줄(`note`) 렌더
-- [x] 남색 카드 (bg-navy — `DiffSummaryCard` 와 같은 겉모습)
+- [x] 살구색 카드 (bg-orange-soft — `DiffSummaryCard` 와 같은 겉모습, ADR-106)
 - [x] 큰 금액은 흰 글자 한 줄 + `adjustsFontSizeToFit` (금액을 잘라내지 않는다)
 - [x] 차이·평균·개수 칩·극값 줄이 없다 (금액만 말하는 카드)
 - [x] `testID` 미지정 → 하위 testID 없음
@@ -2113,7 +2113,7 @@ screens phase step 2 에서 본 화면이 실제 구현됐고 테스트 인벤�
 ### 9.24 `app/compare/[cityId].tsx` (비교 — 메인 화면)
 
 > **ADR-103 step 4 — 표기가 상세와 한 벌이 됐다.** 금액은 원 단위(`formatKRWFull`), 차이는 퍼센트
-> (`priceDiff`), 환율·출처는 띠(`compare-rate`·`compare-sources`), 합계 카드는 남색 `DiffSummaryCard`
+> (`priceDiff`), 환율·출처는 띠(`compare-rate`·`compare-sources`), 합계 카드는 살구색 `DiffSummaryCard`
 > (`compare-hero`) 다. **계산(합계·토글·이동·정규화·즐겨찾기·최근)의 뜻은 그대로**라, 아래 케이스의 값이
 > 달라지면 구현이 틀린 것이다 — 만원 → 원 단위 환산만 다르다. 없어진 표기: 제목 아래 환율 부제,
 > 주황 hero 카드(step 7 에서 `HeroCard` 파일째 삭제 — §9.14), 카드의 `-mult`·듀얼 막대, 점선 출처 줄의 비활성 `출처 보기 →`.
@@ -2140,7 +2140,7 @@ screens phase step 2 에서 본 화면이 실제 구현됐고 테스트 인벤�
 - [ ] FX stale (>24h): 경고 배지 추가
 - [ ] FX 결측: "?" 표기 (`RateBand` 단위 테스트는 §9.20.0d)
 
-**합계 카드 (`compare-hero` — 남색 `DiffSummaryCard`, ADR-103 step 4):**
+**합계 카드 (`compare-hero` — 살구색 `DiffSummaryCard`, ADR-103 step 4):**
 
 - [x] 카드 mount (screens step 0 의 주황 hero mount 를 대신한다)
 - [x] 첫 줄 `{도시} 합계는 {기준}보다` + 큰 글자 = **합계끼리의 차이**(`2.1배`) — 앞말 `평균` 없음, 개수 칩·가장 비싼/싼 항목 줄 없음
@@ -2453,7 +2453,7 @@ screens phase step 1 구현 — v1.0 1차 타겟 food + 다른 카테고리는 �
 - [x] 퍼센트 차이·기준선 막대·"서울 …원" 줄이 없다 (`detail-row-…-diff`·`detail-tuition-axis` 부재, 화면에 `%` 없음)
 - [x] 목록 (`detail-tuition-list`) — 머리 "학교별 월 환산 학비" + "2곳", 줄은 **월 환산 금액이 큰 순서**
 - [x] 행 — 학교 이름(데이터의 `school` 그대로) + 월 금액(`formatKRWFull`) + 단위 "월"
-- [x] 막대 — 가장 비싼 학교가 100%, 나머지는 금액 비율, 색은 **남색**(`bg-navy-2` — 주황·청록 아님)
+- [x] 막대 — 가장 비싼 학교가 100%, 나머지는 금액 비율, 색은 **진한 살구**(`bg-apricot` — 주황·청록 아님)
 - [x] 고른 줄 표식 = 배경 tint `bg-light` + "선택" 글자 + `accessibilityState.selected` (색만 아님)
 - [x] 다른 학교(SFU) 줄 탭 → `useTuitionChoiceStore` 갱신 + 요약 카드 문구·금액·표식 이동 (시트가 열리지 않는다)
 - [x] store 에 SFU 가 미리 박혀 있으면 SFU 기준으로 mount (영속화 — ADR-061)
@@ -2498,7 +2498,7 @@ screens phase step 1 구현 — v1.0 1차 타겟 food + 다른 카테고리는 �
 - [x] 퍼센트 차이·기준선 막대·"서울 …원" 줄이 없다 (`detail-row-visa-…-diff`·`detail-visa-axis`·개수 칩·`detail-hero-average` 부재, 목록에 `%` 없음)
 - [x] 목록 (`detail-visa-list`) — 머리 "항목별 비용" + "2 항목", 줄은 **금액이 큰 순서** (정착 비용 → 신청 수수료)
 - [x] 행 — 종전 이름("비자 신청 수수료" / "정착 비용 (대략)") + 금액(`formatKRWFull`) + 단위 "1회", testID `detail-row-visa-fee`·`-settle` 유지
-- [x] 막대 — 큰 항목이 100%, 나머지는 금액 비율(수수료 10%), 색은 **남색**(`bg-navy-2` — 주황·청록 아님)
+- [x] 막대 — 큰 항목이 100%, 나머지는 금액 비율(수수료 10%), 색은 **진한 살구**(`bg-apricot` — 주황·청록 아님)
 - [x] 고르는 동작 없음 — 줄이 일반 View(`accessibilityRole`·`accessibilityState` 부재) + "선택" 표식·`bg-light` 없음 + `detail-picker-change-visa`·`detail-picker-empty-visa` 없음
 - [x] 한 항목만 있는 도시 (수수료만) → 있는 줄만 + "1 항목" + 합계도 그것만(147,000원) + 그 줄이 막대 기준
 - [x] 비자 데이터 없는 도시 → 빈 상태 "비자 데이터가 아직 준비되지 않았어요." + 요약 카드·직접 입력 버튼 없음, 환율 띠·출처 띠는 그대로
