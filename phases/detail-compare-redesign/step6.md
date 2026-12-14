@@ -69,6 +69,7 @@
 ### 2. 도시끼리 모드 — 식비와 같은 구성
 
 - 환율 띠, 요약 카드, 목록, 출처 띠 — 식비·교통과 같은 트리에 비자를 태운다.
+- 막대 길이는 다른 상세와 같은 규칙이다 — `summarizePriceDiffs().barScalePct`(화면의 최대 차이를 50~100% 로 자른 값, `src/lib/priceDiff.ts`)로 나눈다. 50·100 을 화면에 다시 적지 마라. 2배를 넘는 항목은 막대가 끝까지 차고 숫자로 구분한다.
 - 요약 카드 첫 줄 "{도시} 비자/정착은 {기준}보다"(조사 `topicParticle`), "평균 …", 개수 칩. **"가장 비싼 항목 / 가장 싼 항목" 줄은 그리지 않는다** — 항목이 2개뿐이라 목록과 같은 말을 되풀이한다.
 - 목록 2행(`DiffRow`): `detail-row-visa-fee`, `detail-row-visa-settle` (testID 유지, `-diff`·`-bar` 추가). testID `detail-visa-list`·`detail-visa-axis`. 금액 `formatKRWFull`.
 - 한쪽만 결측인 행: `—`, 차이·막대 없음, 평균·개수에서 제외(지금의 `rowValues` 규칙 그대로).

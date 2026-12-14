@@ -24,6 +24,13 @@ export const DIFF_SIMILAR_PCT = 5;
  */
 export const BAR_MIN_SCALE_PCT = 50;
 
+/**
+ * 막대 한쪽 끝이 뜻하는 차이의 최댓값 (ADR-103). +100%(2배)를 넘는 항목은 막대를 끝까지
+ * 채우고 숫자("2.1배"·"2.9배")로 구분한다 — 한 항목이 크게 튀어도 나머지 막대가
+ * 눌리지 않도록.
+ */
+export const BAR_MAX_SCALE_PCT = 100;
+
 export type DiffKind = 'up' | 'same' | 'down';
 
 export type PriceDiff = {
@@ -91,8 +98,8 @@ export type PriceDiffSummary<T> = {
   /** 차이 절대값의 최댓값. */
   maxAbsPct: number;
   /**
-   * 막대 한쪽 끝이 뜻하는 차이 — `max(maxAbsPct, BAR_MIN_SCALE_PCT)`. 막대 길이는
-   * `|pct| ÷ barScalePct`. 최대 차이가 50% 를 넘으면 그 항목의 막대가 끝에 닿는다.
+   * 막대 한쪽 끝이 뜻하는 차이 — `maxAbsPct` 를 [`BAR_MIN_SCALE_PCT`, `BAR_MAX_SCALE_PCT`]
+   * 로 자른 값. 막대 길이는 `|pct| ÷ barScalePct` 를 1 로 자른 값(`DiffBar` 가 자른다).
    */
   barScalePct: number;
 };
@@ -134,6 +141,6 @@ export function summarizePriceDiffs<
     mostExpensive: first !== undefined && first.diff.kind === 'up' ? first : null,
     cheapest: last !== undefined && last.diff.kind === 'down' ? last : null,
     maxAbsPct,
-    barScalePct: Math.max(maxAbsPct, BAR_MIN_SCALE_PCT),
+    barScalePct: Math.min(Math.max(maxAbsPct, BAR_MIN_SCALE_PCT), BAR_MAX_SCALE_PCT),
   };
 }

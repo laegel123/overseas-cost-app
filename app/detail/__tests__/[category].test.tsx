@@ -212,15 +212,15 @@ describe('DetailScreen', () => {
       expect(screen.getByTestId('detail-row-apple1kg-diff').props.children).toBe('−27%');
     });
 
-    it('막대 — 가장 큰 차이가 끝에 닿고 (100%), 싼 항목은 청록·비싼 항목은 주황', async () => {
+    it('막대 — 2배를 넘는 차이는 끝까지 (100%), 싼 항목은 청록·비싼 항목은 주황', async () => {
       await renderFood();
       const top = screen.getByTestId('detail-row-eggs12-bar');
       expect(top.props.style).toMatchObject({ width: '100%' });
       expect(top.props.className).toContain('bg-orange');
-      // 사과 −26.5% ÷ 최대 182.7% = 14.5%
+      // 최대 182.7% 지만 막대 끝은 100% 가 상한 — 사과 −26.5% ÷ 100% = 26.5%
       const apple = screen.getByTestId('detail-row-apple1kg-bar');
       expect(apple.props.className).toContain('bg-teal');
-      expect(parseFloat(apple.props.style.width)).toBeCloseTo(14.5, 1);
+      expect(parseFloat(apple.props.style.width)).toBeCloseTo(26.5, 1);
       expect(screen.getByTestId('detail-row-cafe-bar').props.className).toContain('bg-gray-2');
     });
 
@@ -355,8 +355,8 @@ describe('DetailScreen', () => {
       expect(screen.getByTestId('detail-row-oneBed-diff').props.children).toBe('+88%');
       expect(screen.getByTestId('detail-row-twoBed-diff').props.children).toBe('+85%');
 
-      // 막대 — 4개 가운데 차이가 가장 큰 원룸(171.4%)이 끝에 닿는다 (정렬은 안 하지만
-      // 길이 기준은 식비와 같은 maxAbsPct).
+      // 막대 — 막대 끝은 100% 가 상한이라 원룸(171.4%)·셰어(166%) 둘 다 끝까지 차고
+      // 숫자로 구분한다. 1베드(87.84%)는 그 비율 (정렬은 안 하지만 기준은 식비와 같다).
       expect(screen.getByTestId('detail-row-studio-bar').props.style).toMatchObject({
         width: '100%',
       });
@@ -365,10 +365,10 @@ describe('DetailScreen', () => {
       );
       expect(
         parseFloat(screen.getByTestId('detail-row-share-bar').props.style.width),
-      ).toBeCloseTo(96.9, 1);
+      ).toBe(100);
       expect(
         parseFloat(screen.getByTestId('detail-row-oneBed-bar').props.style.width),
-      ).toBeCloseTo(51.25, 2);
+      ).toBeCloseTo(87.84, 1);
     });
 
     it('축 안내 — "← 서울보다 쌈" / "비쌈 →"', async () => {
@@ -605,13 +605,13 @@ describe('DetailScreen', () => {
       expect(within(taxi).getByText('3,430원')).toBeTruthy();
       expect(screen.getByTestId('detail-row-taxiBase-diff').props.children).toBe('−29%');
 
-      // 막대 — 가장 큰 차이(1회권 120.5%)가 끝에 닿고, 싼 항목은 청록·비싼 항목은 주황
+      // 막대 — 2배를 넘는 1회권(120.5%)은 끝까지 (막대 끝 상한 100% — 택시 −28.5% → 28.5%), 싼 항목은 청록·비싼 항목은 주황
       const top = screen.getByTestId('detail-row-singleRide-bar');
       expect(top.props.style).toMatchObject({ width: '100%' });
       expect(top.props.className).toContain('bg-orange');
       const taxiBar = screen.getByTestId('detail-row-taxiBase-bar');
       expect(taxiBar.props.className).toContain('bg-teal');
-      expect(parseFloat(taxiBar.props.style.width)).toBeCloseTo(23.7, 1);
+      expect(parseFloat(taxiBar.props.style.width)).toBeCloseTo(28.5, 1);
     });
 
     it('축 안내 — "← 서울보다 쌈" / "비쌈 →"', async () => {

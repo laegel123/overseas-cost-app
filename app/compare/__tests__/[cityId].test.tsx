@@ -605,22 +605,22 @@ describe('CompareScreen', () => {
     });
   });
 
-  describe('막대 길이 기준 (ADR-103 — 최대 차이와 50% 중 큰 값)', () => {
-    it('최대 차이 카드의 막대가 끝까지, 나머지는 그 비율대로', async () => {
+  describe('막대 길이 기준 (ADR-103 — 최대 차이를 50~100% 로 자른 값)', () => {
+    it('2배를 넘는 카드의 막대는 끝까지, 나머지는 100% 기준 비율대로', async () => {
       setupMocks();
       const { getByTestId } = render(<CompareScreen />);
       await act(async () => {
         await flushPromises();
       });
 
-      // 월세 +166% 가 최대 → 끝에 닿는다. 식비 +65.7% 는 그 비율 (≈ 39.6%).
+      // 월세 +166% → 끝까지 (막대 끝 상한 100%). 식비 +65.7% 는 그대로 ≈ 65.7%.
       expect(getByTestId('compare-pair-rent-bar').props.style).toMatchObject({
         width: '100%',
       });
       const foodWidth = parseFloat(
         String(getByTestId('compare-pair-food-bar').props.style.width),
       );
-      expect(foodWidth).toBeCloseTo(39.6, 1);
+      expect(foodWidth).toBeCloseTo(65.75, 1);
     });
 
     it('포함 토글을 꺼도 다른 카드의 막대가 출렁이지 않는다', async () => {
