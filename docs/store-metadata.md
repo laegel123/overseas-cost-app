@@ -205,7 +205,7 @@ laegel1@gmail.com 으로 보내주세요. 모든 메일을 직접 읽고, 가능
 |---|---|---|
 | 앱 아이콘 | 512×512 PNG, 32-bit | `assets/icon.png` (1024×1024) → Play Console 업로드 전 512×512 로 수동 리사이즈 필요 (EAS 의 자동 아이콘 처리는 앱 바이너리 한정, 스토어 등록정보는 별도 업로드) |
 | 고화질 그래픽 | 1024×500 PNG/JPEG | ✅ `assets/feature-graphic.png` (1024×500, 풀블리드 #FC6011 + 앱 아이콘 박스("살까말까?" 마크) + "살까말까" 워드마크 + 부제 2줄). UI_GUIDE 디자인 토큰 준수 (orange/white, gradient 없음). |
-| 폰 스크린샷 | 16:9 또는 9:16, 5~8장 | ✅ `store-assets/screenshots/` 5장 (1080×1920, 2026-12-14 1.2.0 화면) — §5 |
+| 폰 스크린샷 | 16:9 또는 9:16, 5~8장 | 🔄 임시 — `store-assets/screenshots/` 5장 (1080×1920, 2026-12-14 1.2.0 화면). iOS 시뮬레이터 화면을 자른 것이라 Play 출시 전에 Android 화면으로 다시 찍을지 정한다 — §5 |
 | 7인치 태블릿 스크린샷 | (선택) | 생략 가능 |
 | 10인치 태블릿 스크린샷 | (선택) | `app.json` 의 `ios.supportsTablet: false` 라 생략 |
 | 동영상 (YouTube URL) | (선택) | v1.x 검토 |

@@ -29,7 +29,7 @@
    ```bash
    eas build --profile production --platform ios --non-interactive --no-wait
    ```
-   빌드 페이지에서 버전 1.2.0 (5), 채널 `production` 을 확인한다.
+   빌드 ID 는 출력에 나오는 빌드 페이지 URL 의 마지막 부분이거나 `eas build:list --platform ios --limit 1` 에서 본다. 빌드 페이지에서 버전 1.2.0 (5), 채널 `production` 을 확인한다.
 3. **App Store Connect 로 업로드.** EAS 에 저장된 App Store Connect API 키("[Expo] EAS Submit …", ADMIN)를 쓰므로 Apple ID 로그인 없이 된다.
    ```bash
    eas submit --platform ios --profile production --id <빌드 ID> --non-interactive
@@ -152,7 +152,7 @@ The app does not operate in a regulated industry and does not provide financial,
 
 ### 승인 후
 
-- ✅ `Release This Version` — 1.1.0 은 위 필수 항목 확인 없이 출시됐다. 2026-12-14 판매 중인 버전은 1.1.1 (`eas metadata:pull` 로 확인)
+- ✅ `Release This Version` — 1.1.0 은 출시됐다. 2026-12-14 판매 중인 버전은 1.1.1 (`eas metadata:pull` 로 확인). 단 위 필수 항목(GDPR 동의 폼·EU Trader)은 확인하지 않은 채 출시했고 지금도 미확인이다
 - ⬜ AdMob 콘솔에서 앱을 App Store 에 연결 → AdMob 앱 심사 통과 후 실제 광고 게재
 - ⬜ 출시 앱을 설치한 기기는 AdMob 테스트 기기로 등록 (본인 광고 클릭은 무효 트래픽)
 
