@@ -119,11 +119,11 @@ const VISA_EMPTY_TEXT = '비자 데이터가 아직 준비되지 않았어요.';
  * 금액 요약 카드의 꼬리말 (ADR-103 결정 7) — 서울과 견주지 않는다는 안내. 서울 값이
  * 0원이면 퍼센트의 기준이 없어 차이를 내지 않으므로, 그 사실을 화면에 적는다.
  */
+const SEOUL_ZERO_NOTE = '서울 기준은 0원으로 봅니다';
+
 /** 축 안내 화살표 — 11px 글자 옆에서 굵은 글자와 무게가 맞는 크기·선 굵기 (UI_GUIDE §아이콘 1.8~2.2). */
 const AXIS_ARROW_SIZE = 14;
 const AXIS_ARROW_STROKE = 2.2;
-
-const SEOUL_ZERO_NOTE = '서울 기준은 0원으로 봅니다';
 
 const VALID_CATEGORIES = new Set<SourceCategory>([
   'rent',
