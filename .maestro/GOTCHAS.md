@@ -65,7 +65,7 @@ ScrollView(`Screen scroll`)·BottomSheet 는 키보드가 떠 있을 때 **첫 �
 정적 텍스트만 있는 뷰는 iOS 접근성 트리에 아예 안 잡힐 수 있다 (maestro 로 assert 불가 + VoiceOver 로도 안 읽힘).
 이번에 발견한 케이스 (앱 개선 후보):
 
-- `TaxChoiceSheet` 무데이터 본문(제목 `연봉 기준 선택` + 안내 문구) → backdrop 만 노출.
+- `TaxChoiceSheet` 무데이터 본문(제목 `연봉 기준 선택` + 안내 문구) → backdrop 만 노출. (원인은 아래 `BottomSheet` 구조 결함 — 2026-12-14 해결. 이 창은 버튼이 없어져 이제 열 경로가 없다.)
 - 설정 `menu-app-info` 의 버전 `v1.0.0`(MenuRow `rightText`) → 라벨은 `앱 정보` 뿐.
 - `accessible` Pressable 자손인 Switch (`compare-pair-{category}-toggle`) 는 iOS 접근성 트리에서 상태에 따라 사라졌음
   (ON 이면 미노출 — 2026-09-04 검증, e2e-defects step 2 에서 Switch 를 Pressable 밖 형제로 분리 + `accessibilityState.checked` 추가해 해결).
@@ -75,6 +75,12 @@ ScrollView(`Screen scroll`)·BottomSheet 는 키보드가 떠 있을 때 **첫 �
   → `city-pair-tuition.yaml` 은 선택 반영을 차이 텍스트(`detail-row-tuition-pair-diff`)로 대신 검증한다
   (ADR-103 step 5 로 배수 `-mult` 가 퍼센트 차이 `-diff` 로 바뀌었다).
   (2026-11-27 구현 코드에서 확인 — 실기 미검증. 접근성 개선 후보: 라벨에 현재 선택을 넣기.)
+
+- **접근성 요소(`accessibilityRole`/`accessibilityLabel` 이 붙은 Pressable)의 자손은 트리에 안 나온다.**
+  `BottomSheet` 의 backdrop 이 시트 본체를 자식으로 감싸던 때는 시트가 다 올라온 뒤 트리에 `…-backdrop` 만 남았다
+  (도시 목록·학비·세금 시트 전부 — `city-pair*` flow 3개가 main 에서 실패한 원인). 2026-12-14 에 backdrop 을
+  본체의 형제로 빼서 해결했다. 같은 이유로 `accessibilityViewIsModal` 은 backdrop 과 본체의 **공통 조상**에 둔다 —
+  본체에만 두면 backdrop 이 트리에서 빠진다(실기 확인).
 
 → flow 는 노출되는 앵커(backdrop, 행 testID)로 대체 검증하고, **접근성 갭은 별도 이슈로 보고**.
 

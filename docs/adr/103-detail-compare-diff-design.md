@@ -186,6 +186,8 @@
   이 phase 의 diff 에 없는 **기존 결함**이고 셋 다 전부터 인벤토리에 `[ ]` 였다. 목록은 `.maestro/PLAN.md §1-A`).
   `07-visual-a11y/screenshots` 도 11컷 전부 통과. 배치 중 `category-food`(앱 크래시)·`tax-nodata` 가 한 번
   떨어졌으나 둘만 다시 돌리니 통과 — 런타임 flake 다.
+  **후속 (2026-12-14):** 실패한 3개의 원인은 `BottomSheet` 의 backdrop 이 시트 본체를 자식으로 감싸 iOS 접근성
+  트리에서 본체가 빠지던 결함이었고, backdrop 을 형제로 빼서 고쳤다 — 14개 전부 통과 (`.maestro/PLAN.md §1-A`).
 
 **알려진 한계:**
 

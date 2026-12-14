@@ -15,6 +15,7 @@ import {
   Modal,
   Platform,
   Pressable,
+  StyleSheet,
   View,
 } from 'react-native';
 
@@ -54,45 +55,46 @@ export function BottomSheet({
       onRequestClose={onDismiss}
       testID={testID}
     >
-      {/* Backdrop — 탭으로 dismiss */}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="시트 닫기"
-        onPress={onDismiss}
-        style={{ flex: 1, backgroundColor: SHEET_BACKDROP_COLOR }}
-        testID={testID !== undefined ? `${testID}-backdrop` : undefined}
+      {/*
+        backdrop 과 시트 본체는 **형제**다. backdrop 이 본체를 자식으로 감싸면 iOS 는 접근성
+        요소(button)의 자손을 접근성 트리에 내지 않아 시트 안 제목·줄·버튼이 VoiceOver 와
+        Maestro 에 잡히지 않는다 (.maestro/GOTCHAS.md §5).
+      */}
+      <View
+        // accessibilityViewIsModal — VoiceOver/TalkBack 이 시트 외부 요소를
+        // 접근 트리에서 제외 (PR #25 4차 review). a11y 사용자가 modal
+        // 컨텍스트만 탐색하도록. 본체가 아니라 이 래퍼에 둔다 — 본체에 두면 iOS 가
+        // 형제 쪽인 backdrop('시트 닫기')까지 트리에서 뺀다.
+        accessibilityViewIsModal
+        style={{ flex: 1 }}
       >
-        {/* 시트 본체 — backdrop 위에 absolute, 본체 탭은 dismiss 안 함 */}
+        {/* Backdrop — 탭으로 dismiss */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="시트 닫기"
+          onPress={onDismiss}
+          style={[StyleSheet.absoluteFill, { backgroundColor: SHEET_BACKDROP_COLOR }]}
+          testID={testID !== undefined ? `${testID}-backdrop` : undefined}
+        />
+        {/* 시트 본체 — backdrop 위에 겹친다. 본체 밖 탭은 box-none 으로 backdrop 에 닿는다 */}
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           // PR #25 6차 review — RN 0.71+ 에서 pointerEvents View prop deprecated.
           // style.pointerEvents 권장 형식 사용.
           style={{ flex: 1, justifyContent: 'flex-end', pointerEvents: 'box-none' }}
         >
-          <Pressable
-            // 본체 탭은 dismiss 없음 — 빈 onPress 로 backdrop 으로 이벤트
-            // 전파 차단. accessible=false 로 본체 자체는 보이지만 a11y tree
-            // 에서 button 으로 잡히지 않도록.
-            accessible={false}
-            onPress={() => undefined}
+          <View
+            className="bg-white rounded-t-[22px] px-screen-x pt-5"
+            style={{ paddingBottom: bottomPad }}
+            testID={testID !== undefined ? `${testID}-body` : undefined}
           >
-            <View
-              // accessibilityViewIsModal — VoiceOver/TalkBack 이 시트 외부 요소를
-              // 접근 트리에서 제외 (PR #25 4차 review). a11y 사용자가 modal
-              // 컨텍스트만 탐색하도록.
-              accessibilityViewIsModal
-              className="bg-white rounded-t-[22px] px-screen-x pt-5"
-              style={{ paddingBottom: bottomPad }}
-              testID={testID !== undefined ? `${testID}-body` : undefined}
-            >
-              <H3 color="navy" className="font-manrope-bold mb-4">
-                {title}
-              </H3>
-              {children}
-            </View>
-          </Pressable>
+            <H3 color="navy" className="font-manrope-bold mb-4">
+              {title}
+            </H3>
+            {children}
+          </View>
         </KeyboardAvoidingView>
-      </Pressable>
+      </View>
     </Modal>
   );
 }
