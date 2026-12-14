@@ -130,6 +130,24 @@
   의 선택 문구, `baseHeroVal`/`cityHeroVal` 의 `selectedRow` 분기, `GroceryRow` 의 `onPress`·`selected` 전달,
   "학교 변경 / 직접 입력 →" 줄, 빈 상태의 직접 입력 버튼, 섹션 머리의 `pickerKind` 조건 — 은 도달 불가가 되어
   지웠다. `GroceryRow.tsx`·`HeroCard.tsx` 파일 자체는 비자가 아직 써서 남겼다 (정리는 step 7).
+- **결정 7 (가) 는 부품을 새로 만들지 않았다 (step 6).** 비자의 서울 기준 상세는 학비·세금과 **같은 JSX·같은 부품**
+  (`AmountSummaryCard`·`AmountRow`)을 탄다 — `AMOUNT_LIST_CATEGORIES` 에 `visa` 를 더하고, 카테고리마다 다른 것
+  (목록 머리·개수 단위·금액 단위 글자·요약 카드 세 줄·빈 상태 문구)은 전부 순수 함수 `buildAmountList` 가 만든다.
+  고르는 동작의 유무는 두 자리로 표현했다: 줄의 `choice` 가 없으면 화면이 그 줄을 `Pressable` 로 감싸지 않고(비자),
+  목록의 `custom` 이 `null` 이면 "직접 입력" 줄도 빈 상태 버튼도 그리지 않는다. 요약 카드의 큰 글자는 비자만
+  **합계**(`items` 의 합 — 없는 항목을 0원으로 더하지 않는다)이고 `월` 을 붙이지 않는다.
+- **옛 구성 트리가 사라졌다 (step 6).** 화면이 가진 구성이 둘뿐이라 "차이 목록 카테고리" 집합(`DIFF_LIST_CATEGORIES`)
+  이 필요 없어져 `isDiffList = !isAmountList` 가 됐다. 화면 파일에서 지운 것: 옛 JSX 트리(`HeroCard` + `GroceryRow` +
+  점선 출처 푸터), `sumSections`·`formatRateLabel`, `subtitle`/`syncDisplay`/`heroCaption`/`heroFooter`/`sourceCount`,
+  `computeMultiplier`·`computeBarPcts`·`formatMultiplier`·`formatShortDate` 호출과 import, `Row.emoji`(와 4개 행 상수의
+  이모지). `GroceryRow.tsx`·`HeroCard.tsx` 파일 자체는 step 7 에서 호출처를 확인하고 지운다.
+- **도시끼리 모드의 비자는 식비와 같은 평균 요약이다 (step 6).** 학비·세금의 도시끼리 모드와 달리 양쪽에 항목이 2개씩
+  다 있어 한 줄 요약(`isPairPick`)이 아니다 — 그래서 `isAmountCategory` 로 묶여 있던 "도시끼리 한 줄 요약" 판정을
+  `PAIR_PICK_CATEGORIES`(학비·세금)로 갈랐고, 요약 카드의 극값 두 줄만 `EXTREMES_HIDDEN_CATEGORIES`(비자)로 뺐다.
+- **testID (step 6)** — 생긴 것: `detail-visa-list`(+도시끼리의 `detail-visa-axis`·`detail-row-visa-fee-diff`·`-bar`·
+  `detail-row-visa-settle-diff`·`-bar`), 서울 모드의 `detail-row-visa-fee-bar`·`detail-row-visa-settle-bar`·
+  `detail-hero-amount`·`detail-hero-note`. 없어진 것: `detail-section-비자/정착`·`detail-row-visa-…-mult`·
+  `detail-hero-footer`(비자). 유지한 것: `detail-row-visa-fee`·`detail-row-visa-settle`·`detail-rate`·`detail-sources`.
 - Maestro flow 는 화면마다 그 step 에서 맞추고, step 7 에서 전체를 한 번 돌린다.
 
 **알려진 한계:**
@@ -151,6 +169,9 @@
 - 요약 카드의 평균은 가중치 없는 산술 평균이다(ADR-102 와 같은 한계) — 교통은 정기권·1회권·택시 기본요금이
   같은 무게다. 생활비 지수가 아니다.
 - 세금은 21개 도시 모두 데이터가 비어 있어(ADR-089) 서울 기준 상세의 새 구성은 **fixture 로만 검증**된다.
+- **호치민의 비자 신청 수수료가 1원으로 보인다** — 데이터의 `studentApplicationFee` 가 25 VND 다(달러 값이 동 단위로
+  들어간 것으로 보인다). 화면은 깨지지 않고 막대만 0 에 가깝다. ADR-032 때문에 `scripts/refresh/` 로만 고칠 수 있어
+  이 phase 에서 손대지 않는다.
 
 **관련:** ADR-032(자동 갱신 전용), ADR-060(월세 단일 선택), ADR-061(학비·세금 선택 시트·'신규' 정책),
 ADR-062(포함 토글), ADR-067(페르소나 제거), ADR-075(합계 = 항목 단가 합), ADR-076(도시별 출처 묶음),

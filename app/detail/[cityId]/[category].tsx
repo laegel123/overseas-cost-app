@@ -22,19 +22,23 @@
  *   - 출처는 도시별로 묶어 양쪽 모두 노출 (ADR-076 — 화면에 나온 값의 출처는 화면에).
  * 서울은 항상 왼쪽이다 — 서울이 대상으로 들어오면 서울 모드 주소로 정규화한다.
  *
- * **차이 목록 구성** (`DIFF_LIST_CATEGORIES` — 식비 ADR-102, 교통·월세 ADR-103): 환율 띠 →
- * 요약 카드 → 한 목록(기준선 막대) → 출처 띠. 금액은 전부 원 단위.
- * 아직 옮기지 않은 카테고리(비자)는 종전 구성 그대로다 (step 6).
+ * 화면이 가진 구성은 **둘**뿐이다 (ADR-102 → ADR-103 — step 6 으로 옛 구성 트리가 없어졌다).
+ *
+ * **금액 크기 목록 구성** (`AMOUNT_LIST_CATEGORIES` — 학비·세금·비자의 **서울 기준 모드**,
+ * ADR-103 결정 7): 서울의 학비·세금·비자가 정책상 0원이라 퍼센트의 기준이 없다. 서울과
+ * 견주지 않고 그 도시 안에서 금액 크기만 보여 준다 — 환율 띠 → 금액 요약 카드
+ * (`AmountSummaryCard`) → 금액 크기 막대 목록(`AmountRow`, 비싼 순서) → 출처 띠.
+ *
+ * **차이 목록 구성** (나머지 전부 — 식비·교통·월세, 그리고 **도시끼리 모드의 6개 카테고리**):
+ * 환율 띠 → 요약 카드 → 한 목록(기준선 막대) → 출처 띠. 금액은 전부 원 단위.
  *
  * 그 가운데 **고르는 목록** (`PICK_LIST_CATEGORIES` — 월세): 목록 순서가 차이순이 아니라
  * 고정이고, 줄을 누르면 그 주거 형태가 선택되며(ADR-060), 요약 카드는 평균이 아니라
  * **고른 형태 하나**의 차이를 말한다.
  *
- * **금액 크기 목록 구성** (`AMOUNT_LIST_CATEGORIES` — 학비·세금의 **서울 기준 모드**,
- * ADR-103 결정 7): 서울 학비·세금이 정책상 0원이라 퍼센트의 기준이 없다. 서울과 견주지
- * 않고 그 도시 안에서 금액 크기만 보여 준다 — 환율 띠 → 금액 요약 카드 → 금액 크기 막대
- * 목록(`AmountRow`, 비싼 순서) → 출처 띠. 같은 두 카테고리라도 **도시끼리 모드**에서는
- * 양쪽에 실제 값이 있어 위 차이 목록을 쓴다.
+ * 목록·축의 testID 는 `detail-<카테고리>-list` / `-axis` 템플릿이라 리터럴이 이 파일에
+ * 없다 — 생기는 값은 `detail-food-list`·`detail-transport-list`·`detail-rent-list`·
+ * `detail-tuition-list`·`detail-tax-list`·`detail-visa-list` 다 (grep 주의).
  *
  * 하단 footer: AdBanner (ready 상태만, ADR-077)
  */
@@ -54,10 +58,8 @@ import {
   DiffSummaryCard,
   type DiffSummaryCardProps,
 } from '@/components/cards/DiffSummaryCard';
-import { HeroCard } from '@/components/cards/HeroCard';
 import { DiffRow } from '@/components/DiffRow';
 import { ErrorView } from '@/components/ErrorView';
-import { GroceryRow } from '@/components/GroceryRow';
 import { RateBand } from '@/components/RateBand';
 import { Screen } from '@/components/Screen';
 import { SourceBand } from '@/components/SourceBand';
@@ -67,14 +69,10 @@ import { TuitionChoiceSheet } from '@/components/TuitionChoiceSheet';
 import { Body, MonoLabel, Small, Tiny } from '@/components/typography/Text';
 import {
   CATEGORY_LABEL,
-  computeBarPcts,
-  computeMultiplier,
   convertToKRW,
   fetchExchangeRates,
   formatKRW,
   formatKRWFull,
-  formatMultiplier,
-  formatShortDate,
   getCity,
   getLastSync,
   loadAllCities,
@@ -109,6 +107,18 @@ const MISSING_VALUE = '—';
  */
 const PAIR_ROW_NAME = { tuition: '월 학비', tax: '월 세금' } as const;
 
+/** 비자 두 항목의 줄 이름 — 서울 기준 모드(금액 크기 목록)와 도시끼리 모드가 함께 쓴다. */
+const VISA_ROW_NAME = { fee: '비자 신청 수수료', settle: '정착 비용 (대략)' } as const;
+
+/** 대상 도시에 비자 데이터가 없을 때의 빈 상태 문구 (두 모드 공통). */
+const VISA_EMPTY_TEXT = '비자 데이터가 아직 준비되지 않았어요.';
+
+/**
+ * 금액 요약 카드의 꼬리말 (ADR-103 결정 7) — 서울과 견주지 않는다는 안내. 서울 값이
+ * 0원이면 퍼센트의 기준이 없어 차이를 내지 않으므로, 그 사실을 화면에 적는다.
+ */
+const SEOUL_ZERO_NOTE = '서울 기준은 0원으로 봅니다';
+
 const VALID_CATEGORIES = new Set<SourceCategory>([
   'rent',
   'food',
@@ -123,17 +133,21 @@ function isValidCategory(c: string | undefined): c is SourceCategory {
 }
 
 /**
- * 차이 목록 구성(환율 띠 → 요약 카드 → 한 목록 → 출처 띠)을 **언제나** 쓰는 카테고리.
- * 식비가 ADR-102 로 먼저 옮겨왔고, ADR-103 이 범위를 넓혀 교통·월세가 더해졌다. 학비·
- * 세금은 **도시끼리 모드에서만** 이 구성이라 아래 `AMOUNT_LIST_CATEGORIES` 가 따로 있고,
- * 비자는 아직 옛 구성이라 어느 집합에도 없다 (step 6 에서 더한다).
+ * **서울 기준 모드**에서 금액 크기 목록을 쓰는 카테고리 (ADR-103 결정 7) — 서울의 학비·
+ * 세금·비자가 정책상 0원이라 퍼센트의 기준이 없다 (`priceDiff` 에 0 을 넣으면 throw).
+ * 도시끼리 모드에서는 양쪽에 실제 값이 있으므로 차이 목록을 쓴다.
  *
- * 이 구성을 쓰는 카테고리를 **같은 JSX** 가 그린다 — 트리를 복제하지 않는다. 그래서 목록·축의
- * testID 는 `detail-<카테고리>-list` / `-axis` 템플릿이고 리터럴(`detail-food-list`·
- * `detail-transport-list`·`detail-rent-list`·`detail-tuition-list`·`detail-tax-list`)은 이
- * 파일에 없다 — grep 으로 찾을 때 주의한다.
+ * **나머지는 전부 차이 목록이다** (`isDiffList = !isAmountList`) — step 6 으로 옛 구성
+ * 트리가 없어져 화면이 가진 구성은 둘뿐이라 "차이 목록 카테고리" 집합이 따로 없다.
+ * 그 구성을 쓰는 카테고리를 **같은 JSX** 가 그린다 (트리를 복제하지 않는다).
  */
-const DIFF_LIST_CATEGORIES = new Set<SourceCategory>(['food', 'transport', 'rent']);
+const AMOUNT_LIST_CATEGORIES = new Set<SourceCategory>(['tuition', 'tax', 'visa']);
+
+type AmountCategory = 'tuition' | 'tax' | 'visa';
+
+function isAmountCategory(c: SourceCategory): c is AmountCategory {
+  return AMOUNT_LIST_CATEGORIES.has(c);
+}
 
 /**
  * 차이 목록 가운데 **고르는 목록** — 줄을 누르면 비교 기준이 바뀐다 (월세의 주거 형태,
@@ -143,21 +157,20 @@ const DIFF_LIST_CATEGORIES = new Set<SourceCategory>(['food', 'transport', 'rent
 const PICK_LIST_CATEGORIES = new Set<SourceCategory>(['rent']);
 
 /**
- * **서울 기준 모드**에서 금액 크기 목록을 쓰는 카테고리 (ADR-103 결정 7) — 서울 학비·
- * 세금이 정책상 0원이라 퍼센트의 기준이 없다 (`priceDiff` 에 0 을 넣으면 throw).
- * 도시끼리 모드에서는 양쪽에 실제 값이 있으므로 차이 목록을 쓴다.
+ * 도시끼리 모드에서 **도시별 선택 줄 + 한 줄 요약**인 카테고리 (ADR-061 + ADR-089).
+ * 같은 도시끼리 모드라도 비자는 양쪽 항목이 2개씩 다 있어 식비와 똑같은 평균 요약을 쓴다.
  */
-const AMOUNT_LIST_CATEGORIES = new Set<SourceCategory>(['tuition', 'tax']);
+const PAIR_PICK_CATEGORIES = new Set<SourceCategory>(['tuition', 'tax']);
 
-type AmountCategory = 'tuition' | 'tax';
-
-function isAmountCategory(c: SourceCategory): c is AmountCategory {
-  return AMOUNT_LIST_CATEGORIES.has(c);
-}
+/**
+ * 요약 카드의 "가장 비싼 항목 / 가장 싼 항목" 줄을 그리지 않는 카테고리 (ADR-103 결정 6) —
+ * 비자는 항목이 2개(신청 수수료·정착 비용)뿐이라 두 줄이 바로 아래 목록과 같은 말을
+ * 되풀이한다.
+ */
+const EXTREMES_HIDDEN_CATEGORIES = new Set<SourceCategory>(['visa']);
 
 type Row = {
   key: string;
-  emoji: string;
   name: string;
   /**
    * 기준 도시(왼쪽) 값 (KRW). `null` = 도시끼리 모드의 결측 → `—` 표기 + 배수
@@ -214,33 +227,33 @@ type PairContext = {
 };
 
 
-const FOOD_RESTAURANT_ROWS: { key: 'restaurantMeal' | 'cafe'; emoji: string; name: string }[] = [
-  { key: 'restaurantMeal', emoji: '🍱', name: '식당 한 끼' },
-  { key: 'cafe', emoji: '☕', name: '카페 음료' },
+const FOOD_RESTAURANT_ROWS: { key: 'restaurantMeal' | 'cafe'; name: string }[] = [
+  { key: 'restaurantMeal', name: '식당 한 끼' },
+  { key: 'cafe', name: '카페 음료' },
 ];
 
-const FOOD_GROCERY_ROWS: { key: keyof CityCostData['food']['groceries']; emoji: string; name: string }[] = [
-  { key: 'milk1L', emoji: '🥛', name: '우유 1L' },
-  { key: 'eggs12', emoji: '🥚', name: '계란 12개' },
-  { key: 'rice1kg', emoji: '🍚', name: '쌀 1kg' },
-  { key: 'chicken1kg', emoji: '🍗', name: '닭고기 1kg' },
-  { key: 'bread', emoji: '🍞', name: '식빵' },
-  { key: 'onion1kg', emoji: '🧅', name: '양파 1kg' },
-  { key: 'apple1kg', emoji: '🍎', name: '사과 1kg' },
-  { key: 'ramen', emoji: '🍜', name: '라면' },
+const FOOD_GROCERY_ROWS: { key: keyof CityCostData['food']['groceries']; name: string }[] = [
+  { key: 'milk1L', name: '우유 1L' },
+  { key: 'eggs12', name: '계란 12개' },
+  { key: 'rice1kg', name: '쌀 1kg' },
+  { key: 'chicken1kg', name: '닭고기 1kg' },
+  { key: 'bread', name: '식빵' },
+  { key: 'onion1kg', name: '양파 1kg' },
+  { key: 'apple1kg', name: '사과 1kg' },
+  { key: 'ramen', name: '라면' },
 ];
 
-const RENT_ROWS: { key: keyof Pick<CityCostData['rent'], 'share' | 'studio' | 'oneBed' | 'twoBed'>; emoji: string; name: string }[] = [
-  { key: 'share', emoji: '🛏️', name: '셰어하우스' },
-  { key: 'studio', emoji: '🏠', name: '원룸·스튜디오' },
-  { key: 'oneBed', emoji: '🏡', name: '1베드룸' },
-  { key: 'twoBed', emoji: '🏘️', name: '2베드룸' },
+const RENT_ROWS: { key: keyof Pick<CityCostData['rent'], 'share' | 'studio' | 'oneBed' | 'twoBed'>; name: string }[] = [
+  { key: 'share', name: '셰어하우스' },
+  { key: 'studio', name: '원룸·스튜디오' },
+  { key: 'oneBed', name: '1베드룸' },
+  { key: 'twoBed', name: '2베드룸' },
 ];
 
-const TRANSPORT_ROWS: { key: keyof CityCostData['transport']; emoji: string; name: string }[] = [
-  { key: 'monthlyPass', emoji: '🎫', name: '대중교통 정기권' },
-  { key: 'singleRide', emoji: '🚇', name: '1회권' },
-  { key: 'taxiBase', emoji: '🚕', name: '택시 기본요금' },
+const TRANSPORT_ROWS: { key: keyof CityCostData['transport']; name: string }[] = [
+  { key: 'monthlyPass', name: '대중교통 정기권' },
+  { key: 'singleRide', name: '1회권' },
+  { key: 'taxiBase', name: '택시 기본요금' },
 ];
 
 /**
@@ -305,45 +318,63 @@ function monthlyTaxKRW(
   return convertToKRW((annualSalary / 12) * (1 - takeHomePctApprox), currency, fx);
 }
 
-/** 금액 크기 목록의 한 줄 (ADR-103 결정 7 — 서울 기준 모드의 학비·세금). */
+/** 금액 크기 목록의 줄 탭이 store 에 넣는 선택값 — 학비면 학교, 세금이면 연봉. */
+type AmountChoice =
+  | { kind: 'preset'; school: string }
+  | { kind: 'preset'; annualSalary: number };
+
+/** 금액 크기 목록의 한 줄 (ADR-103 결정 7 — 서울 기준 모드의 학비·세금·비자). */
 type AmountItem = {
   /** 행 testID 꼬리 (`detail-row-<key>`) — 종전 서울 모드 행 key 규칙 그대로. */
   key: string;
-  /** 줄 왼쪽 이름 — 학교 이름(데이터의 `school` 그대로) 또는 연봉 표기. */
+  /** 줄 왼쪽 이름 — 학교 이름(데이터의 `school` 그대로)·연봉 표기·비자 항목 이름. */
   name: string;
-  /** 월 환산 금액 (KRW). 연 금액은 ×12 다 (학비는 연 ÷ 12 의 역산, 세금은 월 세금 ×12). */
-  monthly: number;
-  /** 이 줄을 눌렀을 때 store 에 넣을 선택값 — 학비면 학교, 세금이면 연봉. */
-  choice:
-    | { kind: 'preset'; school: string }
-    | { kind: 'preset'; annualSalary: number };
+  /** 금액 (KRW). 학비·세금은 월 환산, 비자는 한 번 드는 값이다. */
+  amount: number;
+  /**
+   * 이 줄을 눌렀을 때의 선택값. **고르는 목록만** 가진다 — 비자는 고르는 동작이 없어
+   * 비우고, 그러면 화면이 줄을 `Pressable` 로 감싸지 않는다 (ADR-103 결정 7 (가)).
+   */
+  choice?: AmountChoice;
 };
 
-/** 서울 기준 모드의 학비·세금 화면이 그릴 것 전부 (ADR-103 결정 7). */
+/** 서울 기준 모드의 금액 크기 화면이 그릴 것 전부 (ADR-103 결정 7). */
 type AmountList = {
-  /** 목록 머리 글자 — "학교별 월 환산 학비" / "연봉별 월 세금 (대략)". */
+  /** 목록 머리 글자 — "학교별 월 환산 학비" / "연봉별 월 세금 (대략)" / "항목별 비용". */
   heading: string;
-  /** 머리 오른쪽 개수 — 데이터 항목이 없으면 `null` ("0곳" 을 적지 않는다). */
+  /** 머리 오른쪽 개수 — 그릴 항목이 없으면 `null` ("0곳" 을 적지 않는다). */
   count: string | null;
-  /** 데이터 항목을 **월 환산 금액이 큰 순서**로. "직접 입력" 줄은 화면이 맨 아래에 따로 붙인다. */
+  /** 금액 아래 작은 글자 — "월" / "1회" (비자는 한 번 드는 비용이라 "월" 이 거짓이 된다). */
+  unit: string;
+  /** 줄을 **금액이 큰 순서**로. "직접 입력" 줄은 화면이 맨 아래에 따로 붙인다. */
   items: AmountItem[];
   /**
-   * 지금 고른 값. `null` = 고를 것이 없음 (빈 상태). `key === null` 은 **직접 입력**
-   * 이라 `items` 안에 짝이 없다는 뜻이다. `annual` 은 월 금액 ×12 가 아니라 **원 값에서
-   * 바로** 환산한다 (반올림한 월 금액을 12배 하면 몇 원이 어긋난다).
+   * 요약 카드 세 줄. `null` = 할 말이 없음 (빈 상태) → 카드를 그리지 않는다.
+   * 학비·세금은 고른 값 하나를, 비자는 두 항목의 **합계**를 말한다.
    */
-  picked: { key: string | null; name: string; monthly: number; annual: number } | null;
-  /** 막대 길이의 기준 — 직접 입력 값까지 넣은 월 금액 최댓값. */
-  maxMonthly: number;
+  summary: { caption: string; amount: string; note: string } | null;
+  /**
+   * 고른 줄의 key. `null` = 고른 줄이 `items` 안에 없다 — 직접 입력이 고른 값이거나
+   * (아래 `custom`), 고르는 목록이 아니거나(비자), 고를 것이 없는 경우다.
+   */
+  pickedKey: string | null;
+  /**
+   * 목록 맨 아래 "직접 입력" 줄 — 고르는 목록만 가진다 (`null` = 줄도 빈 상태 버튼도 없다).
+   * `amount` 가 숫자면 그 값이 고른 값이라 다른 줄과 같은 규칙으로 금액·막대를 그린다.
+   */
+  custom: { amount: number | null } | null;
+  /** 막대 길이의 기준 — 직접 입력 값까지 넣은 금액 최댓값. */
+  maxAmount: number;
   emptyText: string;
 };
 
 /**
- * 서울 기준 모드의 학비·세금 목록 (ADR-103 결정 7). 서울과 견주지 않으므로 기준 도시
+ * 서울 기준 모드의 학비·세금·비자 목록 (ADR-103 결정 7). 서울과 견주지 않으므로 기준 도시
  * 값·퍼센트·`priceDiff` 가 등장하지 않는다 — 그 도시 안의 금액 크기만 만든다.
  *
  * 순수 함수 — 선택값은 `resolveTuitionChoice`·`resolveTaxChoice` 단일 정책을 그대로 쓴다
  * (세금의 custom 은 entries 가 없으면 `null` — 시트의 silent fail 차단과 같은 규칙).
+ * 비자는 고를 것이 없어 선택값을 보지 않고, 요약 카드가 두 항목의 합계를 말한다.
  */
 function buildAmountList(
   category: AmountCategory,
@@ -352,6 +383,8 @@ function buildAmountList(
   tuitionChoice: TuitionChoice | undefined,
   taxChoice: TaxChoice | undefined,
 ): AmountList {
+  const categoryLabel = CATEGORY_LABEL[category];
+
   if (category === 'tuition') {
     const entries = city.tuition ?? [];
     const resolved = resolveTuitionChoice(city.tuition, tuitionChoice);
@@ -359,15 +392,18 @@ function buildAmountList(
       .map((e) => ({
         key: `tuition-${e.school}`,
         name: e.school,
-        monthly: convertToKRW(e.annual / 12, city.currency, fx),
+        amount: convertToKRW(e.annual / 12, city.currency, fx),
         choice: { kind: 'preset' as const, school: e.school },
       }))
-      .sort((a, b) => b.monthly - a.monthly);
+      .sort((a, b) => b.amount - a.amount);
+    // `annual` 은 월 금액 ×12 가 아니라 **원 값에서 바로** 환산한다 (반올림한 월 금액을
+    // 12배 하면 몇 원이 어긋난다).
     const picked =
       resolved === null
         ? null
         : {
             key: resolved.isCustom ? null : `tuition-${resolved.school}`,
+            isCustom: resolved.isCustom,
             // resolved.school 은 custom 일 때 이미 '직접 입력' 문자열 (resolver 정책).
             name: resolved.school,
             monthly: convertToKRW(resolved.annual / 12, city.currency, fx),
@@ -376,53 +412,118 @@ function buildAmountList(
     return {
       heading: '학교별 월 환산 학비',
       count: entries.length > 0 ? `${entries.length}곳` : null,
+      unit: '월',
       items,
-      picked,
-      maxMonthly: Math.max(0, ...items.map((i) => i.monthly), picked?.monthly ?? 0),
+      summary:
+        picked === null
+          ? null
+          : {
+              caption: `${city.name.ko} ${categoryLabel} · ${picked.name}`,
+              amount: `월 ${formatKRWFull(picked.monthly)}`,
+              note: `연 ${formatKRWFull(picked.annual)} · ${SEOUL_ZERO_NOTE}`,
+            },
+      pickedKey: picked?.key ?? null,
+      custom: { amount: picked !== null && picked.isCustom ? picked.monthly : null },
+      maxAmount: Math.max(0, ...items.map((i) => i.amount), picked?.monthly ?? 0),
       emptyText: '학비 데이터가 아직 준비되지 않았어요.',
     };
   }
 
-  const entries = city.tax ?? [];
-  const resolved = resolveTaxChoice(city.tax, taxChoice);
-  const items: AmountItem[] = entries
-    .map((e) => ({
-      key: `tax-${e.annualSalary}`,
-      name: taxChoiceName(e.annualSalary, false, city.currency, fx),
-      monthly: monthlyTaxKRW(e.annualSalary, e.takeHomePctApprox, city.currency, fx),
-      choice: { kind: 'preset' as const, annualSalary: e.annualSalary },
-    }))
-    .sort((a, b) => b.monthly - a.monthly);
-  const picked =
-    resolved === null
-      ? null
-      : {
-          key: resolved.isCustom ? null : `tax-${resolved.annualSalary}`,
-          name: taxChoiceName(
-            resolved.annualSalary,
-            resolved.isCustom,
-            city.currency,
-            fx,
-          ),
-          monthly: monthlyTaxKRW(
-            resolved.annualSalary,
-            resolved.takeHomePctApprox,
-            city.currency,
-            fx,
-          ),
-          annual: convertToKRW(
-            resolved.annualSalary * (1 - resolved.takeHomePctApprox),
-            city.currency,
-            fx,
-          ),
-        };
+  if (category === 'tax') {
+    const entries = city.tax ?? [];
+    const resolved = resolveTaxChoice(city.tax, taxChoice);
+    const items: AmountItem[] = entries
+      .map((e) => ({
+        key: `tax-${e.annualSalary}`,
+        name: taxChoiceName(e.annualSalary, false, city.currency, fx),
+        amount: monthlyTaxKRW(e.annualSalary, e.takeHomePctApprox, city.currency, fx),
+        choice: { kind: 'preset' as const, annualSalary: e.annualSalary },
+      }))
+      .sort((a, b) => b.amount - a.amount);
+    const picked =
+      resolved === null
+        ? null
+        : {
+            key: resolved.isCustom ? null : `tax-${resolved.annualSalary}`,
+            isCustom: resolved.isCustom,
+            name: taxChoiceName(
+              resolved.annualSalary,
+              resolved.isCustom,
+              city.currency,
+              fx,
+            ),
+            monthly: monthlyTaxKRW(
+              resolved.annualSalary,
+              resolved.takeHomePctApprox,
+              city.currency,
+              fx,
+            ),
+            annual: convertToKRW(
+              resolved.annualSalary * (1 - resolved.takeHomePctApprox),
+              city.currency,
+              fx,
+            ),
+          };
+    return {
+      heading: '연봉별 월 세금 (대략)',
+      count: entries.length > 0 ? `${entries.length}개` : null,
+      unit: '월',
+      items,
+      summary:
+        picked === null
+          ? null
+          : {
+              caption: `${city.name.ko} ${categoryLabel} · ${picked.name}`,
+              amount: `월 ${formatKRWFull(picked.monthly)}`,
+              note: `연 ${formatKRWFull(picked.annual)} · ${SEOUL_ZERO_NOTE}`,
+            },
+      pickedKey: picked?.key ?? null,
+      custom: { amount: picked !== null && picked.isCustom ? picked.monthly : null },
+      maxAmount: Math.max(0, ...items.map((i) => i.amount), picked?.monthly ?? 0),
+      emptyText: '세금 데이터가 아직 준비되지 않았어요.',
+    };
+  }
+
+  // visa — 고르는 동작이 없다 (ADR-103 결정 7 (가)). 수수료 행은 서울 모드와 같은 규칙
+  // (`studentApplicationFee ?? workApplicationFee`) 이고, 한쪽만 있으면 있는 것만 그린다.
+  const visa = city.visa;
+  const fee = visa ? visa.studentApplicationFee ?? visa.workApplicationFee : undefined;
+  const items: AmountItem[] = [];
+  if (fee !== undefined) {
+    items.push({
+      key: 'visa-fee',
+      name: VISA_ROW_NAME.fee,
+      amount: convertToKRW(fee, city.currency, fx),
+    });
+  }
+  if (visa?.settlementApprox !== undefined) {
+    items.push({
+      key: 'visa-settle',
+      name: VISA_ROW_NAME.settle,
+      amount: convertToKRW(visa.settlementApprox, city.currency, fx),
+    });
+  }
+  items.sort((a, b) => b.amount - a.amount);
+  // 합계는 **그린 줄만** 더한다 — 없는 항목을 0원으로 더하지 않는다.
+  const total = items.reduce((sum, i) => sum + i.amount, 0);
   return {
-    heading: '연봉별 월 세금 (대략)',
-    count: entries.length > 0 ? `${entries.length}개` : null,
+    heading: '항목별 비용',
+    count: items.length > 0 ? `${items.length} 항목` : null,
+    unit: '1회',
     items,
-    picked,
-    maxMonthly: Math.max(0, ...items.map((i) => i.monthly), picked?.monthly ?? 0),
-    emptyText: '세금 데이터가 아직 준비되지 않았어요.',
+    summary:
+      items.length === 0
+        ? null
+        : {
+            caption: `${city.name.ko} ${categoryLabel} 비용`,
+            // 한 번 드는 비용이라 "월" 을 붙이지 않는다 (ADR-103 결정 7 (가)).
+            amount: formatKRWFull(total),
+            note: `한 번 드는 비용 · ${SEOUL_ZERO_NOTE}`,
+          },
+    pickedKey: null,
+    custom: null,
+    maxAmount: Math.max(0, ...items.map((i) => i.amount)),
+    emptyText: VISA_EMPTY_TEXT,
   };
 }
 
@@ -440,7 +541,6 @@ function buildSections(
   if (category === 'food') {
     const restaurant: Row[] = FOOD_RESTAURANT_ROWS.map((r) => ({
       key: r.key,
-      emoji: r.emoji,
       name: r.name,
       baseVal: convertToKRW(base.food[r.key], base.currency, fx),
       cityVal: convertToKRW(city.food[r.key], city.currency, fx),
@@ -459,7 +559,6 @@ function buildSections(
       return [
         {
           key: String(r.key),
-          emoji: r.emoji,
           name: r.name,
           ...vals,
         },
@@ -479,7 +578,6 @@ function buildSections(
       return [
         {
           key: r.key,
-          emoji: r.emoji,
           name: r.name,
           ...vals,
         },
@@ -498,7 +596,6 @@ function buildSections(
   if (category === 'transport') {
     const rows: Row[] = TRANSPORT_ROWS.map((r) => ({
       key: r.key,
-      emoji: r.emoji,
       name: r.name,
       baseVal: convertToKRW(base.transport[r.key], base.currency, fx),
       cityVal: convertToKRW(city.transport[r.key], city.currency, fx),
@@ -541,7 +638,6 @@ function buildSections(
         rows: [
           {
             key: 'tuition-pair',
-            emoji: '🎓',
             name: PAIR_ROW_NAME.tuition,
             baseVal: basePick?.value ?? null,
             cityVal: cityPick?.value ?? null,
@@ -610,7 +706,6 @@ function buildSections(
         rows: [
           {
             key: 'tax-pair',
-            emoji: '💼',
             name: PAIR_ROW_NAME.tax,
             baseVal: basePick?.value ?? null,
             cityVal: cityPick?.value ?? null,
@@ -625,49 +720,9 @@ function buildSections(
     ];
   }
 
-  // visa
-  const visaEmptyText = '비자 데이터가 아직 준비되지 않았어요.';
-
-  if (pair === null) {
-    // 서울 모드 — 서울 비자 데이터 부재 정책 (baseVal=0) 현행 유지.
-    const visa = city.visa;
-    if (!visa) {
-      return [
-        {
-          label: CATEGORY_LABEL.visa,
-          rows: [],
-          emptyText: visaEmptyText,
-        },
-      ];
-    }
-    const rows: Row[] = [];
-    const fee = visa.studentApplicationFee ?? visa.workApplicationFee;
-    if (fee !== undefined) {
-      rows.push({
-        key: 'visa-fee',
-        emoji: '🛂',
-        name: '비자 신청 수수료',
-        baseVal: 0,
-        cityVal: convertToKRW(fee, city.currency, fx),
-      });
-    }
-    if (visa.settlementApprox !== undefined) {
-      rows.push({
-        key: 'visa-settle',
-        emoji: '📦',
-        name: '정착 비용 (대략)',
-        baseVal: 0,
-        cityVal: convertToKRW(visa.settlementApprox, city.currency, fx),
-      });
-    }
-    return [
-      {
-        label: CATEGORY_LABEL.visa,
-        rows,
-        emptyText: visaEmptyText,
-      },
-    ];
-  }
+  // visa — 서울 기준 모드는 **금액 크기 목록**이라 섹션을 만들지 않는다 (ADR-103 결정 7 (가) —
+  // 서울에 비자 데이터가 없어 기준이 0원이다). 화면이 `buildAmountList` 로 따로 그린다.
+  if (pair === null) return [];
 
   // ADR-089 도시끼리 — 양쪽 모두 실제 값.
   const rows: Row[] = [];
@@ -682,8 +737,7 @@ function buildSections(
   if (feeVals !== null) {
     rows.push({
       key: 'visa-fee',
-      emoji: '🛂',
-      name: '비자 신청 수수료',
+      name: VISA_ROW_NAME.fee,
       ...feeVals,
     });
   }
@@ -698,8 +752,7 @@ function buildSections(
   if (settleVals !== null) {
     rows.push({
       key: 'visa-settle',
-      emoji: '📦',
-      name: '정착 비용 (대략)',
+      name: VISA_ROW_NAME.settle,
       ...settleVals,
     });
   }
@@ -707,48 +760,9 @@ function buildSections(
     {
       label: CATEGORY_LABEL.visa,
       rows,
-      emptyText: visaEmptyText,
+      emptyText: VISA_EMPTY_TEXT,
     },
   ];
-}
-
-/**
- * 합계 모드 hero 값 — 한쪽만 결측인 행은 **양쪽 합계에서 모두** 제외한다 (ADR-089).
- * 결측을 0 으로 더하면 합계가 거짓이 된다. 서울 모드에서는 null 행이 생기지 않아
- * 종전과 같은 결과 (`counted` 도 행 수와 같다).
- */
-function sumSections(sections: Section[]): {
-  baseVal: number;
-  cityVal: number;
-  counted: number;
-} {
-  let baseVal = 0;
-  let cityVal = 0;
-  let counted = 0;
-  for (const section of sections) {
-    for (const row of section.rows) {
-      if (row.baseVal === null || row.cityVal === null) continue;
-      baseVal += row.baseVal;
-      cityVal += row.cityVal;
-      counted += 1;
-    }
-  }
-  return { baseVal, cityVal, counted };
-}
-
-/**
- * 부제의 환율 한 토막 — `1 CAD = 980원`. 환율 결측은 `?` 로 가시화 (삼키지 않는다).
- * Compare 화면(`app/compare/[cityId].tsx`) 에 같은 함수가 있다 — 화면 로컬 표기
- * 규칙이라 lib 으로 올리지 않았다.
- *
- * 옛 구성 카테고리(`DIFF_LIST_CATEGORIES` 밖 — 월세·학비·세금·비자)의 제목 아래 부제
- * 전용이다. 새 구성의 환율 띠는 `RateBand` 가 `scaleRateUnit` 으로 1원 미만 통화의
- * 단위를 키운다 (ADR-102·ADR-103).
- */
-function formatRateLabel(currency: string, fx: ExchangeRates): string {
-  const rate = fx[currency];
-  const rateDisplay = rate !== undefined ? Math.round(rate) : '?';
-  return `1 ${currency} = ${rateDisplay}원`;
 }
 
 type DetailData = {
@@ -963,51 +977,36 @@ export default function DetailScreen(): React.ReactElement {
           singlePickSection.rows[0]
       : undefined;
 
-  // 합계 모드 — 도시끼리 모드에서 합산된 행이 하나도 없으면 (모든 행이 한쪽만
-  // 결측) 양쪽 모두 `—`. 서울 모드는 종전대로 0 합계도 그대로 표시한다.
-  // 옛 구성 트리에 남은 카테고리는 비자뿐이라 (학비·세금이 ADR-103 step 5 로 빠졌다)
-  // 아래 hero 값은 **항상 합계**다 — 단일 선택 분기가 더는 이 트리에 오지 않는다.
-  const totals = sumSections(sections);
-  const hasSum = !isCityPair || totals.counted > 0;
-
-  const baseHeroVal: number | null = hasSum ? totals.baseVal : null;
-  const cityHeroVal: number | null = hasSum ? totals.cityVal : null;
-  const totalMult: number | '신규' | null =
-    baseHeroVal === null || cityHeroVal === null
-      ? null
-      : computeMultiplier(baseHeroVal, cityHeroVal);
-  const { swPct, cwPct } = computeBarPcts(baseHeroVal ?? 0, cityHeroVal ?? 0);
-
-  const syncDisplay = lastSync ? formatShortDate(lastSync) : '?';
-  // 서울 모드 = 대상 도시 통화 1개 (현행 문자열 그대로).
-  // 도시끼리 모드 = 두 도시 통화 모두. 같은 통화면 한 번만, KRW 는 생략 (ADR-089).
-  const subtitleCurrencies = isCityPair
+  // 서울 모드 = 대상 도시 통화 1개. 도시끼리 모드 = 두 도시 통화 모두 (같은 통화면
+  // 한 번만, KRW 는 생략 — ADR-089). 환율 띠(`RateBand`)의 입력이다.
+  const rateCurrencies = isCityPair
     ? [baseCity.currency, city.currency].filter(
         (c, i, arr) => c !== 'KRW' && arr.indexOf(c) === i,
       )
     : [city.currency];
-  const subtitle = [
-    ...subtitleCurrencies.map((c) => formatRateLabel(c, fx)),
-    syncDisplay,
-  ].join(' · ');
 
   const categoryLabel = CATEGORY_LABEL[cat];
-  // 서울 기준 모드의 학비·세금 — 금액 크기 목록 (ADR-103 결정 7). 다른 화면에선 `null`.
+  // 서울 기준 모드의 학비·세금·비자 — 금액 크기 목록 (ADR-103 결정 7). 그 밖엔 `null`.
   const amountList =
     !isCityPair && isAmountCategory(cat)
       ? buildAmountList(cat, city, fx, tuitionChoice, taxChoice)
       : null;
   // 도시끼리 모드의 학비·세금 — 차이 목록이되 목록이 한 줄(고른 항목)이고 그 위에
-  // 도시별 선택 줄이 붙는다 (ADR-089).
-  const isPairPick = isCityPair && isAmountCategory(cat);
-  // ADR-102·ADR-103 — 차이순 한 목록. 묶음(식비의 외식·식재료)을 풀어 한 번에 정렬한다.
-  const isDiffList = DIFF_LIST_CATEGORIES.has(cat) || isPairPick;
+  // 도시별 선택 줄이 붙는다 (ADR-089). 비자는 양쪽에 두 항목이 다 있어 해당 없다.
+  const isPairPick = isCityPair && PAIR_PICK_CATEGORIES.has(cat);
   // 월세는 고르는 목록 (ADR-060) — 아래에서 순서·요약 카드·줄 탭이 갈린다.
   const isPickList = PICK_LIST_CATEGORIES.has(cat);
   // 요약 카드가 평균이 아니라 **한 줄**을 말하는 화면 (월세의 고른 형태 / 학비·세금
   // 도시끼리의 고른 항목) — 개수 칩·최고/최저 줄 없이 금액 두 줄을 둔다 (ADR-103).
   const isRowSummary = isPickList || isPairPick;
-  const diffRows = isDiffList ? sections.flatMap((s) => s.rows) : [];
+  // ADR-102·ADR-103 — 차이순 한 목록. 묶음(식비의 외식·식재료)을 풀어 한 번에 정렬한다.
+  // 금액 크기 목록 화면은 `buildSections` 가 빈 배열을 돌려주므로 여기도 비어 있다
+  // (서울 0원을 `priceDiff` 에 넣지 않는다 — throw 한다).
+  const diffRows = sections.flatMap((s) => s.rows);
+  // 목록이 비었을 때의 문구는 섹션이 들고 있다 (월세·학비·세금·비자). 도시끼리 모드의
+  // 비자는 단일 선택 섹션이 아니므로 `singlePickSection` 이 아니라 섹션에서 집는다.
+  const listEmptyText =
+    sections.find((s) => s.emptyText !== undefined)?.emptyText ?? '데이터 준비 중';
   const diffSummary = summarizePriceDiffs(diffRows);
   // 고르는 목록의 순서는 **고정**이다 (주인 결정 — 익숙한 크기 순서가 찾기 쉽다).
   // `summarizePriceDiffs` 에서는 막대 기준(`barScalePct`)만 쓰고 정렬 결과는 버린다.
@@ -1032,6 +1031,8 @@ export default function DetailScreen(): React.ReactElement {
     isPickList && selectedRow !== undefined
       ? `${selectedRow.name} ${categoryLabel}`
       : categoryLabel;
+  // 비자는 항목이 2개뿐이라 극값 두 줄이 아래 목록과 같은 말이 된다 (ADR-103 결정 6).
+  const hideExtremes = EXTREMES_HIDDEN_CATEGORIES.has(cat);
   const summaryParts: Pick<
     DiffSummaryCardProps,
     'lead' | 'counts' | 'lines' | 'mostExpensive' | 'cheapest'
@@ -1048,31 +1049,29 @@ export default function DetailScreen(): React.ReactElement {
     : {
         lead: '평균',
         counts: diffSummary.counts,
-        mostExpensive: diffSummary.mostExpensive && {
-          name: diffSummary.mostExpensive.name,
-          label: diffSummary.mostExpensive.diff.label,
-        },
-        cheapest: diffSummary.cheapest && {
-          name: diffSummary.cheapest.name,
-          label: diffSummary.cheapest.diff.label,
-        },
+        mostExpensive:
+          hideExtremes || diffSummary.mostExpensive === null
+            ? null
+            : {
+                name: diffSummary.mostExpensive.name,
+                label: diffSummary.mostExpensive.diff.label,
+              },
+        cheapest:
+          hideExtremes || diffSummary.cheapest === null
+            ? null
+            : {
+                name: diffSummary.cheapest.name,
+                label: diffSummary.cheapest.diff.label,
+              },
       };
   const categorySources = city.sources.filter((s) => s.category === cat);
   // 도시끼리 모드는 양쪽 값을 함께 보여주므로 출처도 도시별로 묶어 둘 다 (ADR-076).
   const baseCategorySources = baseCity.sources.filter((s) => s.category === cat);
-  const sourceCount = isCityPair
-    ? baseCategorySources.length + categorySources.length
-    : categorySources.length;
   const citySourceGroup = { id: cityId as string, name: city.name.ko, sources: categorySources };
   const sourceGroups = [
     { id: baseId, name: baseCity.name.ko, sources: baseCategorySources },
     citySourceGroup,
   ];
-
-  // 옛 구성 트리에 남은 카테고리는 비자뿐이라 (ADR-103 step 5) 단일 선택 캡션·푸터
-  // 분기가 더는 오지 않는다 — hero 는 항상 합계다 (step 6 에서 이 트리째 바뀐다).
-  const heroCaption = `${categoryLabel} 합계`;
-  const heroFooter = '항목 단가 합';
 
   // 시트가 열릴 도시 — 선택값 store 키는 라우트 param 의 id 를 쓴다 (서울 모드와 동일).
   const sheetTarget =
@@ -1120,7 +1119,7 @@ export default function DetailScreen(): React.ReactElement {
   );
 
   /** 금액 크기 목록의 줄 탭 — 시트를 거치지 않고 바로 고른다 (ADR-103 결정 7). */
-  const pickAmount = (choice: AmountItem['choice']): void => {
+  const pickAmount = (choice: AmountChoice): void => {
     if ('school' in choice) {
       setTuitionChoice(cityId as string, choice);
     } else {
@@ -1132,15 +1131,16 @@ export default function DetailScreen(): React.ReactElement {
     ? `${categoryLabel} · ${baseCity.name.ko} vs ${city.name.ko}`
     : `${categoryLabel} · ${city.name.ko}`;
 
-  // 서울 기준 모드의 학비·세금 — 금액 크기 목록 (ADR-103 결정 7). 서울 값이 0원이라
-  // 퍼센트·기준선 막대·"서울 …원" 줄이 없다. 고른 값이 없으면 (데이터도 직접 입력도
-  // 없음) 요약 카드에 할 말이 없어 빈 상태만 보여 준다.
+  // 서울 기준 모드의 학비·세금·비자 — 금액 크기 목록 (ADR-103 결정 7). 서울 값이 0원이라
+  // 퍼센트·기준선 막대·"서울 …원" 줄이 없다. 할 말이 없으면 (학비·세금은 데이터도 직접
+  // 입력도 없을 때, 비자는 두 값 모두 없을 때) 요약 카드 없이 빈 상태만 보여 준다.
   if (amountList !== null) {
-    const picked = amountList.picked;
-    // 직접 입력 줄은 금액 순서와 무관하게 **항상 맨 아래** (주인 결정 2026-12-11).
-    const customPicked = picked !== null && picked.key === null;
-    const barRatioOf = (monthly: number): number =>
-      amountList.maxMonthly === 0 ? 0 : monthly / amountList.maxMonthly;
+    // 직접 입력 줄(학비·세금)은 금액 순서와 무관하게 **항상 맨 아래** (주인 결정
+    // 2026-12-11). 비자는 `custom` 이 `null` 이라 그 줄도 빈 상태 버튼도 없다.
+    const { custom } = amountList;
+    const customAmount = custom?.amount ?? null;
+    const barRatioOf = (amount: number): number =>
+      amountList.maxAmount === 0 ? 0 : amount / amountList.maxAmount;
 
     return (
       <Screen scroll testID="detail-screen" footer={<AdBanner />}>
@@ -1148,21 +1148,16 @@ export default function DetailScreen(): React.ReactElement {
 
         <View className="px-screen-x mt-1">
           <RateBand
-            currencies={subtitleCurrencies}
+            currencies={rateCurrencies}
             fx={fx}
             lastSync={lastSync}
             testID="detail-rate"
           />
         </View>
 
-        {picked !== null && (
+        {amountList.summary !== null && (
           <View className="px-screen-x mt-3">
-            <AmountSummaryCard
-              caption={`${city.name.ko} ${categoryLabel} · ${picked.name}`}
-              amount={`월 ${formatKRWFull(picked.monthly)}`}
-              note={`연 ${formatKRWFull(picked.annual)} · 서울 기준은 0원으로 봅니다`}
-              testID="detail-hero"
-            />
+            <AmountSummaryCard {...amountList.summary} testID="detail-hero" />
           </View>
         )}
 
@@ -1173,64 +1168,76 @@ export default function DetailScreen(): React.ReactElement {
               <Tiny color="gray-2">{amountList.count}</Tiny>
             )}
           </View>
-          {amountList.items.length === 0 && !customPicked ? (
+          {amountList.items.length === 0 && customAmount === null ? (
             <View className="bg-light-2 rounded-card p-4 gap-2">
               <Small color="gray-2">{amountList.emptyText}</Small>
-              <Pressable
-                onPress={() => setSheetCityId(cityId ?? null)}
-                accessibilityRole="button"
-                className="self-start px-4 py-2 rounded-button bg-orange"
-                testID={`detail-picker-empty-${cat}`}
-              >
-                <Body color="white" className="font-manrope-bold">
-                  직접 입력
-                </Body>
-              </Pressable>
-            </View>
-          ) : (
-            <View className="bg-white rounded-card border border-line overflow-hidden">
-              {amountList.items.map((item) => (
-                <AmountRow
-                  key={item.key}
-                  name={item.name}
-                  amount={formatKRWFull(item.monthly)}
-                  unit="월"
-                  barRatio={barRatioOf(item.monthly)}
-                  selected={item.key === picked?.key}
-                  onPress={() => pickAmount(item.choice)}
-                  testID={`detail-row-${item.key}`}
-                />
-              ))}
-              {/* "직접 입력" — 고른 값이면 다른 줄과 같은 규칙으로 금액·막대를 그리고,
-                  아니면 이름 + `›` 만. 누르면 시트가 입력 모드로 열린다. */}
-              {customPicked && picked !== null ? (
-                // 줄 이름은 고정 '직접 입력' 이다 — 세금의 `picked.name`
-                // ("연봉 7500만원 (직접 입력)") 은 이름 열(88) 에 들어가지 않는다.
-                // 어떤 값인지는 요약 카드 첫 줄이 말한다.
-                <AmountRow
-                  name="직접 입력"
-                  amount={formatKRWFull(picked.monthly)}
-                  unit="월"
-                  barRatio={barRatioOf(picked.monthly)}
-                  selected
-                  onPress={() => setSheetCityId(cityId ?? null)}
-                  isLast
-                  testID={`detail-picker-change-${cat}`}
-                />
-              ) : (
+              {custom !== null && (
                 <Pressable
                   onPress={() => setSheetCityId(cityId ?? null)}
                   accessibilityRole="button"
-                  accessibilityLabel="직접 입력"
-                  className="flex-row items-center justify-between px-3 py-2.5"
-                  testID={`detail-picker-change-${cat}`}
+                  className="self-start px-4 py-2 rounded-button bg-orange"
+                  testID={`detail-picker-empty-${cat}`}
                 >
-                  <Small color="navy" className="font-manrope-bold">
+                  <Body color="white" className="font-manrope-bold">
                     직접 입력
-                  </Small>
-                  <Tiny color="gray">›</Tiny>
+                  </Body>
                 </Pressable>
               )}
+            </View>
+          ) : (
+            <View className="bg-white rounded-card border border-line overflow-hidden">
+              {amountList.items.map((item, idx) => {
+                // 고를 수 있는 줄만 Pressable 이 된다 — 비자는 `choice` 가 없어 일반 View 다.
+                const choice = item.choice;
+                return (
+                  <AmountRow
+                    key={item.key}
+                    name={item.name}
+                    amount={formatKRWFull(item.amount)}
+                    unit={amountList.unit}
+                    barRatio={barRatioOf(item.amount)}
+                    {...(choice !== undefined
+                      ? {
+                          selected: item.key === amountList.pickedKey,
+                          onPress: () => pickAmount(choice),
+                        }
+                      : {})}
+                    isLast={custom === null && idx === amountList.items.length - 1}
+                    testID={`detail-row-${item.key}`}
+                  />
+                );
+              })}
+              {/* "직접 입력" (학비·세금) — 고른 값이면 다른 줄과 같은 규칙으로 금액·막대를
+                  그리고, 아니면 이름 + `›` 만. 누르면 시트가 입력 모드로 열린다. */}
+              {custom !== null &&
+                (customAmount !== null ? (
+                  // 줄 이름은 고정 '직접 입력' 이다 — 세금의 선택 이름
+                  // ("연봉 7500만원 (직접 입력)") 은 이름 열(88) 에 들어가지 않는다.
+                  // 어떤 값인지는 요약 카드 첫 줄이 말한다.
+                  <AmountRow
+                    name="직접 입력"
+                    amount={formatKRWFull(customAmount)}
+                    unit={amountList.unit}
+                    barRatio={barRatioOf(customAmount)}
+                    selected
+                    onPress={() => setSheetCityId(cityId ?? null)}
+                    isLast
+                    testID={`detail-picker-change-${cat}`}
+                  />
+                ) : (
+                  <Pressable
+                    onPress={() => setSheetCityId(cityId ?? null)}
+                    accessibilityRole="button"
+                    accessibilityLabel="직접 입력"
+                    className="flex-row items-center justify-between px-3 py-2.5"
+                    testID={`detail-picker-change-${cat}`}
+                  >
+                    <Small color="navy" className="font-manrope-bold">
+                      직접 입력
+                    </Small>
+                    <Tiny color="gray">›</Tiny>
+                  </Pressable>
+                ))}
             </View>
           )}
         </View>
@@ -1252,277 +1259,146 @@ export default function DetailScreen(): React.ReactElement {
     );
   }
 
-  if (isDiffList) {
-    return (
-      <Screen scroll testID="detail-screen" footer={<AdBanner />}>
-        <TopBar title={title} titleVariant="h3" onBack={handleBack} testID="detail-topbar" />
-
-        <View className="px-screen-x mt-1">
-          <RateBand
-            currencies={subtitleCurrencies}
-            fx={fx}
-            lastSync={lastSync}
-            testID="detail-rate"
-          />
-        </View>
-
-        <View className="px-screen-x mt-3">
-          <DiffSummaryCard
-            caption={`${city.name.ko} ${summarySubject}${topicParticle(categoryLabel)} ${
-              baseCity.name.ko
-            }${
-              // "서울보다 평균 비슷" 은 어색하다 — 비슷할 때만 말을 바꾼다.
-              summaryDiff?.kind === 'same' ? ' 대비' : '보다'
-            }`}
-            average={summaryDiff}
-            {...summaryParts}
-            testID="detail-hero"
-          />
-        </View>
-
-        <View className="px-screen-x mt-4" testID={`detail-${cat}-list`}>
-          <View className="flex-row items-center justify-between mb-2">
-            {/* 한 줄을 말하는 화면은 차이순이 아니라 묶음 이름 — 월세는 + "눌러서 선택",
-                학비·세금 도시끼리는 줄이 하나뿐이라 오른쪽에 적을 것이 없다 (ADR-103). */}
-            <MonoLabel>
-              {isRowSummary ? singlePickSection?.label ?? '' : '차이가 큰 순서'}
-            </MonoLabel>
-            {isPickList ? (
-              <Tiny color="gray-2">눌러서 선택</Tiny>
-            ) : isPairPick ? null : (
-              <Tiny color="gray-2">{`${listItems.length} 항목`}</Tiny>
-            )}
-          </View>
-          {/* ADR-089 도시끼리 모드의 학비·세금 — 도시마다 선택 줄 1개. 줄을 누르면 그
-              도시의 선택 시트가 목록 모드로 열린다 (서울 모드는 화면 목록이 대신한다). */}
-          {singlePickSection?.pickerCities !== undefined ? (
-            <View className="bg-white rounded-card border border-line overflow-hidden mb-2">
-              {singlePickSection.pickerCities.map((picker, idx, arr) => (
-                <Pressable
-                  key={picker.id}
-                  onPress={() => setSheetCityId(picker.id)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${picker.name} ${
-                    singlePickSection.pickerKind === 'tuition' ? '학교' : '연봉'
-                  } 변경`}
-                  className={`flex-row items-center px-3 py-2.5 gap-3 ${
-                    idx === arr.length - 1 ? '' : 'border-b border-line'
-                  }`}
-                  testID={`detail-picker-city-${picker.id}`}
-                >
-                  <Small
-                    color="gray-2"
-                    numberOfLines={1}
-                    className="shrink-0 font-manrope-bold"
-                  >
-                    {picker.name}
-                  </Small>
-                  <Small
-                    color="navy"
-                    numberOfLines={1}
-                    className="flex-1 min-w-0 font-manrope-bold"
-                  >
-                    {picker.choice ?? '데이터 없음'}
-                  </Small>
-                  <Tiny color="gray" className="shrink-0">
-                    바꾸기 ›
-                  </Tiny>
-                </Pressable>
-              ))}
-            </View>
-          ) : null}
-          {listItems.length === 0 ? (
-            // 고르는 목록·학비·세금만 비어 있을 수 있다 (식비·교통은 필수 항목).
-            // 직접 입력 버튼은 서울 기준 모드 전용이라 (어느 도시의 입력인지 모호해진다)
-            // 여기엔 없다 — ADR-089.
-            <View className="bg-light-2 rounded-card p-4">
-              <Small color="gray-2">
-                {singlePickSection?.emptyText ?? '데이터 준비 중'}
-              </Small>
-            </View>
-          ) : (
-            <>
-              {/* 축 안내 — 두 글자가 DiffRow 의 기준선에서 만난다. 남는 폭을 반씩 나누므로
-                  basis 는 DiffRow 의 바깥 열 + 간격 (이름 88 + 10, 가격 72 + 10) 이다. */}
-              <View className="flex-row px-3 mb-1" testID={`detail-${cat}-axis`}>
-                <View className="grow basis-[98px] items-end pr-1.5">
-                  <Tiny numberOfLines={1}>{`← ${baseCity.name.ko}보다 쌈`}</Tiny>
-                </View>
-                <View className="grow basis-[82px] items-start pl-1.5">
-                  <Tiny numberOfLines={1}>비쌈 →</Tiny>
-                </View>
-              </View>
-              <View className="bg-white rounded-card border border-line overflow-hidden">
-                {listItems.map((row, idx) => (
-                  <DiffRow
-                    key={row.key}
-                    name={row.name}
-                    baseLabel={`${baseCity.name.ko} ${krwOrMissing(row.baseVal)}`}
-                    cityPrice={krwOrMissing(row.cityVal)}
-                    diff={row.diff}
-                    barRatio={
-                      row.diff === null
-                        ? 0
-                        : Math.abs(row.diff.pct) / diffSummary.barScalePct
-                    }
-                    isLast={idx === listItems.length - 1}
-                    {...(isPickList
-                      ? {
-                          // ADR-060 — 선택은 전역 단일 store (비교 화면·홈이 같이 읽는다).
-                          onPress: () => setRentChoice(row.key as RentChoice),
-                          selected: row.key === selectedRow?.key,
-                        }
-                      : {})}
-                    testID={`detail-row-${row.key}`}
-                  />
-                ))}
-              </View>
-            </>
-          )}
-        </View>
-
-        <View className="px-screen-x mt-3">
-          {/* ADR-076 — 도시끼리 모드는 왼쪽 값도 실제 통계값이므로 양쪽 출처를 도시별로 묶어 노출. */}
-          <SourceBand
-            groups={isCityPair ? sourceGroups : [citySourceGroup]}
-            showGroupNames={isCityPair}
-            lastSync={lastSync}
-            testID="detail-sources"
-            rowTestID="detail-source"
-          />
-        </View>
-
-        <View className="h-6" />
-
-        {sheets}
-      </Screen>
-    );
-  }
-
   return (
     <Screen scroll testID="detail-screen" footer={<AdBanner />}>
-      <TopBar
-        title={title}
-        titleVariant="h3"
-        subtitle={subtitle}
-        onBack={handleBack}
-        testID="detail-topbar"
-      />
+      <TopBar title={title} titleVariant="h3" onBack={handleBack} testID="detail-topbar" />
+
+      <View className="px-screen-x mt-1">
+        <RateBand
+          currencies={rateCurrencies}
+          fx={fx}
+          lastSync={lastSync}
+          testID="detail-rate"
+        />
+      </View>
 
       <View className="px-screen-x mt-3">
-        <HeroCard
-          variant="navy"
-          leftLabel={baseCity.name.ko}
-          leftValue={baseHeroVal === null ? MISSING_VALUE : formatKRW(baseHeroVal)}
-          centerMult={totalMult === null ? undefined : formatMultiplier(totalMult)}
-          centerCaption={heroCaption}
-          rightLabel={city.name.ko}
-          rightValue={cityHeroVal === null ? MISSING_VALUE : formatKRW(cityHeroVal)}
-          swPct={swPct}
-          cwPct={cwPct}
-          footer={heroFooter}
+        <DiffSummaryCard
+          caption={`${city.name.ko} ${summarySubject}${topicParticle(categoryLabel)} ${
+            baseCity.name.ko
+          }${
+            // "서울보다 평균 비슷" 은 어색하다 — 비슷할 때만 말을 바꾼다.
+            summaryDiff?.kind === 'same' ? ' 대비' : '보다'
+          }`}
+          average={summaryDiff}
+          {...summaryParts}
           testID="detail-hero"
         />
       </View>
 
-      <View className="px-screen-x mt-4 gap-4">
-        {sections.map((section) => (
-          <View key={section.label} testID={`detail-section-${section.label}`}>
-            <View className="flex-row items-center justify-between mb-2">
-              <MonoLabel>{section.label}</MonoLabel>
-              {section.rows.length > 0 && (
-                <Tiny color="gray-2">{section.rows.length} 항목</Tiny>
-              )}
-            </View>
-            {section.rows.length === 0 ? (
-              <View className="bg-light-2 rounded-card p-4">
-                <Small color="gray-2">{section.emptyText ?? '데이터 준비 중'}</Small>
-              </View>
-            ) : (
-              <View className="bg-white rounded-card border border-line overflow-hidden">
-                {section.rows.map((row, idx) => {
-                  // ADR-089 — 한쪽만 결측이면 배수를 내지 않는다 (0 으로 꾸미지 않음).
-                  const mult: number | '신규' | null =
-                    row.baseVal === null || row.cityVal === null
-                      ? null
-                      : computeMultiplier(row.baseVal, row.cityVal);
-                  return (
-                    <GroceryRow
-                      key={row.key}
-                      name={row.name}
-                      emoji={row.emoji}
-                      seoulPrice={
-                        row.baseVal === null ? MISSING_VALUE : formatKRW(row.baseVal)
-                      }
-                      cityPrice={
-                        row.cityVal === null ? MISSING_VALUE : formatKRW(row.cityVal)
-                      }
-                      mult={mult}
-                      isLast={idx === section.rows.length - 1}
-                      testID={`detail-row-${row.key}`}
-                    />
-                  );
-                })}
-              </View>
-            )}
-          </View>
-        ))}
-      </View>
-
-      <View
-        className="px-screen-x mt-6 pt-4 border-t border-dashed border-line gap-2"
-        testID="detail-sources"
-      >
-        <View className="flex-row items-center justify-between">
-          <MonoLabel color="gray-2">출처 {sourceCount}개</MonoLabel>
-          <Tiny color="gray-2">
-            갱신 {lastSync ? formatShortDate(lastSync) : '?'}
-          </Tiny>
+      <View className="px-screen-x mt-4" testID={`detail-${cat}-list`}>
+        <View className="flex-row items-center justify-between mb-2">
+          {/* 한 줄을 말하는 화면은 차이순이 아니라 묶음 이름 — 월세는 + "눌러서 선택",
+              학비·세금 도시끼리는 줄이 하나뿐이라 오른쪽에 적을 것이 없다 (ADR-103). */}
+          <MonoLabel>
+            {isRowSummary ? singlePickSection?.label ?? '' : '차이가 큰 순서'}
+          </MonoLabel>
+          {isPickList ? (
+            <Tiny color="gray-2">눌러서 선택</Tiny>
+          ) : isPairPick ? null : (
+            <Tiny color="gray-2">{`${listItems.length} 항목`}</Tiny>
+          )}
         </View>
-        {isCityPair ? (
-          // ADR-076 — 왼쪽 값도 실제 통계값이므로 양쪽 출처를 도시별로 묶어 노출.
-          sourceGroups.map((group) => (
-            <View
-              key={group.id}
-              className="gap-1"
-              testID={`detail-sources-city-${group.id}`}
-            >
-              <Tiny color="gray-2" className="font-manrope-bold">
-                {group.name}
-              </Tiny>
-              {group.sources.length === 0 ? (
-                <Small color="gray-2">출처 정보가 없어요</Small>
-              ) : (
-                group.sources.map((s, idx) => (
-                  <Small
-                    key={`${s.name}-${idx}`}
-                    color="navy"
-                    testID={`detail-source-${group.id}-${idx}`}
-                  >
-                    {s.name}
-                  </Small>
-                ))
-              )}
-            </View>
-          ))
-        ) : sourceCount === 0 ? (
-          <Small color="gray-2">출처 정보가 없어요</Small>
-        ) : (
-          <View className="gap-1">
-            {categorySources.map((s, idx) => (
-              <Small
-                key={`${s.name}-${idx}`}
-                color="navy"
-                testID={`detail-source-${idx}`}
+        {/* ADR-089 도시끼리 모드의 학비·세금 — 도시마다 선택 줄 1개. 줄을 누르면 그
+            도시의 선택 시트가 목록 모드로 열린다 (서울 모드는 화면 목록이 대신한다). */}
+        {singlePickSection?.pickerCities !== undefined ? (
+          <View className="bg-white rounded-card border border-line overflow-hidden mb-2">
+            {singlePickSection.pickerCities.map((picker, idx, arr) => (
+              <Pressable
+                key={picker.id}
+                onPress={() => setSheetCityId(picker.id)}
+                accessibilityRole="button"
+                accessibilityLabel={`${picker.name} ${
+                  singlePickSection.pickerKind === 'tuition' ? '학교' : '연봉'
+                } 변경`}
+                className={`flex-row items-center px-3 py-2.5 gap-3 ${
+                  idx === arr.length - 1 ? '' : 'border-b border-line'
+                }`}
+                testID={`detail-picker-city-${picker.id}`}
               >
-                {s.name}
-              </Small>
+                <Small
+                  color="gray-2"
+                  numberOfLines={1}
+                  className="shrink-0 font-manrope-bold"
+                >
+                  {picker.name}
+                </Small>
+                <Small
+                  color="navy"
+                  numberOfLines={1}
+                  className="flex-1 min-w-0 font-manrope-bold"
+                >
+                  {picker.choice ?? '데이터 없음'}
+                </Small>
+                <Tiny color="gray" className="shrink-0">
+                  바꾸기 ›
+                </Tiny>
+              </Pressable>
             ))}
           </View>
+        ) : null}
+        {listItems.length === 0 ? (
+          // 월세·학비·세금·비자만 비어 있을 수 있다 (식비·교통은 필수 항목).
+          // 직접 입력 버튼은 서울 기준 모드 전용이라 (어느 도시의 입력인지 모호해진다)
+          // 여기엔 없다 — ADR-089.
+          <View className="bg-light-2 rounded-card p-4">
+            <Small color="gray-2">{listEmptyText}</Small>
+          </View>
+        ) : (
+          <>
+            {/* 축 안내 — 두 글자가 DiffRow 의 기준선에서 만난다. 남는 폭을 반씩 나누므로
+                basis 는 DiffRow 의 바깥 열 + 간격 (이름 88 + 10, 가격 72 + 10) 이다. */}
+            <View className="flex-row px-3 mb-1" testID={`detail-${cat}-axis`}>
+              <View className="grow basis-[98px] items-end pr-1.5">
+                <Tiny numberOfLines={1}>{`← ${baseCity.name.ko}보다 쌈`}</Tiny>
+              </View>
+              <View className="grow basis-[82px] items-start pl-1.5">
+                <Tiny numberOfLines={1}>비쌈 →</Tiny>
+              </View>
+            </View>
+            <View className="bg-white rounded-card border border-line overflow-hidden">
+              {listItems.map((row, idx) => (
+                <DiffRow
+                  key={row.key}
+                  name={row.name}
+                  baseLabel={`${baseCity.name.ko} ${krwOrMissing(row.baseVal)}`}
+                  cityPrice={krwOrMissing(row.cityVal)}
+                  diff={row.diff}
+                  barRatio={
+                    row.diff === null
+                      ? 0
+                      : Math.abs(row.diff.pct) / diffSummary.barScalePct
+                  }
+                  isLast={idx === listItems.length - 1}
+                  {...(isPickList
+                    ? {
+                        // ADR-060 — 선택은 전역 단일 store (비교 화면·홈이 같이 읽는다).
+                        onPress: () => setRentChoice(row.key as RentChoice),
+                        selected: row.key === selectedRow?.key,
+                      }
+                    : {})}
+                  testID={`detail-row-${row.key}`}
+                />
+              ))}
+            </View>
+          </>
         )}
       </View>
 
+      <View className="px-screen-x mt-3">
+        {/* ADR-076 — 도시끼리 모드는 왼쪽 값도 실제 통계값이므로 양쪽 출처를 도시별로 묶어 노출. */}
+        <SourceBand
+          groups={isCityPair ? sourceGroups : [citySourceGroup]}
+          showGroupNames={isCityPair}
+          lastSync={lastSync}
+          testID="detail-sources"
+          rowTestID="detail-source"
+        />
+      </View>
+
       <View className="h-6" />
+
+      {sheets}
     </Screen>
   );
 }

@@ -1092,21 +1092,147 @@ describe('DetailScreen', () => {
     });
   });
 
-  describe('visa 카테고리', () => {
-    it('비자/정착 섹션 mount', async () => {
-      setupMocks({ category: 'visa' });
+  describe('visa 카테고리 — 서울 기준 모드 (ADR-103 결정 7 (가) — 학비와 같은 틀)', () => {
+    // 서울에 비자 데이터가 없어 기준이 0원이다 — 서울과 견주지 않고 금액 크기만 본다
+    // (옛 구성의 왼쪽 0원 + 배수 '신규' 는 없어졌다). 밴쿠버 fixture:
+    // studentApplicationFee 150 / settlementApprox 1500 (CAD 980) → 147,000원 /
+    // 1,470,000원, 합계 1,617,000원.
+    async function renderVisa(overrides?: Parameters<typeof setupMocks>[0]) {
+      setupMocks({ category: 'visa', ...overrides });
       render(<DetailScreen />);
       await flush();
-      expect(screen.getByTestId('detail-section-비자/정착')).toBeTruthy();
+    }
+
+    it('옛 구성(섹션 묶음·이모지 타일·배수·"신규"·hero footer)은 없다', async () => {
+      await renderVisa();
+      expect(screen.queryByTestId('detail-section-비자/정착')).toBeNull();
+      expect(screen.queryByTestId('detail-hero-footer')).toBeNull();
+      expect(screen.queryByTestId('detail-row-visa-fee-mult')).toBeNull();
+      expect(screen.queryByTestId('detail-row-visa-fee-emoji-box')).toBeNull();
+      expect(screen.queryByText('신규')).toBeNull();
+      // 비자 화면에 만원 표기가 남지 않는다 (ADR-103 결정 2).
+      expect(within(screen.getByTestId('detail-screen')).queryByText(/만원/)).toBeNull();
     });
 
-    it('서울 비자 데이터 부재 — 행 배수가 "신규" (1.0× 강등 금지)', async () => {
-      setupMocks({ category: 'visa' });
-      render(<DetailScreen />);
-      await flush();
-      const row = screen.getByTestId('detail-row-visa-fee');
-      expect(within(row).getByText('신규')).toBeTruthy();
-      expect(within(row).queryByText('1.0×')).toBeNull();
+    it('요약 카드 — "{도시} 비자/정착 비용" / 두 항목 합계 / "한 번 드는 비용" 안내', async () => {
+      await renderVisa();
+      const hero = screen.getByTestId('detail-hero');
+      expect(within(hero).getByText('밴쿠버 비자/정착 비용')).toBeTruthy();
+      // 합계 = 147,000 + 1,470,000. 한 번 드는 비용이라 "월" 을 붙이지 않는다.
+      expect(screen.getByTestId('detail-hero-amount').props.children).toBe('1,617,000원');
+      expect(screen.getByTestId('detail-hero-note').props.children).toBe(
+        '한 번 드는 비용 · 서울 기준은 0원으로 봅니다',
+      );
+    });
+
+    it('퍼센트 차이·기준선 막대·"서울 …원" 줄이 없다 (서울 0원과는 견줄 수 없다)', async () => {
+      await renderVisa();
+      const list = screen.getByTestId('detail-visa-list');
+      expect(within(list).queryByText(/%/)).toBeNull();
+      expect(screen.queryByTestId('detail-row-visa-fee-diff')).toBeNull();
+      expect(screen.queryByTestId('detail-row-visa-settle-diff')).toBeNull();
+      expect(screen.queryByTestId('detail-visa-axis')).toBeNull();
+      expect(
+        within(screen.getByTestId('detail-screen')).queryByText(/서울 0원/),
+      ).toBeNull();
+      // 개수 칩·최고/최저 줄도 없다 (금액만 말하는 카드).
+      expect(screen.queryByTestId('detail-hero-chip-up')).toBeNull();
+      expect(screen.queryByTestId('detail-hero-average')).toBeNull();
+    });
+
+    it('목록 — 머리 "항목별 비용" + "2 항목", 금액이 큰 순서', async () => {
+      await renderVisa();
+      const list = screen.getByTestId('detail-visa-list');
+      expect(within(list).getByText('항목별 비용')).toBeTruthy();
+      expect(within(list).getByText('2 항목')).toBeTruthy();
+      expect(
+        within(list)
+          .getAllByTestId(/^detail-row-visa-[a-z]+$/)
+          .map((node) => node.props.testID),
+      ).toEqual(['detail-row-visa-settle', 'detail-row-visa-fee']);
+    });
+
+    it('행 — 항목 이름 + 금액 + 단위 "1회"', async () => {
+      await renderVisa();
+      const settle = screen.getByTestId('detail-row-visa-settle');
+      expect(within(settle).getByText('정착 비용 (대략)')).toBeTruthy();
+      expect(within(settle).getByText('1,470,000원')).toBeTruthy();
+      expect(within(settle).getByText('1회')).toBeTruthy();
+
+      const fee = screen.getByTestId('detail-row-visa-fee');
+      expect(within(fee).getByText('비자 신청 수수료')).toBeTruthy();
+      expect(within(fee).getByText('147,000원')).toBeTruthy();
+    });
+
+    it('막대 — 큰 항목이 가득 차고 나머지는 금액 비율 (남색, 주황·청록 아님)', async () => {
+      await renderVisa();
+      const settleBar = screen.getByTestId('detail-row-visa-settle-bar');
+      expect(settleBar.props.style).toMatchObject({ width: '100%' });
+      expect(settleBar.props.className).toContain('bg-navy-2');
+      expect(settleBar.props.className).not.toContain('bg-orange');
+      expect(settleBar.props.className).not.toContain('bg-teal');
+      // 수수료 = 147,000 / 1,470,000
+      expect(
+        parseFloat(screen.getByTestId('detail-row-visa-fee-bar').props.style.width),
+      ).toBeCloseTo(10, 1);
+    });
+
+    it('고르는 동작이 없다 — 줄은 일반 View + 표식·직접 입력 없음', async () => {
+      await renderVisa();
+      const settle = screen.getByTestId('detail-row-visa-settle');
+      expect(settle.props.accessibilityRole).toBeUndefined();
+      expect(settle.props.accessibilityState).toBeUndefined();
+      expect(settle.props.className).not.toContain('bg-light');
+      expect(within(settle).queryByText('선택')).toBeNull();
+      expect(screen.queryByTestId('detail-picker-change-visa')).toBeNull();
+      expect(screen.queryByTestId('detail-picker-empty-visa')).toBeNull();
+    });
+
+    it('한 항목만 있는 도시 — 있는 것만 그리고 합계도 그것만', async () => {
+      await renderVisa({
+        city: { ...vancouverValid, visa: { studentApplicationFee: 150 } },
+      });
+      expect(screen.getByTestId('detail-row-visa-fee')).toBeTruthy();
+      expect(screen.queryByTestId('detail-row-visa-settle')).toBeNull();
+      expect(screen.getByTestId('detail-hero-amount').props.children).toBe('147,000원');
+      expect(
+        within(screen.getByTestId('detail-visa-list')).getByText('1 항목'),
+      ).toBeTruthy();
+      // 유일한 줄이 막대 기준이 된다.
+      expect(screen.getByTestId('detail-row-visa-fee-bar').props.style).toMatchObject({
+        width: '100%',
+      });
+    });
+
+    it('비자 데이터 없는 도시 → 빈 상태 문구 (요약 카드·직접 입력 버튼 없음)', async () => {
+      const { visa: _drop, ...vancouverNoVisa } = vancouverValid;
+      await renderVisa({ city: vancouverNoVisa as typeof vancouverValid });
+
+      const list = screen.getByTestId('detail-visa-list');
+      expect(
+        within(list).getByText('비자 데이터가 아직 준비되지 않았어요.'),
+      ).toBeTruthy();
+      expect(screen.queryByTestId('detail-hero')).toBeNull();
+      expect(screen.queryByTestId('detail-picker-empty-visa')).toBeNull();
+      expect(within(list).queryByText(/\d+ 항목/)).toBeNull();
+      // 환율 띠·출처 띠는 그대로 그린다.
+      expect(screen.getByTestId('detail-rate')).toBeTruthy();
+      expect(screen.getByTestId('detail-sources')).toBeTruthy();
+    });
+
+    it('환율 띠 + 출처 띠 (제목 아래 부제 없음, 기관 이름은 "캐나다 이민부")', async () => {
+      await renderVisa();
+      const topbar = screen.getByTestId('detail-topbar');
+      expect(within(topbar).getByText('비자/정착 · 밴쿠버')).toBeTruthy();
+      expect(within(topbar).queryByText(/CAD/)).toBeNull();
+
+      const texts = collectTexts(screen.toJSON()).join('');
+      expect(texts).toContain('1 CAD = 980원');
+      expect(texts).toContain('캐나다 이민부');
+      expect(screen.getByTestId('detail-rate-date').props.children).toBe('4월 30일 기준');
+      expect(within(screen.getByTestId('detail-source-0')).getByText(' IRCC')).toBeTruthy();
+      expect(screen.getByTestId('detail-sources-date').props.children).toBe('4월 30일 갱신');
+      expect(screen.queryByText(/출처 \d+개/)).toBeNull();
     });
   });
 
@@ -1192,30 +1318,30 @@ describe('DetailScreen', () => {
       ).toBeTruthy();
     });
 
-    it('옛 구성 카테고리(비자) 출처 푸터는 종전 그대로: 헤더(N개 + 갱신 MM-DD) + 출처 목록', async () => {
-      // 교통은 ADR-103 step 2, 월세는 step 3 으로 띠 구성으로 옮겨갔다 — 옛 푸터의
-      // 본보기는 비자다 (학비·세금은 step 5 로 옮겨가 비자만 step 6 까지 옛 구성이다).
+    it('옛 구성의 출처 푸터("출처 N개" 헤더 + "갱신 MM-DD")는 어느 카테고리에도 없다', async () => {
+      // step 6 으로 옛 구성 트리를 쓰는 카테고리가 사라졌다 — 마지막 본보기였던 비자도
+      // 띠(`SourceBand`)를 쓴다.
       setupMocks({ category: 'visa' });
       render(<DetailScreen />);
       await flush();
 
       expect(screen.getByTestId('detail-sources')).toBeTruthy();
-      expect(screen.getByText('출처 1개')).toBeTruthy();
-      expect(screen.getByText('갱신 04-30')).toBeTruthy();
-      expect(screen.getByTestId('detail-source-0')).toBeTruthy();
+      expect(screen.queryByText(/출처 \d+개/)).toBeNull();
+      expect(screen.queryByText(/갱신 \d{2}-\d{2}/)).toBeNull();
+      expect(screen.getByTestId('detail-sources-date').props.children).toBe('4월 30일 갱신');
     });
 
-    it('옛 구성 카테고리(비자)는 제목 아래 환율 부제 유지 (ADR-103 step 6 전)', async () => {
+    it('제목 아래 환율 부제는 어느 카테고리에도 없다 (ADR-103 step 6 — 옛 구성 트리 소멸)', async () => {
       setupMocks({ category: 'visa' });
       render(<DetailScreen />);
       await flush();
       expect(
-        within(screen.getByTestId('detail-topbar')).getByText('1 CAD = 980원 · 04-30'),
-      ).toBeTruthy();
-      expect(screen.queryByTestId('detail-rate')).toBeNull();
+        within(screen.getByTestId('detail-topbar')).queryByText(/1 CAD = 980원/),
+      ).toBeNull();
+      expect(screen.getByTestId('detail-rate')).toBeTruthy();
     });
 
-    it('출처 0건 카테고리 → "출처 정보가 없어요"', async () => {
+    it('출처 0건 카테고리(비자) → 띠 안에 "출처 정보가 없어요"', async () => {
       // sources 가 비어있는 도시로 override (vancouver fixture 에 모든 카테고리 source 존재).
       setupMocks({
         category: 'visa',
@@ -1223,8 +1349,10 @@ describe('DetailScreen', () => {
       });
       render(<DetailScreen />);
       await flush();
-      expect(screen.getByText('출처 0개')).toBeTruthy();
-      expect(screen.getByText('출처 정보가 없어요')).toBeTruthy();
+      expect(
+        within(screen.getByTestId('detail-sources')).getByText('출처 정보가 없어요'),
+      ).toBeTruthy();
+      expect(screen.queryByText(/출처 \d+개/)).toBeNull();
     });
   });
 
@@ -1296,13 +1424,15 @@ describe('DetailScreen', () => {
       expect(screen.getByTestId('detail-sources')).toBeTruthy();
     });
 
-    it('visa — hero / 비자 섹션 (다른 골격)', async () => {
+    it('visa — hero / 금액 크기 목록 (서울 기준 모드는 다른 골격)', async () => {
       setupMocks({ category: 'visa' });
       render(<DetailScreen />);
       await flush();
 
       expect(screen.getByTestId('detail-hero')).toBeTruthy();
-      expect(screen.getByTestId('detail-section-비자/정착')).toBeTruthy();
+      expect(screen.getByTestId('detail-visa-list')).toBeTruthy();
+      expect(screen.getByTestId('detail-row-visa-fee')).toBeTruthy();
+      expect(screen.getByTestId('detail-sources')).toBeTruthy();
     });
   });
 });
@@ -1413,7 +1543,7 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
     });
   });
 
-  describe('제목 · 부제', () => {
+  describe('제목 · 환율 띠', () => {
     it('제목 = "{카테고리} · {기준} vs {대상}", hero 좌측 라벨 = 기준 도시 한글명', async () => {
       setupPairMocks({ category: 'rent' });
       render(<DetailScreen />);
@@ -1428,30 +1558,8 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
       expect(within(hero).queryByText('서울')).toBeNull();
     });
 
-    // 부제는 옛 구성 카테고리에만 남는다 (ADR-103 — 새 구성은 환율 띠). 월세가
-    // step 3 으로 옮겨가 본보기를 비자로 바꿨다.
-    it('부제 = 두 도시 통화 모두 한 줄 (기준 → 대상 순)', async () => {
-      setupPairMocks({ category: 'visa' });
-      render(<DetailScreen />);
-      await flush();
-
-      expect(
-        within(screen.getByTestId('detail-topbar')).getByText(
-          '1 CAD = 980원 · 1 JPY = 9원 · 04-30',
-        ),
-      ).toBeTruthy();
-    });
-
-    it('부제 — 두 도시 통화가 같으면 한 번만', async () => {
-      setupPairMocks({ category: 'visa', city: { ...tokyoValid, currency: 'CAD' } });
-      render(<DetailScreen />);
-      await flush();
-
-      expect(
-        within(screen.getByTestId('detail-topbar')).getByText('1 CAD = 980원 · 04-30'),
-      ).toBeTruthy();
-    });
-
+    // 제목 아래 부제(`1 CAD = 980원 · 04-30`)는 ADR-103 step 6 으로 사라졌다 — 두 통화
+    // 표기와 "같으면 한 번만" 규칙은 아래 환율 띠 케이스가 그대로 이어받는다.
     it('food (ADR-102) — 제목은 그대로, 환율 띠에 두 통화 (기준 → 대상 순), 같으면 한 번만', async () => {
       setupPairMocks();
       const first = render(<DetailScreen />);
@@ -1647,21 +1755,69 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
     });
   });
 
-  describe('visa — 양쪽 모두 실제 값', () => {
-    it('신청 수수료 14.7만원 → 2.7만원 (왼쪽 0원·"신규" 아님)', async () => {
+  describe('visa — 양쪽 모두 실제 값 (ADR-103 step 6 — 식비와 같은 차이 목록)', () => {
+    // 밴쿠버(CAD 980) 147,000 / 1,470,000 vs 도쿄(JPY 9) 27,000 / 1,800,000
+    // → 수수료 −82%, 정착 비용 +22%, 평균 −30%. 막대 끝 = 82%(최대 차이).
+    it('요약 카드 — "{도시} 비자/정착은 {기준}보다" + 평균 + 개수 칩, 극값 줄은 없다', async () => {
       setupPairMocks({ category: 'visa' });
       render(<DetailScreen />);
       await flush();
 
+      const hero = screen.getByTestId('detail-hero');
+      expect(within(hero).getByText('도쿄 비자/정착은 밴쿠버보다')).toBeTruthy();
+      const average = screen.getByTestId('detail-hero-average');
+      expect(within(average).getByText('평균')).toBeTruthy();
+      expect(within(average).getByText('−30%')).toBeTruthy();
+      expect(
+        within(screen.getByTestId('detail-hero-chip-up')).getByText('비쌈 1'),
+      ).toBeTruthy();
+      expect(
+        within(screen.getByTestId('detail-hero-chip-down')).getByText('쌈 1'),
+      ).toBeTruthy();
+      // 항목이 2개뿐이라 "가장 비싼/싼 항목" 줄은 바로 아래 목록과 같은 말이 된다
+      // (ADR-103 결정 6).
+      expect(screen.queryByTestId('detail-hero-most-expensive')).toBeNull();
+      expect(screen.queryByTestId('detail-hero-cheapest')).toBeNull();
+    });
+
+    it('목록 2행 — 차이순 + 원 단위 금액 + 기준선 막대 (옛 배수·만원 없음)', async () => {
+      setupPairMocks({ category: 'visa' });
+      render(<DetailScreen />);
+      await flush();
+
+      const list = screen.getByTestId('detail-visa-list');
+      expect(within(list).getByText('차이가 큰 순서')).toBeTruthy();
+      expect(within(list).getByText('2 항목')).toBeTruthy();
+      expect(
+        within(list)
+          .getAllByTestId(/^detail-row-visa-[a-z]+$/)
+          .map((node) => node.props.testID),
+      ).toEqual(['detail-row-visa-settle', 'detail-row-visa-fee']);
+
       const fee = screen.getByTestId('detail-row-visa-fee');
-      expect(within(fee).getByText('14.7만원 → 2.7만원')).toBeTruthy();
-      expect(within(fee).queryByText('신규')).toBeNull();
-      expect(within(fee).getByTestId('detail-row-visa-fee-mult').props.children).toBe(
-        '↓0.2×',
-      );
+      expect(within(fee).getByText('밴쿠버 147,000원')).toBeTruthy();
+      expect(within(fee).getByText('27,000원')).toBeTruthy();
+      expect(screen.getByTestId('detail-row-visa-fee-diff').props.children).toBe('−82%');
+      expect(screen.getByTestId('detail-row-visa-fee-bar').props.style).toMatchObject({
+        width: '100%',
+      });
 
       const settle = screen.getByTestId('detail-row-visa-settle');
-      expect(within(settle).getByText('147만원 → 180만원')).toBeTruthy();
+      expect(within(settle).getByText('밴쿠버 1,470,000원')).toBeTruthy();
+      expect(within(settle).getByText('1,800,000원')).toBeTruthy();
+      expect(screen.getByTestId('detail-row-visa-settle-diff').props.children).toBe(
+        '+22%',
+      );
+      expect(
+        parseFloat(screen.getByTestId('detail-row-visa-settle-bar').props.style.width),
+      ).toBeCloseTo(27.5, 1);
+
+      expect(screen.queryByTestId('detail-row-visa-fee-mult')).toBeNull();
+      expect(screen.queryByTestId('detail-section-비자/정착')).toBeNull();
+      expect(within(screen.getByTestId('detail-screen')).queryByText(/만원/)).toBeNull();
+      expect(
+        within(screen.getByTestId('detail-visa-axis')).getByText('← 밴쿠버보다 쌈'),
+      ).toBeTruthy();
     });
   });
 
@@ -1924,8 +2080,8 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
       ).toBeTruthy();
     });
 
-    it('합계 모드 — 한쪽만 결측인 행은 양쪽 합계에서 제외, 전부 결측이면 hero 도 `—`', async () => {
-      // 도쿄만 visa 보유 → 두 행 모두 한쪽 결측 → 합산 대상 0건
+    it('비자 — 기준 도시에 데이터 없음 → 두 행 모두 `—` + 차이·막대 없음, 요약 카드도 `—`', async () => {
+      // 도쿄만 visa 보유 → 두 행 모두 한쪽 결측 → 비교 가능한 항목 0건
       const { visa: _drop, ...vancouverNoVisa } = vancouverValid;
       setupPairMocks({
         category: 'visa',
@@ -1935,13 +2091,36 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
       await flush();
 
       const fee = screen.getByTestId('detail-row-visa-fee');
-      expect(within(fee).getByText('— → 2.7만원')).toBeTruthy();
-      expect(within(fee).queryByTestId('detail-row-visa-fee-mult')).toBeNull();
+      expect(within(fee).getByText('밴쿠버 —')).toBeTruthy();
+      expect(within(fee).getByText('27,000원')).toBeTruthy();
+      // 결측을 0원으로 꾸미지 않는다 (ADR-089).
+      expect(within(fee).queryByText('0원')).toBeNull();
+      expect(screen.queryByTestId('detail-row-visa-fee-diff')).toBeNull();
+      expect(screen.queryByTestId('detail-row-visa-fee-bar')).toBeNull();
 
       const hero = screen.getByTestId('detail-hero');
-      expect(within(hero).getAllByText('—')).toHaveLength(2);
-      expect(within(hero).queryByText('0원')).toBeNull();
+      expect(within(screen.getByTestId('detail-hero-average')).getByText('—')).toBeTruthy();
       expect(within(hero).queryByText(/×/)).toBeNull();
+      expect(within(hero).queryByText('신규')).toBeNull();
+    });
+
+    it('비자 — 양쪽 모두 데이터 없음 → 빈 상태 1회 + 행·축 없음', async () => {
+      const { visa: _dropBase, ...vancouverNoVisa } = vancouverValid;
+      const { visa: _dropCity, ...tokyoNoVisa } = tokyoValid;
+      setupPairMocks({
+        category: 'visa',
+        base: vancouverNoVisa as typeof vancouverValid,
+        city: tokyoNoVisa as typeof tokyoValid,
+      });
+      render(<DetailScreen />);
+      await flush();
+
+      expect(
+        screen.getAllByText('비자 데이터가 아직 준비되지 않았어요.'),
+      ).toHaveLength(1);
+      expect(screen.queryByTestId('detail-row-visa-fee')).toBeNull();
+      expect(screen.queryByTestId('detail-visa-axis')).toBeNull();
+      expect(within(screen.getByTestId('detail-hero-average')).getByText('—')).toBeTruthy();
     });
   });
 
@@ -1972,16 +2151,18 @@ describe('DetailScreen — 도시끼리 모드 (`?base=`, ADR-089)', () => {
       ).toBeCloseTo(26, 1);
     });
 
-    it('도시별 묶음 2개 + 개수는 합 (옛 구성 — visa: 밴쿠버 1 + 도쿄 1)', async () => {
-      // 교통은 ADR-103 step 2, 월세는 step 3 으로 띠 구성으로 옮겨갔다 — 옛 푸터의
-      // 본보기는 비자다.
+    it('visa 출처 띠 — 도시별 묶음 2개 + 기관 이름 (밴쿠버 IRCC / 도쿄 MOFA)', async () => {
       setupPairMocks({ category: 'visa' });
       render(<DetailScreen />);
       await flush();
 
-      expect(screen.getByText('출처 2개')).toBeTruthy();
-      expect(screen.getByTestId('detail-sources-city-vancouver')).toBeTruthy();
-      expect(screen.getByTestId('detail-sources-city-tokyo')).toBeTruthy();
+      const baseGroup = screen.getByTestId('detail-sources-city-vancouver');
+      expect(within(baseGroup).getByText('밴쿠버')).toBeTruthy();
+      expect(within(baseGroup).getByText(' IRCC')).toBeTruthy();
+      const cityGroup = screen.getByTestId('detail-sources-city-tokyo');
+      expect(within(cityGroup).getByText('도쿄')).toBeTruthy();
+      expect(within(cityGroup).getByText(' MOFA')).toBeTruthy();
+      expect(screen.queryByText(/출처 \d+개/)).toBeNull();
     });
 
     it('food 출처 띠 (ADR-102) — 도시별 묶음 2개 + "M월 D일 갱신"', async () => {

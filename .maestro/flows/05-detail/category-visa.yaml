@@ -1,0 +1,42 @@
+# UC-1: Compare 비자 카드 → 비자/정착 상세 (서울 기준 모드). 서울에 비자 데이터가 없어
+# 서울과 견주지 않는다 — 환율 띠 + 금액 요약 카드(두 항목 합계) + 금액 크기 목록 + 출처
+# (ADR-103 결정 7 (가), step 6).
+appId: com.laegel.overseascostapp
+tags:
+  - detail
+---
+- runFlow: ../../common/onboard.yaml
+- runFlow: ../../common/open-vancouver-compare.yaml
+# 비자는 Compare 카드 6번째(마지막)라 화면 밖에 있다.
+- scrollUntilVisible:
+    element:
+      id: 'compare-pair-visa'
+    direction: DOWN
+- tapOn:
+    id: 'compare-pair-visa'
+- assertVisible:
+    id: 'detail-screen'
+- assertVisible:
+    id: 'detail-hero'
+# 요약 카드는 퍼센트 차이가 아니라 금액이다 — 그 사실을 화면이 말한다.
+# Maestro 텍스트 단정은 전체 매칭이라 앞뒤를 `.*` 로 감싼다 (GOTCHAS §1).
+- assertVisible: '.*서울 기준은 0원으로 봅니다.*'
+- assertVisible:
+    id: 'detail-rate'
+- assertVisible:
+    id: 'detail-visa-list'
+- assertVisible:
+    id: 'detail-row-visa-fee'
+- scrollUntilVisible:
+    element:
+      id: 'detail-sources'
+    direction: DOWN
+# 뒤로가기 → Compare 복귀. TopBar 는 스크롤 영역 안이라 출처까지 내려가면 화면 밖이다.
+- scrollUntilVisible:
+    element:
+      id: 'detail-topbar-back'
+    direction: UP
+- tapOn:
+    id: 'detail-topbar-back'
+- assertVisible:
+    id: 'compare-screen'
