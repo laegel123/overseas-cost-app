@@ -1271,7 +1271,7 @@
       "country": "KR",
       "currency": "KRW",
       "region": "asia",
-      "lastUpdated": "2026-12-08",
+      "lastUpdated": "2026-12-15",
       "rent": {
         "share": 350000,
         "studio": 776667,
@@ -1287,7 +1287,7 @@
           "rice1kg": 4398,
           "chicken1kg": 12000,
           "bread": 3980,
-          "onion1kg": 1425,
+          "onion1kg": 1994,
           "apple1kg": 8000,
           "ramen": 830
         }
@@ -1308,7 +1308,7 @@
           "category": "food",
           "name": "한국소비자원 참가격",
           "url": "https://www.price.go.kr/",
-          "accessedAt": "2026-12-01"
+          "accessedAt": "2026-12-15"
         },
         {
           "category": "food",
