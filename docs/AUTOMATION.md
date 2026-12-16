@@ -503,6 +503,22 @@ PR 자동 생성: `peter-evans/create-pull-request@v6` 액션 사용. 라벨 자
 - 모든 정부 API 는 분당 최대 ~60회 (충분)
 - 워크플로우당 source 13개, 각 1~5 호출 → 분당 ~30 호출 → 안전
 
+### 7.5 수집은 됐는데 PR 생성만 실패했을 때
+
+`create-pull-request` 가 브랜치를 push 한 뒤 PR 을 만드는 호출에서 실패하면, 수집한 값은 원격 브랜치에 남아 있고 PR 만 없다. 그 브랜치로 PR 을 직접 연다.
+
+1. 실패한 `Create PR for …` step 로그에서 `Pushing pull request branch` 아래 `* [new branch] auto/refresh-<워크플로>-<outlier|update>-<run_id>` 를 확인한다.
+2. 그 브랜치로 PR 을 연다. 제목·라벨은 워크플로의 해당 step 값과 같게 한다 (라벨은 outlier 브랜치면 `outlier`, update 브랜치면 `auto-update`).
+   ```bash
+   gh pr create --base main --head auto/refresh-prices-outlier-<run_id> \
+     --title 'data: weekly prices refresh — review needed' --label outlier --body '<바뀐 값 + 실패한 실행 링크>'
+   ```
+3. 값은 손으로 고치지 않는다 (ADR-032). 검토·병합은 다른 자동 PR 과 같다.
+
+사람이 연 PR 이라 `claude-review` 가 자동으로 돈다 (github-actions 가 연 자동 PR #110·#119 에는 검사가 돌지 않았다).
+
+사례: 2026-12-15 `refresh-prices` 실행 49531290533 — `Create PR for outliers` 가 `auto/refresh-prices-outlier-49531290533` 를 push 한 뒤 `Unexpected end of JSON input` 으로 실패했다. 원인은 확정하지 못했고 GitHub 응답의 일시적 문제로 추정한다. 남은 브랜치로 `gh pr create`(라벨 `outlier`)를 해 PR #131 로 병합했다.
+
 ## 8. 자동화 한계·예외
 
 다음은 자동화로 정확도 보장 어려움 — sources 코멘트에 한계 명시:
@@ -589,5 +605,6 @@ PR #20 round 11 review 에서 확인된 후속 phase 항목. 각 항목은 별�
 | 2026-11-27 | refresh-rent — `us_hud` 가 `US_HUD_API_KEY` 를 `Authorization: Bearer` 로 전송, 키 없으면 skip + warning (§4.5c·§5). cron `0 9 1 * *` → `0 14 1 * *` (StatCan WDS 점검 시간대 회피), 수동 실행 시간 안내 (§4.2, ADR-085) |
 | 2026-12-08 | 자동 PR 충돌 방지 — 6개 `refresh-*.yml` 의 PR 분기에 `Keep generatedAt for PR` step (`build_data.mjs --keep-generated-at`) 추가. 자동 PR 이 `generatedAt`·`fxBaseDate` 줄을 바꾸지 않아 main 의 다른 갱신 커밋과 충돌하지 않음 (§6, ADR-095) |
 | 2026-12-11 | 캐나다 식재료 — `ca_statcan` 이 StatCan 표 18-10-0245 의 주별 평균 소매가 7개 품목을 받는다 (실시간 CPI 경로 삭제). refresh-prices cron `0 9 * * 1` → `30 14 * * 1` (StatCan WDS 점검 시간대 회피), 정기 실행 지연 실측과 수동 실행 시간 안내 (§4.1·§8, ADR-098) |
+| 2026-12-16 | PR 생성만 실패한 실행의 복구 — 남은 `auto/refresh-*` 브랜치로 `gh pr create` (§7.5, 사례 PR #131) |
 
 새 source 추가·schedule 변경·정책 변경 시 본 표 + ADR 갱신.
