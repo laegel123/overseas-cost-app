@@ -361,7 +361,7 @@ The app does not operate in a regulated industry and does not provide financial,
 
 ## 알려진 후속
 
-남은 항목 없음. 2026-12-16 에 아래처럼 정리했다.
+문서·데이터 수집 쪽 후속은 남은 항목이 없다 (2026-12-16 아래처럼 정리). 출시 쪽 남은 일(GDPR 동의 폼·EU Trader·AdMob 연결)은 위 "지금 남은 일".
 
 - `docs/store-metadata.md`(Play 용) 설명의 "실시간 환율", 데이터 전부 자동 갱신, 경쟁 서비스 이름 — 2026-12-16 App Store 제출본에 맞춰 고쳤다.
 - `ca_statcan` 실시간 CPI 재구현 (ADR-082) — 재구현 대신 StatCan 품목 평균가로 바꿨다 (ADR-098 이 ADR-082 를 대체).
