@@ -254,9 +254,11 @@ describe('SourceCityScreen', () => {
   it('자동 갱신 정책 안내 푸터를 표시한다', () => {
     setupMocks();
 
-    const { getByTestId } = render(<SourceCityScreen />);
+    const { getByTestId, getByText } = render(<SourceCityScreen />);
 
     expect(getByTestId('source-city-footer')).toBeTruthy();
+    // 정적 값·추정치도 있어 "모든 데이터가 자동 갱신" 이라고 말하지 않는다.
+    expect(getByText('위 공공 출처의 자료를 바탕으로 합니다.')).toBeTruthy();
   });
 
   it('back 탭 → router.back()', () => {

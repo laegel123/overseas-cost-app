@@ -3043,7 +3043,7 @@ ADR-071 / in-app-policy-pages step 4. §9.38 목록에서 도시를 탭하면 pu
 **헤더 / 푸터:**
 
 - [x] TopBar 에 도시 한국어명 + `출처 N개` (그룹 합산 실측 = 서울 4개)
-- [x] `source-city-footer` 자동 갱신 정책 안내 렌더 (AUTOMATION.md §9 의 실제 주기 인용)
+- [x] `source-city-footer` 자동 갱신 정책 안내 렌더 (AUTOMATION.md §9 의 실제 주기 인용). 첫 줄은 `위 공공 출처의 자료를 바탕으로 합니다.` — 정적 값·추정치도 있어 "모든 데이터 자동 갱신" 이라고 쓰지 않는다
 - [x] back 탭 → `router.back()` 1회
 
 **에러:**
