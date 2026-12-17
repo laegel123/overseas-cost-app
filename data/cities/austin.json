@@ -1,0 +1,79 @@
+{
+  "id": "austin",
+  "name": {
+    "ko": "오스틴",
+    "en": "Austin"
+  },
+  "country": "US",
+  "currency": "USD",
+  "region": "na",
+  "lastUpdated": "2026-12-17",
+  "rent": {
+    "share": null,
+    "studio": null,
+    "oneBed": null,
+    "twoBed": null
+  },
+  "food": {
+    "restaurantMeal": 17.64,
+    "cafe": 5.39,
+    "groceries": {
+      "milk1L": 1.18,
+      "eggs12": 4.41,
+      "rice1kg": 3.43,
+      "chicken1kg": 9.8,
+      "bread": 3.43,
+      "onion1kg": 2.74,
+      "apple1kg": 4.12,
+      "ramen": 1.47
+    }
+  },
+  "transport": {
+    "monthlyPass": 41.25,
+    "singleRide": 1.25,
+    "taxiBase": 2.5
+  },
+  "sources": [
+    {
+      "category": "transport",
+      "name": "CapMetro",
+      "url": "https://www.capmetro.org/fare/general-fares-overview/fares",
+      "accessedAt": "2026-12-17"
+    },
+    {
+      "category": "transport",
+      "name": "City of Austin 택시 요금 비교표 — 2018년 요금 자율화 이전의 옛 시 자료 (추정치)",
+      "url": "https://services.austintexas.gov/edims/document.cfm?id=134536",
+      "accessedAt": "2026-12-17"
+    },
+    {
+      "category": "food",
+      "name": "US BLS CPI + 정적 추정치",
+      "url": "https://www.bls.gov/cpi/",
+      "accessedAt": "2026-12-17"
+    },
+    {
+      "category": "tuition",
+      "name": "UT Austin 공식 국제학생 학비 페이지 (정적 추정치)",
+      "url": "https://onestop.utexas.edu/managing-costs/cost-tuition-rates/cost-of-attendance/",
+      "accessedAt": "2026-12-17"
+    },
+    {
+      "category": "visa",
+      "name": "미국 국무부 영사국 공식 비자 수수료 페이지 (정적 추정치)",
+      "url": "https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/fees.html",
+      "accessedAt": "2026-12-17"
+    }
+  ],
+  "tuition": [
+    {
+      "school": "UT Austin",
+      "level": "undergrad",
+      "annual": 42554
+    }
+  ],
+  "visa": {
+    "studentApplicationFee": 185,
+    "workApplicationFee": 190
+  }
+}
