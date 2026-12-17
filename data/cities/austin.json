@@ -9,10 +9,11 @@
   "region": "na",
   "lastUpdated": "2026-12-17",
   "rent": {
-    "share": null,
-    "studio": null,
-    "oneBed": null,
-    "twoBed": null
+    "share": 941,
+    "studio": 1447,
+    "oneBed": 1530,
+    "twoBed": 1817,
+    "censusMedian": 1726
   },
   "food": {
     "restaurantMeal": 17.64,
@@ -62,6 +63,18 @@
       "category": "visa",
       "name": "미국 국무부 영사국 공식 비자 수수료 페이지 (정적 추정치)",
       "url": "https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/fees.html",
+      "accessedAt": "2026-12-17"
+    },
+    {
+      "category": "rent",
+      "name": "HUD Fair Market Rents (share 는 studio×0.65 추정)",
+      "url": "https://www.huduser.gov/portal/datasets/fmr.html",
+      "accessedAt": "2026-12-17"
+    },
+    {
+      "category": "rent",
+      "name": "US Census ACS 5-Year Median Gross Rent (cross-validation)",
+      "url": "https://www.census.gov/programs-surveys/acs",
       "accessedAt": "2026-12-17"
     }
   ],

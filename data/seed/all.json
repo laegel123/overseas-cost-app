@@ -103,10 +103,11 @@
       "region": "na",
       "lastUpdated": "2026-12-17",
       "rent": {
-        "share": null,
-        "studio": null,
-        "oneBed": null,
-        "twoBed": null
+        "share": 941,
+        "studio": 1447,
+        "oneBed": 1530,
+        "twoBed": 1817,
+        "censusMedian": 1726
       },
       "food": {
         "restaurantMeal": 17.64,
@@ -156,6 +157,18 @@
           "category": "visa",
           "name": "미국 국무부 영사국 공식 비자 수수료 페이지 (정적 추정치)",
           "url": "https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/fees.html",
+          "accessedAt": "2026-12-17"
+        },
+        {
+          "category": "rent",
+          "name": "HUD Fair Market Rents (share 는 studio×0.65 추정)",
+          "url": "https://www.huduser.gov/portal/datasets/fmr.html",
+          "accessedAt": "2026-12-17"
+        },
+        {
+          "category": "rent",
+          "name": "US Census ACS 5-Year Median Gross Rent (cross-validation)",
+          "url": "https://www.census.gov/programs-surveys/acs",
           "accessedAt": "2026-12-17"
         }
       ],
@@ -367,10 +380,11 @@
       "region": "na",
       "lastUpdated": "2026-12-17",
       "rent": {
-        "share": null,
-        "studio": null,
-        "oneBed": null,
-        "twoBed": null
+        "share": 969,
+        "studio": 1491,
+        "oneBed": 1536,
+        "twoBed": 1807,
+        "censusMedian": 1614
       },
       "food": {
         "restaurantMeal": 18.54,
@@ -414,6 +428,18 @@
           "category": "visa",
           "name": "미국 국무부 영사국 공식 비자 수수료 페이지 (정적 추정치)",
           "url": "https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/fees.html",
+          "accessedAt": "2026-12-17"
+        },
+        {
+          "category": "rent",
+          "name": "HUD Fair Market Rents (share 는 studio×0.65 추정)",
+          "url": "https://www.huduser.gov/portal/datasets/fmr.html",
+          "accessedAt": "2026-12-17"
+        },
+        {
+          "category": "rent",
+          "name": "US Census ACS 5-Year Median Gross Rent (cross-validation)",
+          "url": "https://www.census.gov/programs-surveys/acs",
           "accessedAt": "2026-12-17"
         }
       ],
@@ -712,24 +738,24 @@
       "country": "GB",
       "currency": "GBP",
       "region": "eu",
-      "lastUpdated": "2026-12-14",
+      "lastUpdated": "2026-12-17",
       "rent": {
         "share": 1105,
         "studio": 1700,
         "oneBed": 1774,
-        "twoBed": 2251
+        "twoBed": 2253
       },
       "food": {
         "restaurantMeal": 15,
         "cafe": 4,
         "groceries": {
-          "milk1L": 0.81,
-          "eggs12": 3.96,
+          "milk1L": 0.84,
+          "eggs12": 3.99,
           "rice1kg": 2.2,
-          "chicken1kg": 9.13,
+          "chicken1kg": 9.15,
           "bread": 0.84,
-          "onion1kg": 1.15,
-          "apple1kg": 2.26,
+          "onion1kg": 1.14,
+          "apple1kg": 2.23,
           "ramen": 1.2
         }
       },
@@ -782,13 +808,13 @@
           "category": "rent",
           "name": "ONS Price Index of Private Rents (1·2베드 평균 월세 · studio·share 는 정적 추정치)",
           "url": "https://www.ons.gov.uk/economy/inflationandpriceindices/datasets/priceindexofprivaterentsukmonthlypricestatistics",
-          "accessedAt": "2026-12-07"
+          "accessedAt": "2026-12-17"
         },
         {
           "category": "food",
           "name": "ONS Shopping Prices Comparison Tool (영국 전체 평균 · 쌀·라면·외식·카페는 정적 추정치)",
           "url": "https://www.ons.gov.uk/economy/inflationandpriceindices/articles/shoppingpricescomparisontool/2023-05-03",
-          "accessedAt": "2026-12-08"
+          "accessedAt": "2026-12-17"
         }
       ]
     },
@@ -1428,12 +1454,12 @@
       "country": "KR",
       "currency": "KRW",
       "region": "asia",
-      "lastUpdated": "2026-12-15",
+      "lastUpdated": "2026-12-17",
       "rent": {
         "share": 350000,
         "studio": 776667,
-        "oneBed": 848333,
-        "twoBed": 1041667
+        "oneBed": 850834,
+        "twoBed": 1048333
       },
       "food": {
         "restaurantMeal": 11600,
@@ -1459,7 +1485,7 @@
           "category": "rent",
           "name": "국토교통부 실거래가 공개시스템",
           "url": "https://rt.molit.go.kr/",
-          "accessedAt": "2026-12-08"
+          "accessedAt": "2026-12-17"
         },
         {
           "category": "food",
