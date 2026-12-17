@@ -537,6 +537,12 @@ describe('parseCapMetroFareHtml', () => {
     expect(parseCapMetroFareHtml(capMetroPage(capMetroLocal('$12.00', '$400.00')))).toEqual({});
   });
 
+  it('"Local Fares" 표에 금액을 못 읽는 같은 이름 행이 섞이면 그 값은 정하지 않는다', () => {
+    expect(parseCapMetroFareHtml(capMetroPage(capMetroLocal(), capMetroLocal('Free', '$41.25')))).toEqual({
+      monthlyPass: 41.25,
+    });
+  });
+
   it('빈 HTML: 빈 객체 반환', () => {
     expect(parseCapMetroFareHtml('')).toEqual({});
   });

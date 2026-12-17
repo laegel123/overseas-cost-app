@@ -3582,7 +3582,7 @@ afterEach(() => {
 - [x] `parseKingCountyFareHtml`: King County Metro 페이지 발췌 → 3·108, 주석 속 Vanpool Pass(99) 미사용, 성인 요금이 바뀌면 그 요금 가치 행, 성인 묶음이 없으면 할인·ORCA LIFT·Access 미사용, 행이 없거나 금액이 서로 다르거나 칸이 2개가 아니면 미정
 - [x] 뉴욕·LA·시애틀 refresh: 페이지 발췌에서 3·150 / 1.75·77.14 / 3·108, 문구 불일치·범위 밖이면 정적 값 + warnings, MTA 403 은 정적 값 + warnings
 - [x] 일반 파서 도시(보스턴) refresh: 페이지를 받았는데 값을 못 읽으면 정적 값 + warnings (빈 응답 포함, ADR-101)
-- [x] `parseCapMetroFareHtml`: 제목이 정확히 "Local Fares" 인 표에서 1회 1.25·월 상한 41.25, 인상 뒤 표(1.50·49.50)면 새 값, Commuter·Reduced·Equifare 미사용, 표가 다른 금액으로 두 번이면 미정·같은 금액이면 읽음, 범위 밖·빈 HTML (ADR-111)
+- [x] `parseCapMetroFareHtml`: 제목이 정확히 "Local Fares" 인 표에서 1회 1.25·월 상한 41.25, 인상 뒤 표(1.50·49.50)면 새 값, Commuter·Reduced·Equifare 미사용, 표가 다른 금액으로 두 번이면 미정·같은 금액이면 읽음, 금액을 못 읽는 같은 이름 행이 섞이면 그 값은 미정, 범위 밖·빈 HTML (ADR-111)
 - [x] `parseDartFareHtml`: 비용 계산기 페이지 두 문구에서 Local Monthly Pass 126 — Regional 192·1,920·휘발유 2.679 미사용, singleRide 미사용, 두 문구 금액이 다르면 미정·한 문구만 남아도 읽음, 범위 밖·Angular 껍데기 페이지는 빈 객체 (ADR-111)
 - [x] 댈러스·오스틴 정적 값 — 대중교통 요금만(차량비 없음), 택시 3.00(시 조례)·2.50(옛 시 자료) (ADR-111)
 - [x] 댈러스·오스틴 refresh: 페이지에서 읽고, 댈러스 1회(3-Hour Pass)는 `staticFields` 라 정적 값이어도 warnings 없음 / 댈러스 월 정기권을 못 읽으면 정적 값 + warnings / 오스틴 인상 뒤 페이지면 changes (ADR-111)

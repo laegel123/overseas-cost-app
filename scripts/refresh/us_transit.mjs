@@ -516,6 +516,7 @@ export function parseCapMetroFareHtml(html) {
       const cells = [...row.matchAll(CAPMETRO_CELL_PATTERN)].map(([, cell]) => htmlToText(cell).trim());
       if (cells.length !== 2) continue;
       const amount = CAPMETRO_CELL_AMOUNT.exec(cells[1])?.[1];
+      // 금액을 못 읽은 행도 넣는다 — 같은 표에 읽을 수 없는 행이 섞이면 값을 정하지 않는다 (정적 값 + 경고).
       const value = amount === undefined ? undefined : parseFloat(amount);
       if (/^Single Ride$/i.test(cells[0])) single.add(value);
       if (/^Per Calendar Month$/i.test(cells[0])) monthly.add(value);

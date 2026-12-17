@@ -868,7 +868,7 @@ ADR-111 로 추가 (2026-12-17). 섹션 번호는 기존 도시 번호를 바꾸
 
 - URL: https://www.dart.org/fare/general-fares-and-overview/fares/cost-calculator (요금 메인 페이지는 Angular 렌더라 HTML 에 금액이 없다)
 - 자동화: `us_transit.mjs` — 전용 파서 `parseDartFareHtml` (ADR-111)
-- 방법: `monthlyPass` = Local Monthly Pass (지금 126, Regional 192 미사용). `singleRide` = 3-Hour Pass 3 — 2025-03-01 개편으로 1회권이 3시간권으로 바뀌었고 금액을 담은 정적 페이지가 없어 **정적 값만** 쓴다(`staticFields`). `taxiBase` = 3.00 정적 — Dallas City Code 47A-2.4.8(f)(1)(A) 최대 initial meter drop (조례 32467, 2023-06-14)
+- 방법: `monthlyPass` = Local Monthly Pass (지금 126, Regional 192 미사용). `singleRide` = 3-Hour Pass 3 — 2025-03-01 개편으로 1회권이 3시간권으로 바뀌었고 금액을 담은 정적 페이지가 없어 **정적 값만** 쓴다(`staticFields`). `taxiBase` = 3.00 정적 — Dallas City Code 47A-2.4.8(f)(1)(A) 최대 initial meter drop (조례 32467, 2023-06-14). 그 뒤 개정 여부는 통합 조례집(amlegal)이 자동 요청을 403 으로 막아 확인하지 못했다 (2026-12-17) — 요금 재확인 때 함께 본다
 - 차량비는 넣지 않는다 — 대중교통 요금만 (ADR-111)
 
 ### 학비
