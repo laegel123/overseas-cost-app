@@ -289,6 +289,28 @@ describe('writeCity', () => {
     expect(Object.keys(entry).sort()).toEqual(['accessedAt', 'category', 'name', 'url']);
   });
 
+  it('accessedAt 고정: 출처에 접속일이 있으면 실행 날짜 대신 그 날짜를 쓴다 (ADR-111)', async () => {
+    const existingData = { ...VALID_CITY_FIXTURE, id: 'fixed-accessed' };
+    createTempCityFile('fixed-accessed', existingData as any);
+
+    await writeCity('fixed-accessed', existingData as any, [
+      { category: 'transport', name: '교통공사', url: 'https://agency.example' },
+      { category: 'transport', name: '택시 근거 문서', url: 'https://city.example/doc', accessedAt: '2026-12-17' },
+    ]);
+
+    const written = readTempCityFile('fixed-accessed') as any;
+    const today = new Date().toISOString().slice(0, 10);
+    const agency = written.sources.find((s: { name: string }) => s.name === '교통공사');
+    const taxi = written.sources.find((s: { name: string }) => s.name === '택시 근거 문서');
+    expect(agency.accessedAt).toBe(today);
+    expect(taxi).toEqual({
+      category: 'transport',
+      name: '택시 근거 문서',
+      url: 'https://city.example/doc',
+      accessedAt: '2026-12-17',
+    });
+  });
+
   it('스키마 위반 데이터: throws', async () => {
     const invalidData = { id: 'invalid' };
     const source = { category: 'rent', name: 'Test', url: 'https://example.com' };

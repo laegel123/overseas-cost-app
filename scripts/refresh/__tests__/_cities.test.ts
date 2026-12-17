@@ -8,8 +8,25 @@ import { CITY_CONFIGS as VISA_CITY_CONFIGS } from '../visas.mjs';
 import { CITY_CONFIGS as UNI_CITY_CONFIGS } from '../universities.mjs';
 
 describe('OVERSEAS_CITY_CONFIGS', () => {
-  it('20개 도시 (서울 제외, v1.0 출시 도시 전체) 포함', () => {
-    expect(Object.keys(OVERSEAS_CITY_CONFIGS)).toHaveLength(20);
+  it('22개 도시 (서울 제외 — v1.0 의 20개 + 댈러스·오스틴, ADR-111) 포함', () => {
+    expect(Object.keys(OVERSEAS_CITY_CONFIGS)).toHaveLength(22);
+  });
+
+  it('댈러스·오스틴: 미국·달러·북미, 한글 이름은 외교부 표기 "댈러스" (ADR-111)', () => {
+    expect(OVERSEAS_CITY_CONFIGS.dallas).toEqual({
+      id: 'dallas',
+      name: { ko: '댈러스', en: 'Dallas' },
+      country: 'US',
+      currency: 'USD',
+      region: 'na',
+    });
+    expect(OVERSEAS_CITY_CONFIGS.austin).toEqual({
+      id: 'austin',
+      name: { ko: '오스틴', en: 'Austin' },
+      country: 'US',
+      currency: 'USD',
+      region: 'na',
+    });
   });
 
   it('각 도시에 id / name / country / currency / region 필수 필드', () => {
@@ -23,7 +40,7 @@ describe('OVERSEAS_CITY_CONFIGS', () => {
     }
   });
 
-  it('서울(seoul) 은 포함되지 않음 — 본 모듈은 해외 20도시 전용 (서울은 비교 baseline)', () => {
+  it('서울(seoul) 은 포함되지 않음 — 본 모듈은 해외 도시 전용 (서울은 비교 baseline)', () => {
     expect(OVERSEAS_CITY_CONFIGS).not.toHaveProperty('seoul');
   });
 

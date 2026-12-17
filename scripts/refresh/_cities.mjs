@@ -1,11 +1,12 @@
 /**
  * scripts/refresh/_cities.mjs
  *
- * 21개 도시 (서울 + 해외 20개) 공통 메타 — id / name / country / currency / region.
+ * 23개 도시 (서울 + 해외 22개) 공통 메타 — id / name / country / currency / region.
+ * 댈러스·오스틴은 ADR-111 로 추가 (PRD v1.0 의 20개 도시 목록 밖).
  *
  * **존재 이유**:
  *   `visas.mjs` / `universities.mjs` 가 각자 동일한 20도시 CITY_CONFIGS 를 선언해 도시명·통화
- *   변경 시 두 곳 동시 수정이 필요했음. 본 모듈로 단일화. 20도시 fetcher (visas / universities) 는
+ *   변경 시 두 곳 동시 수정이 필요했음. 본 모듈로 단일화. 해외 도시 공통 fetcher (visas / universities) 는
  *   본 OVERSEAS_CITY_CONFIGS 를 import 해서 재사용한다.
  *
  * **단독 실행 금지** — `_run.mjs` 의 path traversal 정규식이 `_` 시작 모듈을 차단하므로
@@ -13,7 +14,7 @@
  *
  * **다른 fetcher (us_bls, us_hud, jp_estat 등) 는 자체 CITY_CONFIGS 유지** — 도시별 추가 메타
  * (blsRegion, adjustmentFactor, cbsaCode, estatArea 등) 가 fetcher 에 종속이라 격리가 의도.
- * 본 모듈은 "fetcher 별 추가 메타가 없는 20도시 공통" 만 담당.
+ * 본 모듈은 "fetcher 별 추가 메타가 없는 해외 도시 공통" 만 담당.
  */
 
 /**
@@ -36,6 +37,8 @@ export const OVERSEAS_CITY_CONFIGS = {
   sf: { id: 'sf', name: { ko: '샌프란시스코', en: 'San Francisco' }, country: 'US', currency: 'USD', region: 'na' },
   seattle: { id: 'seattle', name: { ko: '시애틀', en: 'Seattle' }, country: 'US', currency: 'USD', region: 'na' },
   boston: { id: 'boston', name: { ko: '보스턴', en: 'Boston' }, country: 'US', currency: 'USD', region: 'na' },
+  dallas: { id: 'dallas', name: { ko: '댈러스', en: 'Dallas' }, country: 'US', currency: 'USD', region: 'na' },
+  austin: { id: 'austin', name: { ko: '오스틴', en: 'Austin' }, country: 'US', currency: 'USD', region: 'na' },
   london: { id: 'london', name: { ko: '런던', en: 'London' }, country: 'GB', currency: 'GBP', region: 'eu' },
   berlin: { id: 'berlin', name: { ko: '베를린', en: 'Berlin' }, country: 'DE', currency: 'EUR', region: 'eu' },
   munich: { id: 'munich', name: { ko: '뮌헨', en: 'Munich' }, country: 'DE', currency: 'EUR', region: 'eu' },

@@ -25,14 +25,16 @@ export const SOURCE_TO_CITIES = {
   ca_stm: ['montreal'],
 
   // --- 미국 ---
-  us_hud: ['nyc', 'la', 'sf', 'seattle', 'boston'],
-  us_census: ['nyc', 'la', 'sf', 'seattle', 'boston'],
-  us_bls: ['nyc', 'la', 'sf', 'seattle', 'boston'],
+  us_hud: ['nyc', 'la', 'sf', 'seattle', 'boston', 'dallas', 'austin'],
+  us_census: ['nyc', 'la', 'sf', 'seattle', 'boston', 'dallas', 'austin'],
+  us_bls: ['nyc', 'la', 'sf', 'seattle', 'boston', 'dallas', 'austin'],
   us_mta: ['nyc'],
   us_lacmta: ['la'],
   us_bart: ['sf'],
   us_kcm: ['seattle'],
   us_mbta: ['boston'],
+  us_dart: ['dallas'],
+  us_capmetro: ['austin'],
 
   // --- 영국 ---
   uk_ons: ['london'],
@@ -82,6 +84,8 @@ export const SOURCE_TO_CITIES = {
     'sf',
     'seattle',
     'boston',
+    'dallas',
+    'austin',
     'london',
     'berlin',
     'munich',
@@ -104,6 +108,8 @@ export const SOURCE_TO_CITIES = {
     'sf',
     'seattle',
     'boston',
+    'dallas',
+    'austin',
     'london',
     'berlin',
     'munich',
@@ -137,7 +143,7 @@ export const CITY_TO_SOURCES = Object.entries(SOURCE_TO_CITIES).reduce(
 );
 
 /**
- * v1.0 출시 도시 21개 (서울 + 20). DATA_SOURCES.md §1~21 와 동기화.
+ * 출시 도시 23개 (서울 + 22 — v1.0 의 20개 + 댈러스·오스틴, ADR-111). DATA_SOURCES.md 도시별 절과 동기화.
  */
 export const ALL_CITIES = [
   'seoul',
@@ -149,6 +155,8 @@ export const ALL_CITIES = [
   'sf',
   'seattle',
   'boston',
+  'dallas',
+  'austin',
   'london',
   'berlin',
   'munich',

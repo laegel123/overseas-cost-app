@@ -85,8 +85,8 @@ describe('parseCensusResponse', () => {
 });
 
 describe('constants', () => {
-  it('CITY_CONFIGS: 5개 미국 도시', () => {
-    expect(Object.keys(CITY_CONFIGS)).toHaveLength(5);
+  it('CITY_CONFIGS: 7개 미국 도시', () => {
+    expect(Object.keys(CITY_CONFIGS)).toHaveLength(7);
     expect(CITY_CONFIGS.nyc).toBeDefined();
     expect(CITY_CONFIGS.la).toBeDefined();
     expect(CITY_CONFIGS.sf).toBeDefined();
@@ -100,6 +100,11 @@ describe('constants', () => {
       expect(config.cbsaCode).toBeDefined();
       expect(config.cbsaCode).toMatch(/^\d{5}$/);
     }
+  });
+
+  it('댈러스 = Dallas-Fort Worth-Arlington 19100, 오스틴 = Austin-Round Rock-San Marcos 12420 (ADR-111)', () => {
+    expect(CITY_CONFIGS.dallas.cbsaCode).toBe('19100');
+    expect(CITY_CONFIGS.austin.cbsaCode).toBe('12420');
   });
 
   it('SOURCE 정의', () => {
@@ -139,6 +144,27 @@ describe('refresh (integration)', () => {
     expect(result.source).toBe('us_census');
     expect(result.changes.length).toBeGreaterThan(0);
     expect(result.changes[0]?.field).toBe('rent.censusMedian');
+  }, 30000);
+
+  it('오스틴 실제 응답 (ACS 2024, 2026-12-17 진단 실행 49992948502): censusMedian 1726 (ADR-111)', async () => {
+    fetchSpy.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => [
+        ['B25064_001E', 'NAME', 'metropolitan statistical area/micropolitan statistical area'],
+        ['1726', 'Austin-Round Rock-San Marcos, TX Metro Area', '12420'],
+      ],
+    });
+
+    const result = await refreshUsCensus({ dryRun: true, cities: ['austin'] });
+
+    // 모든 요청이 200 이라 다음 연도 공개 점검이 'all' 오류를 남긴다 — 도시 오류만 본다.
+    expect(result.errors.filter((e: { cityId: string }) => e.cityId === 'austin')).toEqual([]);
+    expect(result.changes).toEqual([
+      expect.objectContaining({ cityId: 'austin', field: 'rent.censusMedian', newValue: 1726 }),
+    ]);
+    const url = String(fetchSpy.mock.calls.find(([u]) => String(u).includes('/acs/acs5?'))?.[0]);
+    expect(url).toContain('area:12420');
   }, 30000);
 
   // Census API 연도 운영 정책 회귀 차단.

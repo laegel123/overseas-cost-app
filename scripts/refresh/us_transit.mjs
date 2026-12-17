@@ -1,7 +1,7 @@
 /**
  * scripts/refresh/us_transit.mjs
  *
- * 5개 미국 도시 교통 운임 → transport 갱신.
+ * 7개 미국 도시 교통 운임 → transport 갱신.
  *
  * 출처: 각 도시 공식 교통공사 페이지
  * - NYC: MTA (https://www.mta.info/fares-tolls/subway-bus) — 전용 파서 `parseMtaFareHtml` (ADR-101)
@@ -10,6 +10,10 @@
  * - Seattle: King County Metro (https://kingcounty.gov/en/dept/metro/fares-and-payment/prices)
  *   — 전용 파서 `parseKingCountyFareHtml` (ADR-101)
  * - Boston: MBTA (https://www.mbta.com/fares)
+ * - Dallas: DART (https://www.dart.org/fare/general-fares-and-overview/fares/cost-calculator)
+ *   — 전용 파서 `parseDartFareHtml`, 월 정기권만 읽는다 (ADR-111)
+ * - Austin: CapMetro (https://www.capmetro.org/fare/general-fares-overview/fares)
+ *   — 전용 파서 `parseCapMetroFareHtml` (ADR-111)
  *
  * API 키 불필요 (공개 데이터).
  * 방법: HTML fetch + parse (정적 fallback 포함).
@@ -93,6 +97,57 @@ export const CITY_CONFIGS = {
       singleRide: 2.40,
       monthlyPass: 90.00,
       taxiBase: 2.60,
+    },
+  },
+  // 텍사스 두 도시 (ADR-111). 교통은 대중교통 요금만 — 차량비는 넣지 않는다.
+  // 택시 기본요금은 다른 도시처럼 교통공사 페이지에 없는 정적 값이다. 오스틴은 현재 공식 요금이 없어
+  // 추정치를 쓰므로 그 근거 문서를 `taxiSource` 로 따로 남긴다 — `accessedAt` 은 사람이 문서를 확인한
+  // 날로 고정한다 (실행마다 다시 확인하지 않는다).
+  dallas: {
+    id: 'dallas',
+    name: { ko: '댈러스', en: 'Dallas' },
+    country: 'US',
+    currency: 'USD',
+    region: 'na',
+    fareUrl: 'https://www.dart.org/fare/general-fares-and-overview/fares/cost-calculator',
+    agency: 'DART',
+    parse: parseDartFareHtml,
+    // DART 는 2025-03-01 요금 개편으로 1회권을 없앴다. 가장 싼 1회 이용 상품인 3-Hour Pass($3, 성인
+    // Local)를 singleRide 로 쓴다 — 요금 페이지에 금액이 없어(Angular 렌더) 정적 값만 쓴다
+    // (DART Daily 2025 요금 개편 안내, 2026-12-17 확인).
+    staticFields: ['singleRide'],
+    staticFares: {
+      singleRide: 3.00,
+      monthlyPass: 126.00,
+      // Dallas City Code 47A-2.4.8(f)(1)(A) — 택시 최대 initial meter drop $3.00 (조례 32467, 2023-06-14 통과,
+      // https://files.amlegal.com/pdffiles/Dallas/32467.pdf, 2026-12-17 확인). 그 뒤 조례 32704(2024-04-10)는
+      // DFW 공항 요금만 바꿨다.
+      taxiBase: 3.00,
+    },
+  },
+  austin: {
+    id: 'austin',
+    name: { ko: '오스틴', en: 'Austin' },
+    country: 'US',
+    currency: 'USD',
+    region: 'na',
+    fareUrl: 'https://www.capmetro.org/fare/general-fares-overview/fares',
+    agency: 'CapMetro',
+    parse: parseCapMetroFareHtml,
+    // Local 요금 — 1회 $1.25, 월 상한(Per Calendar Month, Umo 앱·충전식 카드) $41.25 (2026-12-17 확인).
+    // 2027-01-10 부터 $1.50 / $49.50 으로 오른다 (CapMetro Fare Increase 페이지). 요금 페이지가 바뀌면 파서가 새 값을 읽는다.
+    staticFares: {
+      singleRide: 1.25,
+      monthlyPass: 41.25,
+      // 오스틴은 2018-06 택시 요금을 자율화해 시가 정한 현재 요금이 없다. 자율화 이전 시 비교표(날짜 없음,
+      // 약 2010년 기준)의 drop charge $2.50 을 추정치로 쓴다 (ADR-111).
+      taxiBase: 2.50,
+    },
+    taxiSource: {
+      category: 'transport',
+      name: 'City of Austin 택시 요금 비교표 — 2018년 요금 자율화 이전의 옛 시 자료 (추정치)',
+      url: 'https://services.austintexas.gov/edims/document.cfm?id=134536',
+      accessedAt: '2026-12-17',
     },
   },
 };
@@ -403,9 +458,84 @@ export function parseKingCountyFareHtml(html) {
   return fares;
 }
 
+// DART 비용 계산기 페이지 (2026-12-17). 요금 메인 페이지는 Angular 렌더라 금액이 HTML 에 없고, 이 페이지는 있다.
+//  "Cost of a DART Local Monthly Pass: $126.00"
+//  "A $126 Local Monthly Pass includes all DART buses, DART Rail, GoLink and service on the Trinity Railway Express ..."
+// Regional Monthly Pass($192)·Regional Annual Pass($1,920)는 "Local" 이 아니라 잡히지 않는다.
+const DART_MONTHLY_PATTERNS = [
+  new RegExp(`Cost of a DART Local Monthly Pass:\\s*${AMOUNT}`, 'gi'),
+  new RegExp(`A ${AMOUNT} Local Monthly Pass includes`, 'gi'),
+];
+
+/**
+ * DART 비용 계산기 페이지 파싱 (ADR-111).
+ *  - monthlyPass = Local Monthly Pass. Regional 상품은 읽지 않는다.
+ *  - singleRide 는 이 페이지에 없다 (3-Hour Pass 는 정적 값 — CITY_CONFIGS.dallas.staticFields).
+ * 두 문구의 금액이 하나로 정해질 때만 채운다.
+ *
+ * @param {string} html
+ * @returns {{monthlyPass?: number}}
+ */
+export function parseDartFareHtml(html) {
+  const fares = {};
+  const monthly = uniqueAmount(htmlToText(html), DART_MONTHLY_PATTERNS);
+  if (monthly > 30 && monthly < 300) {
+    fares.monthlyPass = monthly;
+  }
+  return fares;
+}
+
+// CapMetro 요금 페이지 (2026-12-17). 요금 종류마다 <h3> 제목 뒤에 "Time Frame | Price" 표가 하나 온다.
+//  <h3>Local Fares</h3> … <tr><td>Single Ride </td><td>$1.25</td></tr> … <tr><td>Per Calendar Month</td><td>$41.25</td></tr>
+// 제목이 정확히 "Local Fares" 인 묶음만 읽는다 — "Reduced Local Fares"·"Equifare Local Fares"·"Commuter Fares" 제외.
+const CAPMETRO_HEADING_PATTERN = /^([\s\S]*?)<\/h3>/i;
+const CAPMETRO_LOCAL_HEADING = /^Local Fares$/i;
+const CAPMETRO_ROW_PATTERN = /<tr\b[^>]*>([\s\S]*?)<\/tr>/gi;
+const CAPMETRO_CELL_PATTERN = /<td\b[^>]*>([\s\S]*?)<\/td>/gi;
+const CAPMETRO_CELL_AMOUNT = new RegExp(`^${AMOUNT}$`);
+
+/**
+ * CapMetro 요금 페이지 파싱 (ADR-111).
+ *  - singleRide = "Local Fares" 표의 "Single Ride".
+ *  - monthlyPass = 같은 표의 "Per Calendar Month" (월 요금 상한 — Umo 앱·충전식 카드).
+ * 할인(Reduced·Equifare)·Commuter·Pickup Ride 는 읽지 않는다. 같은 칸이 여러 번 나오면 금액이 하나로 정해질 때만 채운다.
+ *
+ * @param {string} html
+ * @returns {{singleRide?: number, monthlyPass?: number}}
+ */
+export function parseCapMetroFareHtml(html) {
+  const fares = {};
+  const visible = html.replace(HTML_COMMENT_PATTERN, ' ');
+  const single = new Set();
+  const monthly = new Set();
+
+  for (const section of visible.split(/<h3\b[^>]*>/i).slice(1)) {
+    const heading = CAPMETRO_HEADING_PATTERN.exec(section);
+    if (!heading || !CAPMETRO_LOCAL_HEADING.test(htmlToText(heading[1]).trim())) continue;
+    for (const [, row] of section.matchAll(CAPMETRO_ROW_PATTERN)) {
+      const cells = [...row.matchAll(CAPMETRO_CELL_PATTERN)].map(([, cell]) => htmlToText(cell).trim());
+      if (cells.length !== 2) continue;
+      const amount = CAPMETRO_CELL_AMOUNT.exec(cells[1])?.[1];
+      const value = amount === undefined ? undefined : parseFloat(amount);
+      if (/^Single Ride$/i.test(cells[0])) single.add(value);
+      if (/^Per Calendar Month$/i.test(cells[0])) monthly.add(value);
+    }
+  }
+
+  const singleRide = single.size === 1 ? [...single][0] : undefined;
+  if (singleRide > 0.5 && singleRide < 10) {
+    fares.singleRide = singleRide;
+  }
+  const monthlyPass = monthly.size === 1 ? [...monthly][0] : undefined;
+  if (monthlyPass > 30 && monthlyPass < 300) {
+    fares.monthlyPass = monthlyPass;
+  }
+  return fares;
+}
+
 export const SOURCE = {
   category: 'transport',
-  name: 'US Transit Agencies (MTA/LA Metro/SFMTA/King County Metro/MBTA)',
+  name: 'US Transit Agencies (MTA/LA Metro/SFMTA/King County Metro/MBTA/DART/CapMetro)',
   url: 'https://www.transit.dot.gov/',
 };
 
@@ -414,7 +544,7 @@ export const SOURCE = {
  */
 
 /**
- * US Transit → 5개 미국 도시 transport 갱신.
+ * US Transit → 7개 미국 도시 transport 갱신.
  * @param {{dryRun?: boolean, cities?: string[], useStatic?: boolean}} [opts]
  * @returns {Promise<RefreshResult>}
  */
@@ -455,7 +585,9 @@ export default async function refresh(opts = {}) {
           newTransport.monthlyPass = parsed.monthlyPass;
         }
         // 페이지를 받고도 값을 못 읽으면 알린다 (그 필드는 정적 값). 일반 파서를 쓰는 도시도 같다 (ADR-101).
-        if (!parsed.singleRide || !parsed.monthlyPass) {
+        // 페이지에 원래 없는 필드(`staticFields`)는 따지지 않는다 (ADR-111).
+        const expectedFields = ['singleRide', 'monthlyPass'].filter((f) => !config.staticFields?.includes(f));
+        if (expectedFields.some((f) => !parsed[f])) {
           warnings.push({
             cityId,
             reason: `${config.agency} fare parse failed (singleRide=${parsed.singleRide ?? 'none'}, monthlyPass=${parsed.monthlyPass ?? 'none'}), using static fallback`,
@@ -500,11 +632,8 @@ export default async function refresh(opts = {}) {
       const updatedData = { ...base, transport: { ...base.transport, ...newTransport } };
 
       try {
-        await writeCity(cityId, updatedData, {
-          category: 'transport',
-          name: config.agency,
-          url: config.fareUrl,
-        });
+        const agencySource = { category: 'transport', name: config.agency, url: config.fareUrl };
+        await writeCity(cityId, updatedData, config.taxiSource ? [agencySource, config.taxiSource] : agencySource);
         updatedCities.push(cityId);
       } catch (err) {
         errors.push({

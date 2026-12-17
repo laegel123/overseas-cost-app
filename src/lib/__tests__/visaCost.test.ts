@@ -45,7 +45,7 @@ describe('computeVisaFee', () => {
   it('번들 시드의 서울을 뺀 모든 도시에 수수료가 있다', () => {
     const cities = Object.values(seedAll.cities) as unknown as CityCostData[];
     const withData = cities.filter((c) => c.visa !== undefined);
-    expect(withData).toHaveLength(20);
+    expect(withData).toHaveLength(22);
     for (const city of withData) {
       expect(computeVisaFee(city, { [city.currency]: 1 })).toBeGreaterThan(0);
     }

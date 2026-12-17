@@ -58,6 +58,19 @@ export const UNIVERSITY_REGISTRY = {
     { school: 'MIT', level: 'undergrad', url: 'https://sfs.mit.edu/undergraduate-students/the-cost-of-attendance/', staticAnnual: 58000 },
     { school: 'BU', level: 'undergrad', url: 'https://www.bu.edu/admissions/tuition-aid/', staticAnnual: 62000 },
   ],
+  // 텍사스 두 도시는 학교 공식 페이지에서 직접 확인한 2026-27 학부 비거주(Non-Texas resident) 금액만 쓴다
+  // (2026-12-17 확인, ADR-111). 커뮤니티칼리지는 공식 값을 확인하지 못해 넣지 않았다.
+  dallas: [
+    // 2026–2027 Estimated Cost of Attendance, Non-Texas Resident "Tuition & Fees".
+    { school: 'UT Dallas', level: 'undergrad', url: 'https://enroll.utdallas.edu/affordability/', staticAnnual: 40164 },
+    // 2026-2027 Estimated tuition (12-18 credit hours) $63,736 + general student fees $8,080 — 사립이라 거주 구분 없음.
+    { school: 'SMU', level: 'undergrad', url: 'https://www.smu.edu/enrollment-services/student-financial-services/cost-and-payment/cost-of-attendance', staticAnnual: 71816 },
+  ],
+  austin: [
+    // 2026-27 Estimated Costs, Full-Time Undergraduate Non-Resident Tuition (Fall & Spring) $42,554–$51,106
+    // — 전공(college)마다 다르다. 범위의 하한을 쓴다.
+    { school: 'UT Austin', level: 'undergrad', url: 'https://onestop.utexas.edu/managing-costs/cost-tuition-rates/cost-of-attendance/', staticAnnual: 42554 },
+  ],
   london: [
     { school: 'Imperial College', level: 'undergrad', url: 'https://www.imperial.ac.uk/study/fees-and-funding/tuition-fees/', staticAnnual: 38000 },
     { school: 'UCL', level: 'undergrad', url: 'https://www.ucl.ac.uk/prospective-students/undergraduate/fees-funding', staticAnnual: 35000 },
@@ -118,7 +131,7 @@ export const UNIVERSITY_REGISTRY = {
   ],
 };
 
-// 20개 도시 메타 — 단일 출처 `_cities.mjs` 에서 import.
+// 해외 도시 메타 — 단일 출처 `_cities.mjs` 에서 import.
 // 도시 추가·통화 변경 시 `_cities.mjs` 만 수정하면 universities.mjs / visas.mjs 양쪽에 자동 반영.
 export const CITY_CONFIGS = OVERSEAS_CITY_CONFIGS;
 

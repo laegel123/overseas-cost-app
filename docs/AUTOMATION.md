@@ -46,7 +46,7 @@ scripts/refresh/
   ├── _outlier.mjs        # 변동 폭 검증 + iterNumericFields
   ├── _diff.mjs           # 직전 분기 대비 비교
   ├── _registry.mjs       # 도시 ↔ 출처 매핑 (DATA_SOURCES.md 의 코드화)
-  ├── _cities.mjs         # 20개 해외 도시 공통 메타 (visas / universities 단일 출처)
+  ├── _cities.mjs         # 22개 해외 도시 공통 메타 (visas / universities 단일 출처)
   ├── _run.mjs            # CLI wrapper — 모든 fetcher default export 를 호출 + path traversal 방어
   │
   ├── kr_molit.mjs        # 한국 국토부 실거래가 (임차료)
@@ -268,6 +268,8 @@ jobs:
 ### 4.3 `refresh-transit.yml` — 분기 1회
 
 > **호치민(VN) transit 은 본 워크플로우에서 갱신되지 않음 — 의도적**. `vn_gso.mjs` 가 rent + food + transport 통합형이라 같은 도시 파일을 1회 writeCity 로 갱신해야 하므로, 호치민 transport 는 분기 transit 이 아니라 월간 `refresh-rent.yml` 의 `vn_gso` step 에서 함께 갱신된다. 결과적으로 호치민 transport 는 다른 도시(분기)보다 자주 (월) 갱신될 수 있으나 정적 추정치 변동이 거의 없어 실질 영향은 0.
+
+> **오스틴 CapMetro 요금 인상 (2027-01-10, 2029-01) — 인상 뒤 수동 실행.** 정기 실행은 분기 첫 달 1일 18:00 UTC 라 2027-01-01 실행은 인상 전 요금을 읽고, 그다음 정기 실행은 2027-04-01 이다. 인상일이 지나면 운영자가 main 에서 `refresh-transit` 을 한 번 `workflow_dispatch` 한다 (StatCan 을 부르지 않아 실행 시각 제약 없음). 날짜별 요금을 코드에 넣지 않는다 — 공식 페이지가 바뀐 뒤 읽는다 (ADR-111).
 
 ```yaml
 name: Refresh Transit
@@ -591,7 +593,7 @@ PR #20 round 11 review 에서 확인된 후속 phase 항목. 각 항목은 별�
 - [x] fetch 실패 → exponential backoff 3회 후 throw
 - [x] 응답 shape 변경 → 명시적 에러
 - [x] `classifyChange` 경계값 (0.049, 0.05, 0.299, 0.30, 신규, 제거)
-- [x] `build_data.mjs` 가 21개 도시 모두 처리
+- [x] `build_data.mjs` 가 23개 도시 모두 처리
 - [x] outlier PR 생성 시 라벨 정확
 - [x] 빈 응답·HTML 응답 처리
 
@@ -606,5 +608,6 @@ PR #20 round 11 review 에서 확인된 후속 phase 항목. 각 항목은 별�
 | 2026-12-08 | 자동 PR 충돌 방지 — 6개 `refresh-*.yml` 의 PR 분기에 `Keep generatedAt for PR` step (`build_data.mjs --keep-generated-at`) 추가. 자동 PR 이 `generatedAt`·`fxBaseDate` 줄을 바꾸지 않아 main 의 다른 갱신 커밋과 충돌하지 않음 (§6, ADR-095) |
 | 2026-12-11 | 캐나다 식재료 — `ca_statcan` 이 StatCan 표 18-10-0245 의 주별 평균 소매가 7개 품목을 받는다 (실시간 CPI 경로 삭제). refresh-prices cron `0 9 * * 1` → `30 14 * * 1` (StatCan WDS 점검 시간대 회피), 정기 실행 지연 실측과 수동 실행 시간 안내 (§4.1·§8, ADR-098) |
 | 2026-12-16 | PR 생성만 실패한 실행의 복구 — 남은 `auto/refresh-*` 브랜치로 `gh pr create` (§7.5, 사례 PR #131) |
+| 2026-12-17 | 댈러스·오스틴 추가 — `us_hud`·`us_census`·`us_bls`(South 권역)·`us_transit`(DART·CapMetro 전용 파서)·`universities`·`visas` 에 등록, `SourceDescriptor.accessedAt`(정적 근거 문서의 확인일 고정), CapMetro 인상 뒤 `refresh-transit` 수동 실행 (§4.3, ADR-111) |
 
 새 source 추가·schedule 변경·정책 변경 시 본 표 + ADR 갱신.

@@ -22,6 +22,27 @@ describe('resolveSourceAgency', () => {
     expect(resolveSourceAgency({ name: 'x', url: 'https://bls.gov' })).toEqual(expected);
   });
 
+  it('텍사스 교통 출처 — DART·CapMetro·오스틴시 택시 근거 문서 (ADR-111)', () => {
+    expect(
+      resolveSourceAgency({
+        name: 'DART',
+        url: 'https://www.dart.org/fare/general-fares-and-overview/fares/cost-calculator',
+      }),
+    ).toEqual({ ko: '댈러스 교통공사', en: 'DART' });
+    expect(
+      resolveSourceAgency({
+        name: 'CapMetro',
+        url: 'https://www.capmetro.org/fare/general-fares-overview/fares',
+      }),
+    ).toEqual({ ko: '오스틴 교통공사', en: 'CapMetro' });
+    expect(
+      resolveSourceAgency({
+        name: 'City of Austin 택시 요금 비교표 — 2018년 요금 자율화 이전의 옛 시 자료 (추정치)',
+        url: 'https://services.austintexas.gov/edims/document.cfm?id=134536',
+      }),
+    ).toEqual({ ko: '오스틴시', en: 'City of Austin' });
+  });
+
   it('도메인 끝이 우연히 같은 다른 호스트는 대응하지 않는다', () => {
     expect(resolveSourceAgency({ name: 'Fake', url: 'https://notbls.gov/' })).toEqual({
       ko: 'Fake',
@@ -88,7 +109,7 @@ describe('resolveSourceAgencies', () => {
   });
 });
 
-describe('실데이터 — 21개 도시의 식비 출처는 모두 표에 있다', () => {
+describe('실데이터 — 23개 도시의 식비 출처는 모두 표에 있다', () => {
   const EXPECTED: Record<string, string[]> = {
     seoul: ['한국소비자원', '통계청'],
     vancouver: ['캐나다 통계청'],
@@ -99,6 +120,8 @@ describe('실데이터 — 21개 도시의 식비 출처는 모두 표에 있다
     sf: ['미국 노동통계국'],
     seattle: ['미국 노동통계국'],
     boston: ['미국 노동통계국'],
+    dallas: ['미국 노동통계국'],
+    austin: ['미국 노동통계국'],
     london: ['영국 통계청'],
     berlin: ['독일 연방통계청'],
     munich: ['독일 연방통계청'],
@@ -127,7 +150,7 @@ describe('실데이터 — 21개 도시의 식비 출처는 모두 표에 있다
   });
 });
 
-describe('실데이터 — 21개 도시의 월세·교통·비자 출처는 모두 표에 있다 (ADR-103)', () => {
+describe('실데이터 — 23개 도시의 월세·교통·비자 출처는 모두 표에 있다 (ADR-103)', () => {
   type Expected = { rent: string[]; transport: string[]; visa: string[] };
 
   // 서울 비자는 데이터에 출처가 없다 (한국 거주 기준 — 비자 비용이 0원, ADR-089).
@@ -165,6 +188,17 @@ describe('실데이터 — 21개 도시의 월세·교통·비자 출처는 모�
     boston: {
       rent: ['미국 주택도시개발부', '미국 인구조사국'],
       transport: ['보스턴 교통공사'],
+      visa: ['미국 국무부'],
+    },
+    dallas: {
+      rent: ['미국 주택도시개발부', '미국 인구조사국'],
+      transport: ['댈러스 교통공사'],
+      visa: ['미국 국무부'],
+    },
+    // 오스틴 택시 기본요금은 시 요금 비교표(2018 자율화 이전 자료)를 따로 출처로 남긴다 (ADR-111).
+    austin: {
+      rent: ['미국 주택도시개발부', '미국 인구조사국'],
+      transport: ['오스틴 교통공사', '오스틴시'],
       visa: ['미국 국무부'],
     },
     london: { rent: ['영국 통계청'], transport: ['런던 교통공사'], visa: ['영국 정부'] },

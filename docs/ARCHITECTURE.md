@@ -133,7 +133,7 @@ overseas-cost-app/
 
 ### 도시 데이터 (단일 batch)
 
-21개 도시(서울 + 20)는 **단일 `all.json` batch 파일** 로 한 번에 fetch (DATA.md §6.1, ADR-031). 도시별 개별 fetch 없음.
+23개 도시(서울 + 22)는 **단일 `all.json` batch 파일** 로 한 번에 fetch (DATA.md §6.1, ADR-031). 도시별 개별 fetch 없음.
 
 ```
 [도시 batch 데이터]
@@ -358,7 +358,7 @@ export class AppError extends Error {
 | **즐겨찾기** | `/(tabs)/favorites` 목록 화면. 행 탭 → `/compare/<id>`. 즐겨찾기 0개일 때: 화면 내 빈 상태 + "도시 둘러보기" CTA(홈으로) (ADR-084) |
 | **설정**     | `/(tabs)/settings`                                                                                                                                                                             |
 
-비교 탭 선택 화면의 좌우 바꾸기·최근 비교 쌍 목록·검색창은 미도입 (ADR-089 — 도시가 21개뿐). 즐겨찾기 목록의 편집·정렬은 미도입 (ADR-084).
+비교 탭 선택 화면의 좌우 바꾸기·최근 비교 쌍 목록·검색창은 미도입 (ADR-089 — 도시가 23개뿐). 즐겨찾기 목록의 편집·정렬은 미도입 (ADR-084).
 
 ### 화면별 백 동작
 
@@ -378,7 +378,7 @@ export class AppError extends Error {
 
 ## 검색 알고리즘 (홈 검색바)
 
-`src/lib/search.ts` 구현. 21개 도시 메타에 대해 매칭.
+`src/lib/search.ts` 구현. 23개 도시 메타에 대해 매칭.
 
 ### 입력 정규화
 

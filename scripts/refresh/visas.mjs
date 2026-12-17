@@ -107,6 +107,8 @@ export const CITY_TO_COUNTRY = {
   sf: 'US',
   seattle: 'US',
   boston: 'US',
+  dallas: 'US',
+  austin: 'US',
   london: 'GB',
   berlin: 'DE',
   munich: 'DE',
@@ -121,7 +123,7 @@ export const CITY_TO_COUNTRY = {
   dubai: 'AE',
 };
 
-// 20개 도시 메타 — 단일 출처 `_cities.mjs` 에서 import.
+// 해외 도시 메타 — 단일 출처 `_cities.mjs` 에서 import.
 // 도시 추가·통화 변경 시 `_cities.mjs` 만 수정하면 universities.mjs / visas.mjs 양쪽에 자동 반영.
 export const CITY_CONFIGS = OVERSEAS_CITY_CONFIGS;
 

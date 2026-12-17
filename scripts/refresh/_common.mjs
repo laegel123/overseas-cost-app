@@ -221,6 +221,8 @@ export async function readCity(id) {
  * @property {string[]} [legacyNames] 이 출처의 구 이름들. 같은 category 의 해당 이름 항목을 제거한 뒤
  *   현재 name 으로 upsert 한다 — 출처명 변경 시 구/신 항목이 중복 누적되는 것을 막는다 (ADR-070).
  *   데이터에는 기록되지 않는다.
+ * @property {string} [accessedAt] 고정 접속일 (YYYY-MM-DD). 실행마다 다시 확인하지 않는 정적 값의 근거 문서에
+ *   쓴다 — 사람이 문서를 확인한 날을 남기고, 실행 날짜로 덮어쓰지 않는다 (ADR-111). 없으면 실행 날짜.
  */
 
 /**
@@ -310,7 +312,7 @@ function updateSources(sources, newSource, accessedAt) {
     category: newSource.category,
     name: newSource.name,
     url: newSource.url,
-    accessedAt,
+    accessedAt: newSource.accessedAt ?? accessedAt,
   };
 
   if (idx >= 0) {
