@@ -12,8 +12,8 @@
 | --- | --- | --- | --- |
 | 토스트 | success/error/info 하단 토스트 (§토스트) | 토스트 없음. 화면 피드백은 설정 새로고침 rightText 상태뿐 (탭 redirect `Alert` 는 ADR-089 로 제거) | `app/(tabs)/settings.tsx` |
 | 페르소나 변경 | Sheet B (라디오 + 취소/변경) (§Sheet B) | 시트 아님 — `persona-change-btn` → `setOnboarded(false)` → `/onboarding` 재진입 | `settings.tsx`, `onboarding.tsx` |
-| 가정값 ❓ 시트 | Compare hero ❓ → Sheet A | Compare hero 에 ❓ 없음. footer "항목 단가 합"만 (ADR-075) | `compare/[cityId].tsx` |
-| 출처 보기 모달 | 전체화면 Sheet C (`presentation: 'modal'`) | 설정 → `/sources` → `/sources/[cityId]` **2단계 일반 push 화면** (modal 아님). Compare "출처 보기 →" 는 여전히 **비활성**, Detail 은 인라인 텍스트 목록 유지 (ADR-071 결정 3) | `app/sources/index.tsx`, `app/sources/[cityId].tsx`, `compare/[cityId].tsx`, `detail/…/[category].tsx` |
+| 가정값 ❓ 시트 | Compare hero ❓ → Sheet A | 합계 카드(`compare-hero` — `DiffSummaryCard`)에 ❓ 없음. 맨 아래 footer 가 실제로 더한 항목만 적는다 — `월세·식비·교통을 더한 금액` (합계 뜻은 ADR-075 단가 합 그대로, 문구는 ADR-108) | `compare/[cityId].tsx` |
+| 출처 보기 모달 | 전체화면 Sheet C (`presentation: 'modal'`) | 설정 → `/sources` → `/sources/[cityId]` **2단계 일반 push 화면** (modal 아님, ADR-071 결정 3). 비교·상세에는 출처 화면으로 가는 링크가 없다 — 비교는 출처 띠(`compare-sources`, `N개` + 갱신일), 상세는 기관 이름 출처 띠(`detail-sources` — `SourceBand`). 비활성 `출처 보기 →` 글자는 ADR-103 으로 없앴다 | `app/sources/index.tsx`, `app/sources/[cityId].tsx`, `compare/[cityId].tsx`, `detail/…/[category].tsx` |
 | 개인정보 처리방침 진입 | 설정 메뉴 → **외부 링크** (GitHub Pages HTML) | 설정 → `/privacy` **인앱 화면**. 본문은 정본 `src/lib/privacyPolicy.ts` 를 렌더 (ADR-071·ADR-072). 스토어 등록용 공개 URL 은 그대로 유지 | `app/privacy.tsx`, `app/(tabs)/settings.tsx` |
 | 설정 "데이터 출처 보기" 우측 수 | `"12개"` (출처 **유형** 총수 상수) | 런타임 실측 unique `(name, url)` 출처 수 — 전량 로드 시 75개, 번들 시드만 있으면 10개 (ADR-071 결정 2) | `app/(tabs)/settings.tsx`, `src/lib/sources.ts` |
 | PersonaTag | subtitle `🎓 유학생 · 환율 · 기준일` | subtitle 자체가 없다 — 환율은 제목 아래 **띠**(`compare-rate`·`detail-rate`)로 가고 페르소나는 폐기(ADR-067·ADR-103) | `compare/[cityId].tsx` |
@@ -26,7 +26,7 @@
 | Detail hero 라벨 | "월 임차료 (메디안)"·"연간 학비 (국제학생)" 등 | navy hero 가 없어졌다 (ADR-103 step 7). 그 자리는 살구색 요약 카드의 첫 줄 — 차이 목록은 `{도시} 식비는 {기준}보다`(`DiffSummaryCard`), 서울 기준 학비·세금·비자는 `{도시} 학비 · {고른 학교}`·`{도시} 비자 신청 수수료` 등(`AmountSummaryCard`). §상세·비교 공통 구성 | `detail/…/[category].tsx` |
 | Compare hero 라벨 | "한눈에 보는 물가 비교" + "❓ 자세히" | 주황 HeroCard 가 없어졌다 (ADR-103 step 4·7). 살구색 합계 카드(`DiffSummaryCard`) 첫 줄 `{도시} 합계는 {기준}보다` + footer `월세·식비·교통을 더한 금액` (ADR-108). §비교 화면 | `compare/[cityId].tsx` |
 | 홈 빈 즐겨찾기 | "관심 있는 도시를 골라보세요" | "아직 즐겨찾기가 없어요.\n도시를 탭해 ⭐ 추가해보세요" | `(tabs)/index.tsx` |
-| 비교 도시끼리 모드 | (디자인 없음 — 서울 vs X 전제) | `?base=<id>` 면 제목·hero 좌측·카드 좌측 라벨이 **기준 도시** 한글명. 부제는 두 도시 환율을 기준→대상 순으로(`1 CAD = 980원 · 1 JPY = 9원 · 04-30`, 같은 통화면 한 번, KRW 생략). TopBar 즐겨찾기 별 **없음**, 최근 목록에 쌓이지 않음, 카드 탭은 `?base=` 를 물고 상세로, 출처 개수는 양쪽 합, "기타 알아보기" 줄은 두 도시 금액을 도시 이름과 함께(ADR-108 — 포함 토글 없음), 한쪽 결측은 `—` + 배수 없음 + hero 합계 제외 (ADR-089) | `compare/[cityId].tsx` |
+| 비교 도시끼리 모드 | (디자인 없음 — 서울 vs X 전제) | `?base=<id>` 면 제목(`{기준} vs {대상}`)·합계 카드(`{대상} 합계는 {기준}보다`, 금액 줄)·항목 줄의 왼쪽 금액 라벨이 **기준 도시** 한글명. 환율 띠(`compare-rate`)는 두 도시 통화를 기준→대상 순으로 한 줄씩(`1 CAD = 980원` / `1 JPY = 9원`, 같은 통화면 한 번, KRW 생략). TopBar 즐겨찾기 별 **없음**, 최근 목록에 쌓이지 않음, 줄 탭은 `?base=` 를 물고 상세로, 출처 띠(`compare-sources`) 개수는 양쪽 합, "기타 알아보기" 줄은 두 도시 금액을 도시 이름과 함께(ADR-108 — 포함 토글 없음), 한쪽 결측은 `—` + 차이·막대 없음 + 합계에서 양쪽 모두 제외, 합계 카드 footer 에도 그 항목을 적지 않는다 (ADR-089·ADR-108) | `compare/[cityId].tsx` |
 | 상세 도시끼리 모드 | (디자인 없음 — 서울 vs X 전제) | `?base=<id>` 면 왼쪽이 기준 도시. 학비·세금은 도시마다 선택 줄 1개(`detail-picker-city-<id>`, `바꾸기 ›`), 출처는 도시별 2묶음, 한쪽 결측은 `—` (ADR-089) | `detail/…/[category].tsx` |
 | 비교 탭 | (디자인 없음 — 원래 라우팅 단축) | 선택 화면 — H1 `도시끼리 비교` + 좌/우 선택 칸(`기준 도시` / `비교 도시`, 비면 `도시 선택`) + `vs` + `비교하기` 버튼. 칸 탭 → 도시 목록 `BottomSheet`(21개, 한글 가나다순, 반대편 칸 도시는 비활성). 광고 없음 (ADR-089) | `(tabs)/compare.tsx` |
 | 즐겨찾기 탭 | (디자인 없음) | 목록 화면 — H1 `즐겨찾기` + `RecentRow` 세로 목록, 0개면 "아직 즐겨찾기가 없어요.\n비교 화면에서 ⭐ 를 눌러 추가해보세요" + `도시 둘러보기` CTA (ADR-084) | `(tabs)/favorites.tsx` |
@@ -571,8 +571,8 @@ ARCHITECTURE.md 의 라우팅 디테일 + UI_GUIDE.md §시트·모달 의 골�
 │ ... (도시별 sources 배열)        │
 │                                  │
 │ 📊 자동화 정책 안내               │
-│ 모든 데이터는 공공 출처에서       │
-│ 자동으로 갱신됩니다.              │
+│ 위 공공 출처의 자료를 바탕으로   │
+│ 합니다.                          │
 └────────────────────────────────┘
 ```
 
@@ -744,8 +744,8 @@ sourceCityGroupLabel: CATEGORY_LABEL,                     // 월세 / 식비 / �
 sourceCityAccessed: (date: string) => `접속일 ${date}`,
 sourceCityOpen: '페이지 열기 →',
 sourceCityOpenA11y: (name: string) => `${name} 페이지 열기`,
-sourceCityFooter1: '모든 데이터는 위 공공 출처에서 자동으로 갱신됩니다.',
-sourceCityFooter2: '환율은 매일, 식비는 매주, 월세는 매월, 교통·학비·비자는 분기마다 갱신돼요.',
+sourceCityFooter1: '위 공공 출처의 자료를 바탕으로 합니다.',
+sourceCityFooter2: '환율은 매일, 식비는 매주, 월세는 매월, 교통은 분기마다 갱신돼요.',
 sourceCityNotFound: '출처 정보를 찾을 수 없어요',        // ErrorView, 버튼 '돌아가기'
 ```
 
