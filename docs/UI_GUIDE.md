@@ -745,7 +745,7 @@ sourceCityAccessed: (date: string) => `접속일 ${date}`,
 sourceCityOpen: '페이지 열기 →',
 sourceCityOpenA11y: (name: string) => `${name} 페이지 열기`,
 sourceCityFooter1: '위 공공 출처의 자료를 바탕으로 합니다.',
-sourceCityFooter2: '환율은 매일, 식비는 매주, 월세는 매월, 교통·학비·비자는 분기마다 갱신돼요.',
+sourceCityFooter2: '환율은 매일, 식비는 매주, 월세는 매월, 교통은 분기마다 갱신돼요.',
 sourceCityNotFound: '출처 정보를 찾을 수 없어요',        // ErrorView, 버튼 '돌아가기'
 ```
 

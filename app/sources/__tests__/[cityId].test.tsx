@@ -259,6 +259,8 @@ describe('SourceCityScreen', () => {
     expect(getByTestId('source-city-footer')).toBeTruthy();
     // 정적 값·추정치도 있어 "모든 데이터가 자동 갱신" 이라고 말하지 않는다.
     expect(getByText('위 공공 출처의 자료를 바탕으로 합니다.')).toBeTruthy();
+    // 학비·비자는 정적 값(`--useStatic`)이라 갱신 주기를 적지 않는다.
+    expect(getByText('환율은 매일, 식비는 매주, 월세는 매월, 교통은 분기마다 갱신돼요.')).toBeTruthy();
   });
 
   it('back 탭 → router.back()', () => {

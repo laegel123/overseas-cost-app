@@ -124,7 +124,7 @@ export default function SourceCityScreen(): React.ReactElement {
         testID="source-city-footer"
       >
         <Tiny>위 공공 출처의 자료를 바탕으로 합니다.</Tiny>
-        <Tiny>환율은 매일, 식비는 매주, 월세는 매월, 교통·학비·비자는 분기마다 갱신돼요.</Tiny>
+        <Tiny>환율은 매일, 식비는 매주, 월세는 매월, 교통은 분기마다 갱신돼요.</Tiny>
       </View>
 
       <View className="h-6" />
