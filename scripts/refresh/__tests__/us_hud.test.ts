@@ -89,6 +89,37 @@ function laSafmrResponse(basicdata: unknown[] = LA_SAFMR_ROWS) {
   };
 }
 
+// 텍사스 두 도시 실제 응답 발췌 (FY2027, 2026-12-17 Actions 진단 실행 49992948502, ADR-111).
+// 댈러스 = Small Area FMR 지역 ("MSA level" 행), 오스틴 = 일반 FMR 지역 (basicdata 객체).
+const DALLAS_HUD_RESPONSE = {
+  data: {
+    counties_msa:
+      'Collin County, TX; Dallas County, TX; Denton County, TX; Ellis County, TX; Hunt County, TX; Kaufman County, TX; and Rockwall County, TX',
+    area_name: 'Dallas, TX HUD Metro FMR Area',
+    smallarea_status: '1',
+    year: '2027',
+    basicdata: [
+      { zip_code: '75001', Efficiency: 1810, 'One-Bedroom': 1870, 'Two-Bedroom': 2190, 'Three-Bedroom': 2760, 'Four-Bedroom': 3510 },
+      { zip_code: 'MSA level', Efficiency: 1491, 'One-Bedroom': 1536, 'Two-Bedroom': 1807, 'Three-Bedroom': 2275, 'Four-Bedroom': 2892 },
+    ],
+  },
+};
+const AUSTIN_HUD_RESPONSE = {
+  data: {
+    counties_msa:
+      'Bastrop County, TX; Caldwell County, TX; Hays County, TX; Travis County, TX; and Williamson County, TX',
+    area_name: 'Austin-Round Rock-San Marcos, TX MSA',
+    basicdata: {
+      Efficiency: 1447,
+      'One-Bedroom': 1530,
+      'Two-Bedroom': 1817,
+      'Three-Bedroom': 2292,
+      'Four-Bedroom': 2689,
+      year: '2027',
+    },
+  },
+};
+
 describe('parseHudResponse', () => {
   it('일반 FMR 지역 (뉴욕): basicdata 객체 — Efficiency → studio', () => {
     const result = parseHudResponse(NYC_HUD_RESPONSE);
@@ -111,6 +142,11 @@ describe('parseHudResponse', () => {
   it('SAFMR: "MSA level" 행이 없으면 null — 우편번호 행 값으로 대체 안 함', () => {
     const result = parseHudResponse(laSafmrResponse(LA_SAFMR_ROWS.slice(1)));
     expect(result).toEqual({ studio: null, oneBed: null, twoBed: null });
+  });
+
+  it('댈러스(SAFMR)·오스틴(일반) 실제 응답: 지역 전체 값 (ADR-111)', () => {
+    expect(parseHudResponse(DALLAS_HUD_RESPONSE)).toEqual({ studio: 1491, oneBed: 1536, twoBed: 1807 });
+    expect(parseHudResponse(AUSTIN_HUD_RESPONSE)).toEqual({ studio: 1447, oneBed: 1530, twoBed: 1817 });
   });
 
   it('빈 객체: null 반환', () => {
@@ -177,8 +213,10 @@ describe('mapToRent', () => {
 });
 
 describe('constants', () => {
-  it('CITY_CONFIGS: 5개 미국 도시', () => {
-    expect(Object.keys(CITY_CONFIGS)).toHaveLength(5);
+  it('CITY_CONFIGS: 7개 미국 도시', () => {
+    expect(Object.keys(CITY_CONFIGS)).toHaveLength(7);
+    expect(CITY_CONFIGS.dallas).toBeDefined();
+    expect(CITY_CONFIGS.austin).toBeDefined();
     expect(CITY_CONFIGS.nyc).toBeDefined();
     expect(CITY_CONFIGS.la).toBeDefined();
     expect(CITY_CONFIGS.sf).toBeDefined();
@@ -192,6 +230,11 @@ describe('constants', () => {
     expect(CITY_CONFIGS.sf.entityId).toBe('METRO41860MM7360'); // San Francisco, CA HUD Metro FMR Area
     expect(CITY_CONFIGS.seattle.entityId).toBe('METRO42660MM7600'); // Seattle-Bellevue, WA HUD Metro FMR Area
     expect(CITY_CONFIGS.boston.entityId).toBe('METRO14460MM1120'); // Boston-Cambridge-Quincy, MA-NH HUD Metro FMR Area
+  });
+
+  it('entityId: 댈러스 = Dallas HMFA (포트워스 METRO19100MM2800 제외), 오스틴 = MSA (ADR-111)', () => {
+    expect(CITY_CONFIGS.dallas.entityId).toBe('METRO19100M19100'); // Dallas, TX HUD Metro FMR Area
+    expect(CITY_CONFIGS.austin.entityId).toBe('METRO12420M12420'); // Austin-Round Rock-San Marcos, TX MSA
   });
 
   it('각 도시 설정에 필수 필드 포함', () => {
@@ -264,7 +307,7 @@ describe('refresh (integration)', () => {
     expect(result.errors[0]?.reason).not.toContain(TEST_TOKEN);
   }, 30000);
 
-  it('정상 응답: 5개 도시 rent 매핑', async () => {
+  it('정상 응답: 7개 도시 rent 매핑', async () => {
     fetchSpy.mockResolvedValue({
       ok: true,
       status: 200,
@@ -295,6 +338,25 @@ describe('refresh (integration)', () => {
       'rent.oneBed': 2402,
       'rent.twoBed': 2964,
     });
+  }, 30000);
+
+  it('댈러스·오스틴: 실제 응답으로 rent 매핑, share = studio × 0.65 (ADR-111)', async () => {
+    fetchSpy.mockImplementation(async (url: string) => ({
+      ok: true,
+      status: 200,
+      json: async () => (String(url).endsWith('METRO19100M19100') ? DALLAS_HUD_RESPONSE : AUSTIN_HUD_RESPONSE),
+    }));
+
+    const result = await refreshUsHud({ dryRun: true, cities: ['dallas', 'austin'] });
+
+    expect(result.errors).toHaveLength(0);
+    expect(result.cities).toEqual(['dallas', 'austin']);
+    const byCity = (cityId: string) =>
+      Object.fromEntries(
+        result.changes.filter((c: RefreshChange) => c.cityId === cityId).map((c: RefreshChange) => [c.field, c.newValue]),
+      );
+    expect(byCity('dallas')).toEqual({ 'rent.share': 969, 'rent.studio': 1491, 'rent.oneBed': 1536, 'rent.twoBed': 1807 });
+    expect(byCity('austin')).toEqual({ 'rent.share': 941, 'rent.studio': 1447, 'rent.oneBed': 1530, 'rent.twoBed': 1817 });
   }, 30000);
 
   it('dryRun=true: 파일 미갱신', async () => {

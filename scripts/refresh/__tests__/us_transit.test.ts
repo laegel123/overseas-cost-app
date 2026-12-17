@@ -12,6 +12,8 @@ import refreshUsTransit, {
   parseMtaFareHtml,
   parseLaMetroFareHtml,
   parseKingCountyFareHtml,
+  parseCapMetroFareHtml,
+  parseDartFareHtml,
   monthlyFromSevenDayCap,
   CITY_CONFIGS,
   SOURCE,
@@ -49,6 +51,80 @@ const VALID_FARE_HTML = `
 </body>
 </html>
 `;
+
+// CapMetro 요금 페이지(https://www.capmetro.org/fare/general-fares-overview/fares, 2026-12-17) 구조를 본뜬 픽스처.
+// 요금 종류마다 <h3> 제목 칸 + "Time Frame | Price" 표 칸이 한 줄(row)에 놓인다.
+type CapMetroRow = [label: string, price: string];
+
+function capMetroSection(heading: string, rows: CapMetroRow[]): string {
+  const body = rows.map(([label, price]) => `<tr><td>${label}</td><td>${price}</td></tr>`).join('');
+  return `
+<div class="row mb-xl" data-sf-element="Row">
+  <div class="sf_colsIn col-lg-7"><div class="cta cta--standard mb-0 "><div class="cta--standard__content mb-md">
+    <h3>${heading}</h3>
+    <div><strong>"Local" applies to CapMetro <a href="https://capmetro.org/bus">Bus,</a> Rapid, UT Shuttle and Pickup.</strong></div>
+  </div></div></div>
+  <div class="sf_colsIn col-lg-5"><div class="fares--summary w-100"><table class="k-table table"><thead><tr><th>Time Frame</th><th>Price</th></tr></thead><tbody>${body}</tbody></table></div></div>
+</div>`;
+}
+
+function capMetroLocal(single = '$1.25', month = '$41.25'): string {
+  return capMetroSection('Local Fares', [
+    ['Single Ride ', single],
+    ['Per Service Day (4 a.m. to 3:59 a.m.)', '$2.50'],
+    ['Per Calendar Month', month],
+    ['Pickup Ride', single],
+  ]);
+}
+
+// 같은 표 구조의 다른 요금 — 어느 것도 일반 Local 요금으로 읽으면 안 된다.
+const CAPMETRO_OTHER_FARES = [
+  capMetroSection('Commuter Fares', [
+    ['Single Ride', '$3.50'],
+    ['Per Service Day (4 a.m. to 3:59 a.m.)', '$7.00'],
+    ['Per Calendar Month', '$96.25'],
+  ]),
+  capMetroSection('Reduced Local Fares', [
+    ['Single Ride, Reduced&nbsp;', '$0.60'],
+    ['Per Service Day (4 a.m. to 3:59 a.m.), Reduced', '$1.25'],
+    ['Per Calendar Month, Reduced', '$20.60'],
+  ]),
+  // Equifare 는 행 이름이 일반 요금과 같다 — 제목으로만 걸러진다.
+  capMetroSection('Equifare Local Fares', [
+    ['Single Ride', '$1.00'],
+    ['Per Service Day (4 a.m. to 3:59 a.m.)&nbsp;', '$2.00'],
+    ['Per Calendar Month', '$33.00'],
+  ]),
+].join('');
+
+function capMetroPage(...sections: string[]): string {
+  return `<html><body><h3>Plan your trip with Transit app.</h3><p>Fares are increasing on January 10, 2027.</p>${sections.join('')}</body></html>`;
+}
+
+const CAPMETRO_FARE_HTML = capMetroPage(capMetroLocal(), CAPMETRO_OTHER_FARES);
+
+// DART 비용 계산기 페이지(https://www.dart.org/fare/general-fares-and-overview/fares/cost-calculator, 2026-12-17) 발췌.
+function dartPage(calculator = '$126.00', fareInfo = '$126'): string {
+  return `<html><body>
+<div class="row"><div class="col-12">
+  <p class="text-size-Small">Your Monthly Cost of driving</p><h3 id="costOfDriving" class="pb-4 font-weight-bold"></h3>
+</div></div>
+<div class="row"><div class="col-12">
+  <p class="text-size-Small">Cost of a DART Local Monthly Pass:</p>
+  <h3 class="pb-4 font-weight-bold">${calculator}</h3>
+</div></div>
+<h2><strong>Fare Information</strong></h2>
+<ol class="list-widget">
+  <li>
+    A ${fareInfo} Local Monthly Pass includes all DART buses, DART Rail, GoLink and service on the Trinity Railway Express (TRE).
+  </li>
+  <li>
+    A $192 Regional Monthly Pass or a $1,920 Regional Annual Pass includes all DART buses, DART Rail, GoLink, all TRE service plus Trinity Metro.
+  </li>
+</ol>
+<p>Fuel costs were based on average prices for the 12 months ending May 31, 2019, of $2.679 per gallon.</p>
+</body></html>`;
+}
 
 // SFMTA 요금 페이지(https://www.sfmta.com/getting-around/muni/fares, 2026-12-11) 구조를 본뜬 픽스처.
 // 상품마다 <article>, 그 안에 결제 수단별 fare-title · fare-price · fare-help 묶음.
@@ -430,6 +506,77 @@ describe('parseKingCountyFareHtml', () => {
   });
 });
 
+describe('parseCapMetroFareHtml', () => {
+  it('"Local Fares" 표의 1회 1.25 와 월 상한 41.25 를 읽는다 (ADR-111)', () => {
+    expect(parseCapMetroFareHtml(CAPMETRO_FARE_HTML)).toEqual({ singleRide: 1.25, monthlyPass: 41.25 });
+  });
+
+  it('2027-01-10 인상 뒤 페이지(1.50 / 49.50)면 새 값을 읽는다', () => {
+    expect(parseCapMetroFareHtml(capMetroPage(capMetroLocal('$1.50', '$49.50'), CAPMETRO_OTHER_FARES))).toEqual({
+      singleRide: 1.5,
+      monthlyPass: 49.5,
+    });
+  });
+
+  it('"Local Fares" 표가 없으면 Commuter·Reduced·Equifare 요금을 대신 읽지 않는다', () => {
+    expect(parseCapMetroFareHtml(capMetroPage(CAPMETRO_OTHER_FARES))).toEqual({});
+  });
+
+  it('"Local Fares" 표가 서로 다른 금액으로 두 번 나오면 읽지 않는다 (예: 인상 전·후 표를 함께 실음)', () => {
+    expect(parseCapMetroFareHtml(capMetroPage(capMetroLocal(), capMetroLocal('$1.50', '$49.50')))).toEqual({});
+  });
+
+  it('같은 금액으로 두 번 나오면 읽는다', () => {
+    expect(parseCapMetroFareHtml(capMetroPage(capMetroLocal(), capMetroLocal()))).toEqual({
+      singleRide: 1.25,
+      monthlyPass: 41.25,
+    });
+  });
+
+  it('금액이 범위를 벗어나면 읽지 않는다', () => {
+    expect(parseCapMetroFareHtml(capMetroPage(capMetroLocal('$12.00', '$400.00')))).toEqual({});
+  });
+
+  it('"Local Fares" 표에 금액을 못 읽는 같은 이름 행이 섞이면 그 값은 정하지 않는다', () => {
+    expect(parseCapMetroFareHtml(capMetroPage(capMetroLocal(), capMetroLocal('Free', '$41.25')))).toEqual({
+      monthlyPass: 41.25,
+    });
+  });
+
+  it('빈 HTML: 빈 객체 반환', () => {
+    expect(parseCapMetroFareHtml('')).toEqual({});
+  });
+});
+
+describe('parseDartFareHtml', () => {
+  it('Local Monthly Pass 126 을 읽는다 — Regional 192·1,920·휘발유 2.679 아님 (ADR-111)', () => {
+    expect(parseDartFareHtml(dartPage())).toEqual({ monthlyPass: 126 });
+  });
+
+  it('singleRide 는 읽지 않는다 (페이지에 없음 — 3-Hour Pass 는 정적 값)', () => {
+    expect(parseDartFareHtml(dartPage())).not.toHaveProperty('singleRide');
+  });
+
+  it('두 문구의 금액이 서로 다르면 읽지 않는다', () => {
+    expect(parseDartFareHtml(dartPage('$126.00', '$130'))).toEqual({});
+  });
+
+  it('한 문구만 남아도 읽는다', () => {
+    expect(parseDartFareHtml(dartPage('$126.00', '').replace('A  Local Monthly Pass includes', ''))).toEqual({
+      monthlyPass: 126,
+    });
+  });
+
+  it('금액이 범위를 벗어나면 읽지 않는다', () => {
+    expect(parseDartFareHtml(dartPage('$1,260.00', '$1,260'))).toEqual({});
+  });
+
+  it('빈 HTML·Angular 껍데기 페이지: 빈 객체 반환', () => {
+    expect(parseDartFareHtml('')).toEqual({});
+    expect(parseDartFareHtml('<html><body><app-root></app-root></body></html>')).toEqual({});
+  });
+});
+
 describe('parseFareHtml', () => {
   it('저소득층 정기권(Lifeline)을 일반 월 정기권으로 읽지 않는다', () => {
     const html = '<h3>Lifeline Pass</h3><p>Monthly pass for qualified customers on a limited income</p><b>$43.00</b>';
@@ -486,8 +633,10 @@ describe('parseFareHtml', () => {
 });
 
 describe('constants', () => {
-  it('CITY_CONFIGS: 5개 미국 도시', () => {
-    expect(Object.keys(CITY_CONFIGS)).toHaveLength(5);
+  it('CITY_CONFIGS: 7개 미국 도시', () => {
+    expect(Object.keys(CITY_CONFIGS)).toHaveLength(7);
+    expect(CITY_CONFIGS.dallas).toBeDefined();
+    expect(CITY_CONFIGS.austin).toBeDefined();
     expect(CITY_CONFIGS.nyc).toBeDefined();
     expect(CITY_CONFIGS.la).toBeDefined();
     expect(CITY_CONFIGS.sf).toBeDefined();
@@ -513,6 +662,22 @@ describe('constants', () => {
     expect(CITY_CONFIGS.sf.agency).toBe('SFMTA');
     expect(CITY_CONFIGS.seattle.agency).toBe('King County Metro');
     expect(CITY_CONFIGS.boston.agency).toBe('MBTA');
+    expect(CITY_CONFIGS.dallas.agency).toBe('DART');
+    expect(CITY_CONFIGS.austin.agency).toBe('CapMetro');
+  });
+
+  it('댈러스·오스틴 정적 값 — 대중교통 요금만, 택시는 시 조례·옛 시 자료 (ADR-111)', () => {
+    // DART: 1회 = 3-Hour Pass 3, Local Monthly Pass 126, 택시 최대 initial meter drop 3 (조례 32467).
+    expect(CITY_CONFIGS.dallas.staticFares).toEqual({ singleRide: 3, monthlyPass: 126, taxiBase: 3 });
+    expect(CITY_CONFIGS.dallas.staticFields).toEqual(['singleRide']);
+    // CapMetro: Local 1회 1.25, 월 상한 41.25 (2027-01-10 전 요금). 택시 2.50 = 2018 자율화 이전 시 자료 (추정치).
+    expect(CITY_CONFIGS.austin.staticFares).toEqual({ singleRide: 1.25, monthlyPass: 41.25, taxiBase: 2.5 });
+    expect(CITY_CONFIGS.austin.taxiSource).toEqual({
+      category: 'transport',
+      name: 'City of Austin 택시 요금 비교표 — 2018년 요금 자율화 이전의 옛 시 자료 (추정치)',
+      url: 'https://services.austintexas.gov/edims/document.cfm?id=134536',
+      accessedAt: '2026-12-17',
+    });
   });
 
   it('샌프란시스코 정적 값: 성인 "M" Pass 86, Clipper 1회 요금 2.85 (ADR-100)', () => {
@@ -532,11 +697,33 @@ describe('constants', () => {
     expect(SOURCE.name).toContain('SFMTA');
     expect(SOURCE.name).toContain('King County Metro');
     expect(SOURCE.name).toContain('MBTA');
+    expect(SOURCE.name).toContain('DART');
+    expect(SOURCE.name).toContain('CapMetro');
   });
 });
 
 describe('refresh (integration)', () => {
   let fetchSpy: jest.SpyInstance;
+
+  /** readCity 검증을 통과하는 최소 도시 파일 (createCitySeed 꼴 + 주어진 교통 값). */
+  function writeTexasCity(cityId: 'dallas' | 'austin', transport: Record<string, number>): void {
+    const config = CITY_CONFIGS[cityId];
+    fs.writeFileSync(
+      path.join(testDir, 'cities', `${cityId}.json`),
+      JSON.stringify({
+        id: cityId,
+        name: config.name,
+        country: config.country,
+        currency: config.currency,
+        region: config.region,
+        lastUpdated: '2026-12-17',
+        rent: { share: null, studio: null, oneBed: null, twoBed: null },
+        food: { restaurantMeal: 0, cafe: 0, groceries: { milk1L: 0, eggs12: 0, rice1kg: 0, chicken1kg: 0, bread: 0 } },
+        transport,
+        sources: [{ category: 'transport', name: config.agency, url: config.fareUrl, accessedAt: '2026-12-17' }],
+      }),
+    );
+  }
 
   beforeEach(() => {
     jest.useRealTimers();
@@ -652,6 +839,77 @@ describe('refresh (integration)', () => {
     expect(result.errors).toEqual([]);
   }, 30000);
 
+  it('댈러스·오스틴: 페이지에서 읽고, 댈러스 1회(3-Hour Pass)는 정적 값이어도 warnings 없음 (ADR-111)', async () => {
+    const pages: Record<string, string> = {
+      [CITY_CONFIGS.dallas.fareUrl]: dartPage(),
+      [CITY_CONFIGS.austin.fareUrl]: CAPMETRO_FARE_HTML,
+    };
+    fetchSpy.mockImplementation(async (url: string) => ({ ok: true, status: 200, text: async () => pages[url] ?? '' }));
+    // 정적 값과 다른 기존 값을 두어, 읽은 값이 changes 에 나타나게 한다.
+    writeTexasCity('dallas', { monthlyPass: 1, singleRide: 1, taxiBase: 1 });
+    writeTexasCity('austin', { monthlyPass: 1, singleRide: 1, taxiBase: 1 });
+
+    const result = await refreshUsTransit({ dryRun: true, cities: ['dallas', 'austin'] });
+
+    const newValue = (cityId: string, field: string) =>
+      result.changes.find((c: RefreshChange) => c.cityId === cityId && c.field === field)?.newValue;
+    expect(newValue('dallas', 'transport.singleRide')).toBe(3);
+    expect(newValue('dallas', 'transport.monthlyPass')).toBe(126);
+    expect(newValue('austin', 'transport.singleRide')).toBe(1.25);
+    expect(newValue('austin', 'transport.monthlyPass')).toBe(41.25);
+    expect(result.warnings).toEqual([]);
+    expect(result.errors).toEqual([]);
+    expect(CITY_CONFIGS.dallas.fareUrl).toBe('https://www.dart.org/fare/general-fares-and-overview/fares/cost-calculator');
+    expect(CITY_CONFIGS.austin.fareUrl).toBe('https://www.capmetro.org/fare/general-fares-overview/fares');
+  }, 30000);
+
+  it('댈러스: 월 정기권을 못 읽으면 정적 값 + warnings (1회는 따지지 않음)', async () => {
+    fetchSpy.mockResolvedValue({ ok: true, status: 200, text: async () => '<html><body><app-root></app-root></body></html>' });
+
+    const result = await refreshUsTransit({ dryRun: true, cities: ['dallas'] });
+
+    expect((result.warnings ?? []).map((w: { reason: string }) => w.reason)).toEqual([
+      'DART fare parse failed (singleRide=none, monthlyPass=none), using static fallback',
+    ]);
+  }, 30000);
+
+  it('오스틴: 인상 뒤 페이지면 기존 값 대비 changes 로 새 요금을 낸다', async () => {
+    fetchSpy.mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: async () => capMetroPage(capMetroLocal('$1.50', '$49.50'), CAPMETRO_OTHER_FARES),
+    });
+    writeTexasCity('austin', { monthlyPass: 41.25, singleRide: 1.25, taxiBase: 2.5 });
+
+    const result = await refreshUsTransit({ dryRun: true, cities: ['austin'] });
+
+    expect(result.changes).toEqual([
+      expect.objectContaining({ field: 'transport.singleRide', oldValue: 1.25, newValue: 1.5 }),
+      expect.objectContaining({ field: 'transport.monthlyPass', oldValue: 41.25, newValue: 49.5 }),
+    ]);
+    expect(result.warnings).toEqual([]);
+  }, 30000);
+
+  it('오스틴: 택시 근거 문서를 교통 출처에 함께 남기고 접속일은 확인한 날로 고정 (ADR-111)', async () => {
+    const result = await refreshUsTransit({ useStatic: true, cities: ['austin'] });
+
+    expect(result.cities).toEqual(['austin']);
+    const written = JSON.parse(fs.readFileSync(path.join(testDir, 'cities', 'austin.json'), 'utf-8'));
+    const today = new Date().toISOString().slice(0, 10);
+    expect(written.transport).toEqual({ monthlyPass: 41.25, singleRide: 1.25, taxiBase: 2.5 });
+    expect(written.sources).toEqual([
+      { category: 'transport', name: 'CapMetro', url: CITY_CONFIGS.austin.fareUrl, accessedAt: today },
+      { ...CITY_CONFIGS.austin.taxiSource },
+    ]);
+  }, 30000);
+
+  it('댈러스: 교통 출처는 DART 하나 (택시 근거는 코드 주석·ADR)', async () => {
+    await refreshUsTransit({ useStatic: true, cities: ['dallas'] });
+
+    const written = JSON.parse(fs.readFileSync(path.join(testDir, 'cities', 'dallas.json'), 'utf-8'));
+    expect(written.sources.map((s: { name: string }) => s.name)).toEqual(['DART']);
+  }, 30000);
+
   it('샌프란시스코: SFMTA 페이지에서 성인 요금을 읽는다 (할인 정기권 43 아님)', async () => {
     fetchSpy.mockResolvedValue({ ok: true, status: 200, text: async () => SFMTA_FARE_HTML });
 
@@ -707,10 +965,12 @@ describe('refresh (integration)', () => {
     expect((result.warnings ?? [])[0]?.reason).toContain('MTA fare parse failed');
   }, 30000);
 
-  it('5개 도시 모두 갱신', async () => {
+  it('7개 도시 모두 갱신', async () => {
     const result = await refreshUsTransit({ dryRun: true, useStatic: true });
 
-    expect(result.cities).toHaveLength(5);
+    expect(result.cities).toHaveLength(7);
+    expect(result.cities).toContain('dallas');
+    expect(result.cities).toContain('austin');
     expect(result.cities).toContain('nyc');
     expect(result.cities).toContain('la');
     expect(result.cities).toContain('sf');

@@ -294,6 +294,24 @@ describe('mapToGroceries', () => {
     }
   });
 
+  it('2026-11 South 실제 값 → 댈러스·오스틴: 두 도시 차이는 보정계수뿐 (ADR-111)', () => {
+    // BLS v1 공개 API 2026-12-17 조회: 우유 gallon 3.944, 달걀 doz 2.383, 식빵 lb 1.765, 닭가슴살 lb 3.919.
+    const south = new Map([
+      ['APU0300709112', 3.944],
+      ['APU0300708111', 2.383],
+      ['APU0300702111', 1.765],
+      ['APU0300FF1101', 3.919],
+    ]);
+    const dallas = mapToGroceries(south, BLS_SERIES.south, CITY_CONFIGS.dallas.adjustmentFactor);
+    const austin = mapToGroceries(south, BLS_SERIES.south, CITY_CONFIGS.austin.adjustmentFactor);
+
+    expect(dallas).toMatchObject({ milk1L: 1.07, eggs12: 2.45, chicken1kg: 8.9, bread: 1.82 });
+    expect(austin).toMatchObject({ milk1L: 1.02, eggs12: 2.34, chicken1kg: 8.47, bread: 1.73 });
+    // 정적 품목은 시애틀(1.00) 과도 다르다 — 계수가 1.00 이 아니므로.
+    expect(dallas.rice1kg).toBe(Math.round(STATIC_GROCERIES.rice1kg * 1.03 * 100) / 100);
+    expect(austin.rice1kg).toBe(Math.round(STATIC_GROCERIES.rice1kg * 0.98 * 100) / 100);
+  });
+
   it('BLS 데이터 부재: static fallback 사용 (milk 는 milk static 값)', () => {
     const blsData = new Map();
     const seriesIds = BLS_SERIES.northeast;
@@ -323,18 +341,20 @@ describe('mapToGroceries', () => {
 });
 
 describe('constants', () => {
-  it('CITY_CONFIGS: 5개 미국 도시', () => {
-    expect(Object.keys(CITY_CONFIGS)).toHaveLength(5);
+  it('CITY_CONFIGS: 7개 미국 도시', () => {
+    expect(Object.keys(CITY_CONFIGS)).toHaveLength(7);
     expect(CITY_CONFIGS.nyc).toBeDefined();
     expect(CITY_CONFIGS.la).toBeDefined();
     expect(CITY_CONFIGS.sf).toBeDefined();
     expect(CITY_CONFIGS.seattle).toBeDefined();
     expect(CITY_CONFIGS.boston).toBeDefined();
+    expect(CITY_CONFIGS.dallas).toBeDefined();
+    expect(CITY_CONFIGS.austin).toBeDefined();
   });
 
   it('각 도시 설정에 blsRegion + adjustmentFactor 포함', () => {
     for (const config of Object.values(CITY_CONFIGS)) {
-      expect(['northeast', 'west']).toContain(config.blsRegion);
+      expect(['northeast', 'south', 'west']).toContain(config.blsRegion);
       expect(config.adjustmentFactor).toBeGreaterThan(0);
     }
   });
@@ -347,8 +367,16 @@ describe('constants', () => {
     expect(CITY_CONFIGS.boston.adjustmentFactor).toBe(1.10);
   });
 
-  it('BLS_SERIES: northeast + west 지역', () => {
+  it('텍사스 보정계수 = BEA 2024 대도시 RPP ÷ 100 반올림 (댈러스 102.879, 오스틴 98.120 — ADR-111)', () => {
+    expect(CITY_CONFIGS.dallas).toMatchObject({ blsRegion: 'south', adjustmentFactor: 1.03 });
+    expect(CITY_CONFIGS.austin).toMatchObject({ blsRegion: 'south', adjustmentFactor: 0.98 });
+    expect(CITY_CONFIGS.dallas.adjustmentFactor).toBe(Math.round(102.879) / 100);
+    expect(CITY_CONFIGS.austin.adjustmentFactor).toBe(Math.round(98.12) / 100);
+  });
+
+  it('BLS_SERIES: northeast + south + west 지역', () => {
     expect(BLS_SERIES.northeast).toBeDefined();
+    expect(BLS_SERIES.south).toBeDefined();
     expect(BLS_SERIES.west).toBeDefined();
     expect(BLS_SERIES.northeast.milk1L).toBeDefined();
     expect(BLS_SERIES.west.milk1L).toBeDefined();
@@ -361,6 +389,13 @@ describe('constants', () => {
         eggs12: 'APU0000708111',
         bread: 'APU0100702111',
         chicken1kg: 'APU0100FF1101',
+      },
+      // South 는 네 품목 모두 자체 시리즈 (달걀 포함, ADR-111).
+      south: {
+        milk1L: 'APU0300709112',
+        eggs12: 'APU0300708111',
+        bread: 'APU0300702111',
+        chicken1kg: 'APU0300FF1101',
       },
       west: {
         milk1L: 'APU0400709112',

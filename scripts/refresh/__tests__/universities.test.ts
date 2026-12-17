@@ -38,8 +38,8 @@ afterEach(() => {
 });
 
 describe('UNIVERSITY_REGISTRY', () => {
-  it('20개 도시 모두 포함', () => {
-    expect(Object.keys(UNIVERSITY_REGISTRY)).toHaveLength(20);
+  it('22개 도시 모두 포함', () => {
+    expect(Object.keys(UNIVERSITY_REGISTRY)).toHaveLength(22);
   });
 
   it('각 도시에 최소 1개 대학 매핑', () => {
@@ -54,11 +54,31 @@ describe('UNIVERSITY_REGISTRY', () => {
       }
     }
   });
+
+  it('댈러스·오스틴: 공식 페이지에서 확인한 2026-27 학부 비거주 금액 (ADR-111)', () => {
+    expect(UNIVERSITY_REGISTRY.dallas).toEqual([
+      { school: 'UT Dallas', level: 'undergrad', url: 'https://enroll.utdallas.edu/affordability/', staticAnnual: 40164 },
+      {
+        school: 'SMU',
+        level: 'undergrad',
+        url: 'https://www.smu.edu/enrollment-services/student-financial-services/cost-and-payment/cost-of-attendance',
+        staticAnnual: 63736 + 8080,
+      },
+    ]);
+    expect(UNIVERSITY_REGISTRY.austin).toEqual([
+      {
+        school: 'UT Austin',
+        level: 'undergrad',
+        url: 'https://onestop.utexas.edu/managing-costs/cost-tuition-rates/cost-of-attendance/',
+        staticAnnual: 42554,
+      },
+    ]);
+  });
 });
 
 describe('CITY_CONFIGS', () => {
-  it('20개 도시 설정', () => {
-    expect(Object.keys(CITY_CONFIGS)).toHaveLength(20);
+  it('22개 도시 설정', () => {
+    expect(Object.keys(CITY_CONFIGS)).toHaveLength(22);
   });
 
   it('각 도시 필수 필드 포함', () => {
@@ -83,7 +103,7 @@ describe('buildSource', () => {
     expect(buildSource('tokyo').url).toBe(UNIVERSITY_REGISTRY.tokyo[0]!.url);
   });
 
-  it('url 이 우리 저장소(github.com) 를 가리키지 않음 — 20개 도시 전부 (ADR-071)', () => {
+  it('url 이 우리 저장소(github.com) 를 가리키지 않음 — 22개 도시 전부 (ADR-071)', () => {
     for (const cityId of Object.keys(UNIVERSITY_REGISTRY)) {
       expect(buildSource(cityId).url).not.toContain('github.com');
     }

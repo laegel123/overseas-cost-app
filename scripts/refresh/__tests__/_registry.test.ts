@@ -69,8 +69,9 @@ describe('CITY_TO_SOURCES', () => {
 });
 
 describe('ALL_CITIES', () => {
-  it('21개 도시 (서울 + 20)', () => {
-    expect(ALL_CITIES).toHaveLength(21);
+  it('23개 도시 (서울 + 22, ADR-111)', () => {
+    expect(ALL_CITIES).toHaveLength(23);
+    expect(ALL_CITIES).toEqual(expect.arrayContaining(['dallas', 'austin']));
   });
 
   it('서울 포함', () => {

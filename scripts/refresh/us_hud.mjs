@@ -1,15 +1,16 @@
 /**
  * scripts/refresh/us_hud.mjs
  *
- * HUD Fair Market Rents (FMR) → 5개 미국 도시 rent 갱신.
+ * HUD Fair Market Rents (FMR) → 7개 미국 도시 rent 갱신.
  *
  * 출처: HUD User FMR API
  * URL: https://www.huduser.gov/hudapi/public/fmr
  * API 키: `US_HUD_API_KEY` 필요 — HUD User 계정에서 발급한 access token 을
  * `Authorization: Bearer` 헤더로 보낸다. 없으면 401 (ADR-085).
  *
- * 방법: 도시 중심 HUD 하위 FMR 지역(HMFA) 의 FMR by # bedrooms (ADR-086). 5개 도시 모두 HUD 가
+ * 방법: 도시 중심 HUD 하위 FMR 지역(HMFA) 의 FMR by # bedrooms (ADR-086). 기존 5개 도시는 HUD 가
  * MSA 를 HMFA 로 나누는 곳이라 MSA 코드(`METRO#####M#####`)는 404 — `GET /fmr/listMetroAreas` 의 코드를 쓴다.
+ * 댈러스는 HMFA 코드가 MSA 꼴이고, 오스틴은 MSA 하나가 FMR 지역이다 (둘 다 listMetroAreas 로 확인, ADR-111).
  * 값은 월세 USD (40th percentile gross rent, 연도 미지정 시 최신 회계연도).
  * 0BR → studio, 1BR → oneBed, 2BR → twoBed, share → studio × 0.65 추정 (ADR-059)
  */
@@ -64,6 +65,25 @@ export const CITY_CONFIGS = {
     region: 'na',
     // Boston-Cambridge-Quincy, MA-NH HUD Metro FMR Area — Essex·Middlesex·Norfolk·Plymouth·Suffolk(MA)·Rockingham(NH)
     entityId: 'METRO14460MM1120',
+  },
+  dallas: {
+    id: 'dallas',
+    name: { ko: '댈러스', en: 'Dallas' },
+    country: 'US',
+    currency: 'USD',
+    region: 'na',
+    // Dallas, TX HUD Metro FMR Area — Collin·Dallas·Denton·Ellis·Hunt·Kaufman·Rockwall (Small Area FMR 지역).
+    // 같은 MSA 의 Fort Worth-Arlington HMFA(`METRO19100MM2800`)는 넣지 않는다 (ADR-111).
+    entityId: 'METRO19100M19100',
+  },
+  austin: {
+    id: 'austin',
+    name: { ko: '오스틴', en: 'Austin' },
+    country: 'US',
+    currency: 'USD',
+    region: 'na',
+    // Austin-Round Rock-San Marcos, TX MSA — Bastrop·Caldwell·Hays·Travis·Williamson
+    entityId: 'METRO12420M12420',
   },
 };
 
@@ -129,7 +149,7 @@ export function mapToRent(parsed) {
  */
 
 /**
- * HUD FMR → 5개 미국 도시 rent 갱신.
+ * HUD FMR → 7개 미국 도시 rent 갱신.
  * @param {{dryRun?: boolean, cities?: string[]}} [opts]
  * @returns {Promise<RefreshResult>}
  */

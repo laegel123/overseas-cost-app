@@ -63,6 +63,10 @@ const AGENCY_BY_HOST: Record<string, { ko: string; en: string }> = {
   'sfmta.com': { ko: '샌프란시스코 교통국', en: 'SFMTA' },
   'kingcounty.gov': { ko: '킹카운티 메트로', en: 'King County Metro' },
   'mbta.com': { ko: '보스턴 교통공사', en: 'MBTA' },
+  'dart.org': { ko: '댈러스 교통공사', en: 'DART' },
+  'capmetro.org': { ko: '오스틴 교통공사', en: 'CapMetro' },
+  // 오스틴 택시 기본요금의 근거 문서 (시 요금 비교표 — 2018 자율화 이전 자료, ADR-111).
+  'austintexas.gov': { ko: '오스틴시', en: 'City of Austin' },
   'tfl.gov.uk': { ko: '런던 교통공사', en: 'Transport for London' },
   'bvg.de': { ko: '베를린 교통공사', en: 'BVG' },
   'mvv-muenchen.de': { ko: '뮌헨 교통연합', en: 'MVV' },

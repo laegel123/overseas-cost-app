@@ -849,6 +849,74 @@ CPI 또는 공공 가격조사 데이터에서 매핑. 항목별 매핑은 도�
 
 ---
 
+## 22. 댈러스 (USD)
+
+ADR-111 로 추가 (2026-12-17). 섹션 번호는 기존 도시 번호를 바꾸지 않으려고 끝에 붙였다.
+
+### 임차료
+
+- HUD FMR `Dallas, TX HUD Metro FMR Area` (HMFA `METRO19100M19100` — Collin·Dallas·Denton·Ellis·Hunt·Kaufman·Rockwall, Small Area FMR → `MSA level` 행). 같은 MSA 의 Fort Worth-Arlington HMFA(`METRO19100MM2800`)는 쓰지 않는다 (ADR-111)
+- Census ACS 교차 검증(화면 미노출): CBSA 19100 Dallas-Fort Worth-Arlington — 포트워스 포함
+- 자동화: `us_hud.mjs` + `us_census.mjs`
+
+### 식재료·외식
+
+- BLS South region 시리즈(`APU0300…`, 달걀·우유 포함) × 보정계수 **1.03** = BEA 2024 대도시 RPP(`RPPALL19100` 102.879) ÷ 100. 기존 5개 미국 도시 계수와 규칙이 다르다 (ADR-111)
+- 자동화: `us_bls.mjs`
+
+### 교통 — DART
+
+- URL: https://www.dart.org/fare/general-fares-and-overview/fares/cost-calculator (요금 메인 페이지는 Angular 렌더라 HTML 에 금액이 없다)
+- 자동화: `us_transit.mjs` — 전용 파서 `parseDartFareHtml` (ADR-111)
+- 방법: `monthlyPass` = Local Monthly Pass (지금 126, Regional 192 미사용). `singleRide` = 3-Hour Pass 3 — 2025-03-01 개편으로 1회권이 3시간권으로 바뀌었고 금액을 담은 정적 페이지가 없어 **정적 값만** 쓴다(`staticFields`). `taxiBase` = 3.00 정적 — Dallas City Code 47A-2.4.8(f)(1)(A) 최대 initial meter drop (조례 32467, 2023-06-14). 그 뒤 개정 여부는 통합 조례집(amlegal)이 자동 요청을 403 으로 막아 확인하지 못했다 (2026-12-17) — 요금 재확인 때 함께 본다
+- 차량비는 넣지 않는다 — 대중교통 요금만 (ADR-111)
+
+### 학비
+
+- UT Dallas, SMU (공식 페이지에서 직접 확인한 2026-27 학부 비거주 금액)
+- UT Dallas: https://enroll.utdallas.edu/affordability/ — Non-Texas Resident Tuition & Fees 40,164
+- SMU: https://www.smu.edu/enrollment-services/student-financial-services/cost-and-payment/cost-of-attendance — tuition 63,736 + fees 8,080
+- 자동화: `universities.mjs`
+
+### 세금/비자
+
+- 미국 공통 (TX 는 주 소득세 없음)
+
+---
+
+## 23. 오스틴 (USD)
+
+ADR-111 로 추가 (2026-12-17).
+
+### 임차료
+
+- HUD FMR `Austin-Round Rock-San Marcos, TX MSA` (`METRO12420M12420`) + Census ACS (CBSA 12420)
+- 자동화: `us_hud.mjs` + `us_census.mjs`
+
+### 식재료·외식
+
+- BLS South region (댈러스와 같은 시리즈) × 보정계수 **0.98** = BEA 2024 대도시 RPP(`RPPALL12420` 98.120) ÷ 100 — 두 텍사스 도시의 식비 차이는 계수뿐 (ADR-111)
+- 자동화: `us_bls.mjs`
+
+### 교통 — CapMetro
+
+- URL: https://www.capmetro.org/fare/general-fares-overview/fares
+- 자동화: `us_transit.mjs` — 전용 파서 `parseCapMetroFareHtml` (ADR-111)
+- 방법: 제목이 정확히 "Local Fares" 인 표에서 `singleRide` = Single Ride (지금 1.25), `monthlyPass` = Per Calendar Month **월 요금 상한** (지금 41.25, Umo 앱·충전식 카드). Commuter·Reduced·Equifare 미사용
+- **요금 인상**: 2027-01-10 Local 1.50 / 월 상한 49.50, 2029-01 에 또 인상. 정기 `refresh-transit`(분기 1일)로는 늦으므로 인상 뒤 main 에서 수동 실행한다 (AUTOMATION.md §4.3)
+- `taxiBase` = 2.50 **추정치** — 2018-06 요금 자율화로 시가 정한 현재 요금이 없다. 자율화 이전 시 문서 "Taxi Cab Rate Comparison by City"(https://services.austintexas.gov/edims/document.cfm?id=134536, 날짜 없음)의 drop charge 를 쓰고, 교통 출처에 이 문서를 확인일 고정으로 함께 남긴다 (ADR-111)
+
+### 학비
+
+- UT Austin: https://onestop.utexas.edu/managing-costs/cost-tuition-rates/cost-of-attendance/ — 2026-27 Non-Resident Tuition 42,554–51,106 의 하한 (전공마다 다름)
+- 자동화: `universities.mjs`
+
+### 세금/비자
+
+- 미국 공통 (TX 는 주 소득세 없음)
+
+---
+
 ## 부록 A — 자동화 스크립트 매핑
 
 > **`sources[].url` 은 도시별 실제 공공 출처를 가리킨다 (ADR-071).** `universities.mjs` / `visas.mjs` 는 모듈 상수 `SOURCE` 대신 `buildSource(cityId)` 로 도시별 디스크립터를 만든다 — 학비는 위 각 도시 §학비 절의 **첫 번째 대학 URL**, 비자는 §비자 절의 **정부 공식 페이지 URL** 이 그대로 기록되고, 출처명도 `UBC · SFU · BCIT 공식 국제학생 학비 페이지 (정적 추정치)` / `캐나다 이민·난민·시민권부(IRCC) 공식 비자 수수료 페이지 (정적 추정치)` 처럼 도시별로 구체화된다. 이전에는 두 카테고리 40개 출처가 모두 본 문서의 GitHub URL 을 가리켰다. 도시별 학비·비자 URL 을 수정할 때는 본 문서와 `scripts/refresh/{universities,visas}.mjs` 의 registry 를 함께 갱신한다 (registry 가 코드상 단일 출처).
@@ -864,6 +932,8 @@ CPI 또는 공공 가격조사 데이터에서 매핑. 항목별 매핑은 도�
 | SF Bay     | us_hud·us_census | us_bls          | us_transit     | universities | static | visas |
 | 시애틀     | us_hud·us_census | us_bls          | us_transit     | universities | static | visas |
 | 보스턴     | us_hud·us_census | us_bls          | us_transit     | universities | static | visas |
+| 댈러스     | us_hud·us_census | us_bls          | us_transit     | universities | static | visas |
+| 오스틴     | us_hud·us_census | us_bls          | us_transit     | universities | static | visas |
 | 런던       | uk_ons           | uk_ons·static   | uk_tfl         | universities | static | visas |
 | 베를린     | de_destatis      | de_destatis     | de_transit     | universities | static | visas |
 | 뮌헨       | de_destatis      | de_destatis     | de_transit     | universities | static | visas |

@@ -1,7 +1,7 @@
 /**
  * scripts/refresh/us_census.mjs
  *
- * US Census ACS (American Community Survey) → 5개 미국 도시 rent 교차 검증용.
+ * US Census ACS (American Community Survey) → 7개 미국 도시 rent 교차 검증용.
  *
  * 출처: US Census Bureau ACS 5-Year Estimates
  * API: https://api.census.gov/data/{ACS_YEAR}/acs/acs5 (현재 ACS_YEAR=2024)
@@ -70,6 +70,23 @@ export const CITY_CONFIGS = {
     region: 'na',
     cbsaCode: '14460',
   },
+  dallas: {
+    id: 'dallas',
+    name: { ko: '댈러스', en: 'Dallas' },
+    country: 'US',
+    currency: 'USD',
+    region: 'na',
+    // Dallas-Fort Worth-Arlington MSA 전체 — Census 는 HUD 처럼 포트워스를 나누지 않는다 (교차 검증 전용, ADR-111).
+    cbsaCode: '19100',
+  },
+  austin: {
+    id: 'austin',
+    name: { ko: '오스틴', en: 'Austin' },
+    country: 'US',
+    currency: 'USD',
+    region: 'na',
+    cbsaCode: '12420',
+  },
 };
 
 export const SOURCE = {
@@ -125,7 +142,7 @@ async function isAcsDatasetPublished(year) {
  */
 
 /**
- * Census ACS → 5개 미국 도시 rent 교차 검증.
+ * Census ACS → 7개 미국 도시 rent 교차 검증.
  * @param {{dryRun?: boolean, cities?: string[]}} [opts]
  * @returns {Promise<RefreshResult>}
  */

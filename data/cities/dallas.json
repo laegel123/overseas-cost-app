@@ -1,0 +1,91 @@
+{
+  "id": "dallas",
+  "name": {
+    "ko": "댈러스",
+    "en": "Dallas"
+  },
+  "country": "US",
+  "currency": "USD",
+  "region": "na",
+  "lastUpdated": "2026-12-17",
+  "rent": {
+    "share": 969,
+    "studio": 1491,
+    "oneBed": 1536,
+    "twoBed": 1807,
+    "censusMedian": 1614
+  },
+  "food": {
+    "restaurantMeal": 18.54,
+    "cafe": 5.67,
+    "groceries": {
+      "milk1L": 1.07,
+      "eggs12": 2.45,
+      "rice1kg": 3.61,
+      "chicken1kg": 8.9,
+      "bread": 1.82,
+      "onion1kg": 2.88,
+      "apple1kg": 4.33,
+      "ramen": 1.55
+    }
+  },
+  "transport": {
+    "monthlyPass": 126,
+    "singleRide": 3,
+    "taxiBase": 3
+  },
+  "sources": [
+    {
+      "category": "transport",
+      "name": "DART",
+      "url": "https://www.dart.org/fare/general-fares-and-overview/fares/cost-calculator",
+      "accessedAt": "2026-12-17"
+    },
+    {
+      "category": "food",
+      "name": "US BLS CPI + 정적 추정치",
+      "url": "https://www.bls.gov/cpi/",
+      "accessedAt": "2026-12-17"
+    },
+    {
+      "category": "tuition",
+      "name": "UT Dallas · SMU 공식 국제학생 학비 페이지 (정적 추정치)",
+      "url": "https://enroll.utdallas.edu/affordability/",
+      "accessedAt": "2026-12-17"
+    },
+    {
+      "category": "visa",
+      "name": "미국 국무부 영사국 공식 비자 수수료 페이지 (정적 추정치)",
+      "url": "https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/fees.html",
+      "accessedAt": "2026-12-17"
+    },
+    {
+      "category": "rent",
+      "name": "HUD Fair Market Rents (share 는 studio×0.65 추정)",
+      "url": "https://www.huduser.gov/portal/datasets/fmr.html",
+      "accessedAt": "2026-12-17"
+    },
+    {
+      "category": "rent",
+      "name": "US Census ACS 5-Year Median Gross Rent (cross-validation)",
+      "url": "https://www.census.gov/programs-surveys/acs",
+      "accessedAt": "2026-12-17"
+    }
+  ],
+  "tuition": [
+    {
+      "school": "UT Dallas",
+      "level": "undergrad",
+      "annual": 40164
+    },
+    {
+      "school": "SMU",
+      "level": "undergrad",
+      "annual": 71816
+    }
+  ],
+  "visa": {
+    "studentApplicationFee": 185,
+    "workApplicationFee": 190
+  }
+}
