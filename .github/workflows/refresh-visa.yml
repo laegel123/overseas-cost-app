@@ -66,34 +66,28 @@ jobs:
 
       - name: Create PR for outliers
         if: steps.outliers.outputs.HAS_OUTLIERS == 'true'
-        uses: peter-evans/create-pull-request@c5a7806660adbe173f04e3e038b0ccdcd758773c # v6.1.0
-        with:
-          commit-message: 'data: quarterly visa refresh (outliers)'
-          branch: auto/refresh-visa-outlier-${{ github.run_id }}
-          title: 'data: quarterly visa refresh — review needed'
-          labels: outlier
-          add-paths: |
-            data/cities/
-            data/all.json
-            data/seed/all.json
-          body: |
+        run: bash scripts/open_data_pr.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT_MESSAGE: 'data: quarterly visa refresh (outliers)'
+          BRANCH: auto/refresh-visa-outlier-${{ github.run_id }}
+          TITLE: 'data: quarterly visa refresh — review needed'
+          LABEL: outlier
+          BODY: |
             자동 비자비 갱신 중 이상 변동(≥30%) 감지.
 
             변경 내역을 검토해주세요.
 
       - name: Create PR for updates
         if: steps.outliers.outputs.HAS_OUTLIERS != 'true' && (steps.outliers.outputs.HAS_UPDATES == 'true' || steps.outliers.outputs.HAS_NEW == 'true')
-        uses: peter-evans/create-pull-request@c5a7806660adbe173f04e3e038b0ccdcd758773c # v6.1.0
-        with:
-          commit-message: 'data: quarterly visa refresh (auto-update)'
-          branch: auto/refresh-visa-update-${{ github.run_id }}
-          title: 'data: quarterly visa refresh (5~30% 변동)'
-          labels: auto-update
-          add-paths: |
-            data/cities/
-            data/all.json
-            data/seed/all.json
-          body: |
+        run: bash scripts/open_data_pr.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT_MESSAGE: 'data: quarterly visa refresh (auto-update)'
+          BRANCH: auto/refresh-visa-update-${{ github.run_id }}
+          TITLE: 'data: quarterly visa refresh (5~30% 변동)'
+          LABEL: auto-update
+          BODY: |
             자동 비자비 갱신 — 5~30% 변동 또는 데이터 소실(pr-removed) / 신규 항목(HAS_NEW). AUTOMATION.md §1 정책에 따라 PR 로 검토 후 머지.
 
       - name: Auto commit and push

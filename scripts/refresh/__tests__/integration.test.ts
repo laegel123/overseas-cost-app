@@ -115,17 +115,20 @@ describe('Integration: Workflow YAML Validation', () => {
       expect(content).toContain("steps.outliers.outputs.HAS_UPDATES == 'true'");
       // <5% (직접 commit) — outlier 도 아니고 update 도 아닌 경우.
       expect(content).toContain("steps.outliers.outputs.HAS_OUTLIERS != 'true' && steps.outliers.outputs.HAS_UPDATES != 'true'");
-      expect(content).toContain('labels: outlier');
-      expect(content).toContain('labels: auto-update');
+      expect(content).toContain('LABEL: outlier');
+      expect(content).toContain('LABEL: auto-update');
     }
   });
 
-  it('peter-evans/create-pull-request 액션은 commit SHA 로 고정 + 버전 코멘트', () => {
+  it('액션은 모두 commit SHA 로 고정 + 버전 코멘트', () => {
     for (const workflow of REFRESH_WORKFLOWS) {
       const content = fs.readFileSync(path.join(WORKFLOW_DIR, workflow), 'utf-8');
       // 공급망 보안: 태그/브랜치 alias 는 재지정 가능 → 40자리 commit SHA 로 핀 + 버전 코멘트.
-      expect(content).toMatch(/peter-evans\/create-pull-request@[a-f0-9]{40} # v\d+\.\d+\.\d+/);
-      expect(content).not.toMatch(/peter-evans\/create-pull-request@v\d+(\.\d+){0,2}\s*$/m);
+      const uses = content.match(/^\s+(- )?uses: .*$/gm) ?? [];
+      expect(uses.length).toBeGreaterThan(0);
+      for (const line of uses) {
+        expect(line).toMatch(/uses: [\w.-]+\/[\w./-]+@[a-f0-9]{40} # v\d+\.\d+\.\d+$/);
+      }
     }
   });
 
@@ -253,10 +256,25 @@ describe('Integration: Workflow YAML Validation', () => {
     }
   });
 
-  it('각 워크플로우에 peter-evans/create-pull-request 액션 존재', () => {
+  // ADR-112 — create-pull-request 액션은 첫 시도가 실패하면 작업 폴더를 base 로 되돌려, 다시 부르면
+  // push 된 브랜치를 base 로 덮어쓰고 PR 없이 성공한다. PR 은 재시도하는 open_data_pr.sh 로만 연다.
+  it('PR 을 여는 두 step 은 open_data_pr.sh 로 열고 실패를 숨기지 않는다 (ADR-112)', () => {
     for (const workflow of REFRESH_WORKFLOWS) {
       const content = fs.readFileSync(path.join(WORKFLOW_DIR, workflow), 'utf-8');
-      expect(content).toMatch(/peter-evans\/create-pull-request@[a-f0-9]{40}/);
+      const category = workflow.replace('refresh-', '').replace('.yml', '');
+      expect(content).not.toContain('create-pull-request@');
+      const prSteps = splitSteps(content).filter((s) => s.includes('run: bash scripts/open_data_pr.sh'));
+      expect(prSteps).toHaveLength(2);
+      for (const [i, kind, label] of [[0, 'outlier', 'outlier'], [1, 'update', 'auto-update']] as const) {
+        const step = prSteps[i]!;
+        expect(step).toContain('GH_TOKEN: ${{ github.token }}');
+        expect(step).toContain(`BRANCH: auto/refresh-${category}-${kind}-\${{ github.run_id }}\n`);
+        expect(step).toContain(`LABEL: ${label}\n`);
+        expect(step).toMatch(/^ {10}COMMIT_MESSAGE: 'data: /m);
+        expect(step).toMatch(/^ {10}TITLE: 'data: /m);
+        expect(step).toMatch(/^ {10}BODY: \|$/m);
+        expect(step).not.toContain('continue-on-error');
+      }
     }
   });
 
@@ -268,12 +286,12 @@ describe('Integration: Workflow YAML Validation', () => {
   });
 
   // ADR-095 — 자동 PR 이 generatedAt·fxBaseDate 줄을 바꾸면 main 의 다른 갱신 커밋과 충돌한다.
-  it('PR 분기에서만 --keep-generated-at 재빌드, create-pull-request 보다 앞 (ADR-095)', () => {
+  it('PR 분기에서만 --keep-generated-at 재빌드, open_data_pr.sh 보다 앞 (ADR-095)', () => {
     for (const workflow of REFRESH_WORKFLOWS) {
       const content = fs.readFileSync(path.join(WORKFLOW_DIR, workflow), 'utf-8');
       const steps = splitSteps(content);
       const keepIdx = steps.findIndex((s) => s.includes('node scripts/build_data.mjs --keep-generated-at'));
-      const firstPrIdx = steps.findIndex((s) => s.includes('peter-evans/create-pull-request@'));
+      const firstPrIdx = steps.findIndex((s) => s.includes('scripts/open_data_pr.sh'));
       const detectIdx = steps.findIndex((s) => s.includes('node scripts/detect_outliers.mjs'));
       expect(keepIdx).toBeGreaterThan(detectIdx);
       expect(keepIdx).toBeLessThan(firstPrIdx);
