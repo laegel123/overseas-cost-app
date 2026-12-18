@@ -64,6 +64,12 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
+      - name: TEST inject faults
+        env:
+          PUSH: 1
+          LABEL: 1
+        run: bash scripts/test_inject_faults.sh
+
       - name: Create PR for outliers
         if: steps.outliers.outputs.HAS_OUTLIERS == 'true'
         run: bash scripts/open_data_pr.sh
