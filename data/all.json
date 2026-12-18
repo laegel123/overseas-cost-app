@@ -738,7 +738,7 @@
       "country": "GB",
       "currency": "GBP",
       "region": "eu",
-      "lastUpdated": "2026-12-14",
+      "lastUpdated": "2026-12-18",
       "rent": {
         "share": 1105,
         "studio": 1700,
@@ -782,7 +782,7 @@
         }
       ],
       "visa": {
-        "studentApplicationFee": 245,
+        "studentApplicationFee": 490,
         "workApplicationFee": 719
       },
       "sources": [
@@ -796,7 +796,7 @@
           "category": "visa",
           "name": "영국 정부(GOV.UK) 공식 비자 수수료 페이지 (정적 추정치)",
           "url": "https://www.gov.uk/government/publications/visa-regulations-revised-table",
-          "accessedAt": "2026-12-14"
+          "accessedAt": "2026-12-18"
         },
         {
           "category": "transport",
