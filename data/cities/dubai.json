@@ -10,7 +10,7 @@
   "lastUpdated": "2026-12-14",
   "rent": {
     "share": 3000,
-    "studio": 5500,
+    "studio": 3000,
     "oneBed": 7500,
     "twoBed": 11000
   },
@@ -29,7 +29,7 @@
     }
   },
   "transport": {
-    "monthlyPass": 350,
+    "monthlyPass": 320,
     "singleRide": 4,
     "taxiBase": 12
   },

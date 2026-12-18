@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T04:14:52.810Z",
-  "fxBaseDate": "2026-12-17",
+  "generatedAt": "2026-12-18T00:09:53.517Z",
+  "fxBaseDate": "2026-12-18",
   "cities": {
     "amsterdam": {
       "id": "amsterdam",
@@ -472,7 +472,7 @@
       "lastUpdated": "2026-12-14",
       "rent": {
         "share": 3000,
-        "studio": 5500,
+        "studio": 3000,
         "oneBed": 7500,
         "twoBed": 11000
       },
@@ -491,7 +491,7 @@
         }
       },
       "transport": {
-        "monthlyPass": 350,
+        "monthlyPass": 320,
         "singleRide": 4,
         "taxiBase": 12
       },
@@ -782,7 +782,7 @@
         }
       ],
       "visa": {
-        "studentApplicationFee": 490,
+        "studentApplicationFee": 245,
         "workApplicationFee": 719
       },
       "sources": [
@@ -1101,7 +1101,7 @@
         "restaurantMeal": 20.7,
         "cafe": 6.32,
         "groceries": {
-          "milk1L": 1.27,
+          "milk1L": 1.15,
           "eggs12": 2.65,
           "rice1kg": 4.02,
           "chicken1kg": 9.84,
@@ -1998,7 +1998,7 @@
         {
           "school": "UBC",
           "level": "undergrad",
-          "annual": 45000
+          "annual": 40000
         },
         {
           "school": "SFU",
