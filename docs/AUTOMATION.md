@@ -98,6 +98,7 @@ scripts/refresh/
 
 scripts/
   ├── build_data.mjs      # data/cities/*.json → data/all.json + data/seed/all.json
+  ├── open_data_pr.sh     # 갱신 결과를 PR 로 열기 — 일시 오류면 재시도 (ADR-112)
   └── validate_cities.mjs # 스키마 + outlier 검증
 ```
 
@@ -216,13 +217,15 @@ jobs:
       - run: node scripts/refresh/ca_statcan.mjs
       - run: node scripts/build_data.mjs
       - run: node scripts/validate_cities.mjs
-      - uses: peter-evans/create-pull-request@v6
+      - run: bash scripts/open_data_pr.sh
         if: ${{ env.HAS_OUTLIERS == 'true' }}
-        with:
-          commit-message: 'data: weekly prices refresh (outliers)'
-          branch: auto/refresh-prices-${{ github.run_id }}
-          title: 'data: weekly prices refresh — review needed'
-          labels: outlier
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT_MESSAGE: 'data: weekly prices refresh (outliers)'
+          BRANCH: auto/refresh-prices-outlier-${{ github.run_id }}
+          TITLE: 'data: weekly prices refresh — review needed'
+          LABEL: outlier
+          BODY: …
       - run: git push
         if: ${{ env.HAS_OUTLIERS != 'true' }}
 ```
@@ -462,7 +465,7 @@ export function classifyChange(
 }
 ```
 
-PR 자동 생성: `peter-evans/create-pull-request@v6` 액션 사용. 라벨 자동 부여:
+PR 자동 생성: `scripts/open_data_pr.sh` (일시 오류면 최대 3번 시도, §7.5 · ADR-112). 라벨 자동 부여:
 
 - `auto-update`: 5~30% 변동 묶음
 - `outlier`: ≥30% 변동 묶음
@@ -487,6 +490,7 @@ PR 자동 생성: `peter-evans/create-pull-request@v6` 액션 사용. 라벨 자
 | 진짜 실패 (throw / `isTotalFailure`) | exit 1 → `continue-on-error` 로 격리 (outcome=failure) | 나머지 fetcher·build·validate·detect_outliers·PR/commit 계속 — 성공분은 반영 | 게이트가 `::error title=<module>::` 나열 후 **빨간불** |
 | API 키 부재 | 실행 step skip (outcome=skipped), 안내 step 이 `::warning::` | 정상 진행 | 초록 |
 | build·validate 실패 | — | fail-fast (이후 PR/commit skip) | 빨간불 (게이트는 `always()` 로 fetcher 실패도 함께 보고) |
+| PR 생성 실패 (push·PR·라벨) | — | 30초·60초 뒤 재시도, 시도마다 `::warning::` (§7.5) | 3번 안에 성공하면 초록, 모두 실패하면 **빨간불** |
 
 ### 7.2 스키마·outlier
 
@@ -507,9 +511,13 @@ PR 자동 생성: `peter-evans/create-pull-request@v6` 액션 사용. 라벨 자
 
 ### 7.5 수집은 됐는데 PR 생성만 실패했을 때
 
-`create-pull-request` 가 브랜치를 push 한 뒤 PR 을 만드는 호출에서 실패하면, 수집한 값은 원격 브랜치에 남아 있고 PR 만 없다. 그 브랜치로 PR 을 직접 연다.
+`Create PR for …` step 은 `scripts/open_data_pr.sh` 로 PR 을 연다 (ADR-112). push·PR 조회·PR 생성·라벨 중 하나가 실패하면 30초, 60초 기다려 **최대 3번** 시도한다. 이미 push 된 브랜치와 이미 열린 PR 은 그대로 쓰므로 PR 이 두 개 생기지 않는다. 시도가 실패할 때마다 `::warning::PR 생성 시도 N 실패` 가 남는다.
 
-1. 실패한 `Create PR for …` step 로그에서 `Pushing pull request branch` 아래 `* [new branch] auto/refresh-<워크플로>-<outlier|update>-<run_id>` 를 확인한다.
+세 번 모두 실패하면 `::error::PR 생성 3번 모두 실패 (<브랜치>)` 와 함께 워크플로가 실패로 끝난다. 이때만 손으로 복구한다.
+
+1. `git ls-remote --heads origin 'auto/refresh-*-<run_id>'` 로 브랜치가 남았는지 본다.
+   - **브랜치가 없으면** (push 부터 실패) 수집한 값은 남지 않았다. 워크플로를 다시 실행한다 (`refresh-rent`·`refresh-prices` 는 §4.1·§4.2 의 피할 시간대 확인).
+   - **브랜치가 있으면** 그 브랜치의 열린 PR 이 있는지 본다 (`gh pr list --head <브랜치>`). 있으면 라벨만 붙인다. 없으면 다음 단계로 간다.
 2. 그 브랜치로 PR 을 연다. 제목·라벨은 워크플로의 해당 step 값과 같게 한다 (라벨은 outlier 브랜치면 `outlier`, update 브랜치면 `auto-update`).
    ```bash
    gh pr create --base main --head auto/refresh-prices-outlier-<run_id> \
@@ -519,7 +527,7 @@ PR 자동 생성: `peter-evans/create-pull-request@v6` 액션 사용. 라벨 자
 
 사람이 연 PR 이라 `claude-review` 가 자동으로 돈다 (github-actions 가 연 자동 PR #110·#119 에는 검사가 돌지 않았다).
 
-사례: 2026-12-15 `refresh-prices` 실행 49531290533 — `Create PR for outliers` 가 `auto/refresh-prices-outlier-49531290533` 를 push 한 뒤 `Unexpected end of JSON input` 으로 실패했다. 원인은 확정하지 못했고 GitHub 응답의 일시적 문제로 추정한다. 남은 브랜치로 `gh pr create`(라벨 `outlier`)를 해 PR #131 로 병합했다.
+사례: 2026-12-15 `refresh-prices` 실행 49531290533 — `Create PR for outliers` 가 `auto/refresh-prices-outlier-49531290533` 를 push 한 뒤 `Unexpected end of JSON input` 으로 실패했다. 로그로 확인한 실패 지점은 PR 을 만드는 REST 호출 하나다. 당시 쓰던 액션이 빈 응답의 HTTP 상태를 가려 상태 코드는 알 수 없고, 같은 액션이 그 전후로 PR 을 정상으로 열어 GitHub 쪽 일시 오류로 본다. 남은 브랜치로 `gh pr create`(라벨 `outlier`)를 해 PR #131 로 병합했고, 그 뒤 재시도를 넣었다 (ADR-112).
 
 ## 8. 자동화 한계·예외
 
@@ -609,5 +617,6 @@ PR #20 round 11 review 에서 확인된 후속 phase 항목. 각 항목은 별�
 | 2026-12-11 | 캐나다 식재료 — `ca_statcan` 이 StatCan 표 18-10-0245 의 주별 평균 소매가 7개 품목을 받는다 (실시간 CPI 경로 삭제). refresh-prices cron `0 9 * * 1` → `30 14 * * 1` (StatCan WDS 점검 시간대 회피), 정기 실행 지연 실측과 수동 실행 시간 안내 (§4.1·§8, ADR-098) |
 | 2026-12-16 | PR 생성만 실패한 실행의 복구 — 남은 `auto/refresh-*` 브랜치로 `gh pr create` (§7.5, 사례 PR #131) |
 | 2026-12-17 | 댈러스·오스틴 추가 — `us_hud`·`us_census`·`us_bls`(South 권역)·`us_transit`(DART·CapMetro 전용 파서)·`universities`·`visas` 에 등록, `SourceDescriptor.accessedAt`(정적 근거 문서의 확인일 고정), CapMetro 인상 뒤 `refresh-transit` 수동 실행 (§4.3, ADR-111) |
+| 2026-12-18 | PR 생성 재시도 — 6개 `refresh-*.yml` 의 `Create PR for …` step 이 `create-pull-request` 액션 대신 `scripts/open_data_pr.sh` 를 부른다 (최대 3번, 30초·60초 대기). 모두 실패하면 종전처럼 워크플로 실패 (§6·§7.1·§7.5, ADR-112) |
 
 새 source 추가·schedule 변경·정책 변경 시 본 표 + ADR 갱신.
