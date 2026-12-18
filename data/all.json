@@ -1968,7 +1968,7 @@
       "country": "CA",
       "currency": "CAD",
       "region": "na",
-      "lastUpdated": "2026-12-14",
+      "lastUpdated": "2026-12-18",
       "rent": {
         "share": 1085,
         "studio": 1669,
@@ -1998,7 +1998,7 @@
         {
           "school": "UBC",
           "level": "undergrad",
-          "annual": 40000
+          "annual": 45000
         },
         {
           "school": "SFU",
@@ -2026,7 +2026,7 @@
           "category": "tuition",
           "name": "UBC · SFU · BCIT 공식 국제학생 학비 페이지 (정적 추정치)",
           "url": "https://you.ubc.ca/financial-planning/cost/",
-          "accessedAt": "2026-09-07"
+          "accessedAt": "2026-12-18"
         },
         {
           "category": "visa",
