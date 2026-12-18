@@ -469,7 +469,7 @@
       "country": "AE",
       "currency": "AED",
       "region": "me",
-      "lastUpdated": "2026-12-14",
+      "lastUpdated": "2026-12-18",
       "rent": {
         "share": 3000,
         "studio": 3000,
@@ -491,7 +491,7 @@
         }
       },
       "transport": {
-        "monthlyPass": 320,
+        "monthlyPass": 350,
         "singleRide": 4,
         "taxiBase": 12
       },
@@ -528,7 +528,7 @@
           "category": "transport",
           "name": "RTA Public Transport Fares + static estimates",
           "url": "https://www.rta.ae/wps/portal/rta/ae/home/fares-and-payment",
-          "accessedAt": "2026-05-03"
+          "accessedAt": "2026-12-18"
         },
         {
           "category": "tuition",
