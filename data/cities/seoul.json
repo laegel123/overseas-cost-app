@@ -7,12 +7,12 @@
   "country": "KR",
   "currency": "KRW",
   "region": "asia",
-  "lastUpdated": "2026-12-15",
+  "lastUpdated": "2026-12-18",
   "rent": {
     "share": 350000,
     "studio": 776667,
-    "oneBed": 848333,
-    "twoBed": 1041667
+    "oneBed": 851667,
+    "twoBed": 1046667
   },
   "food": {
     "restaurantMeal": 11600,
@@ -38,7 +38,7 @@
       "category": "rent",
       "name": "국토교통부 실거래가 공개시스템",
       "url": "https://rt.molit.go.kr/",
-      "accessedAt": "2026-12-08"
+      "accessedAt": "2026-12-18"
     },
     {
       "category": "food",

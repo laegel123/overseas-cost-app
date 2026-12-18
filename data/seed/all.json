@@ -469,10 +469,10 @@
       "country": "AE",
       "currency": "AED",
       "region": "me",
-      "lastUpdated": "2026-12-14",
+      "lastUpdated": "2026-12-18",
       "rent": {
         "share": 3000,
-        "studio": 3000,
+        "studio": 5500,
         "oneBed": 7500,
         "twoBed": 11000
       },
@@ -516,13 +516,13 @@
           "category": "rent",
           "name": "DSC + RERA Rental Index + static estimates",
           "url": "https://www.dsc.gov.ae/en-us/",
-          "accessedAt": "2026-05-03"
+          "accessedAt": "2026-12-18"
         },
         {
           "category": "food",
           "name": "FCSC CPI + static estimates",
           "url": "https://fcsc.gov.ae/en-us/",
-          "accessedAt": "2026-05-03"
+          "accessedAt": "2026-12-18"
         },
         {
           "category": "transport",
@@ -738,24 +738,24 @@
       "country": "GB",
       "currency": "GBP",
       "region": "eu",
-      "lastUpdated": "2026-12-14",
+      "lastUpdated": "2026-12-18",
       "rent": {
         "share": 1105,
         "studio": 1700,
         "oneBed": 1774,
-        "twoBed": 2251
+        "twoBed": 2253
       },
       "food": {
         "restaurantMeal": 15,
         "cafe": 4,
         "groceries": {
-          "milk1L": 0.81,
-          "eggs12": 3.96,
+          "milk1L": 0.84,
+          "eggs12": 3.99,
           "rice1kg": 2.2,
-          "chicken1kg": 9.13,
+          "chicken1kg": 9.15,
           "bread": 0.84,
-          "onion1kg": 1.15,
-          "apple1kg": 2.26,
+          "onion1kg": 1.14,
+          "apple1kg": 2.23,
           "ramen": 1.2
         }
       },
@@ -808,13 +808,13 @@
           "category": "rent",
           "name": "ONS Price Index of Private Rents (1·2베드 평균 월세 · studio·share 는 정적 추정치)",
           "url": "https://www.ons.gov.uk/economy/inflationandpriceindices/datasets/priceindexofprivaterentsukmonthlypricestatistics",
-          "accessedAt": "2026-12-07"
+          "accessedAt": "2026-12-18"
         },
         {
           "category": "food",
           "name": "ONS Shopping Prices Comparison Tool (영국 전체 평균 · 쌀·라면·외식·카페는 정적 추정치)",
           "url": "https://www.ons.gov.uk/economy/inflationandpriceindices/articles/shoppingpricescomparisontool/2023-05-03",
-          "accessedAt": "2026-12-08"
+          "accessedAt": "2026-12-18"
         }
       ]
     },
@@ -1454,12 +1454,12 @@
       "country": "KR",
       "currency": "KRW",
       "region": "asia",
-      "lastUpdated": "2026-12-15",
+      "lastUpdated": "2026-12-18",
       "rent": {
         "share": 350000,
         "studio": 776667,
-        "oneBed": 848333,
-        "twoBed": 1041667
+        "oneBed": 851667,
+        "twoBed": 1046667
       },
       "food": {
         "restaurantMeal": 11600,
@@ -1485,7 +1485,7 @@
           "category": "rent",
           "name": "국토교통부 실거래가 공개시스템",
           "url": "https://rt.molit.go.kr/",
-          "accessedAt": "2026-12-08"
+          "accessedAt": "2026-12-18"
         },
         {
           "category": "food",

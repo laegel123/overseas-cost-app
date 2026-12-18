@@ -7,10 +7,10 @@
   "country": "AE",
   "currency": "AED",
   "region": "me",
-  "lastUpdated": "2026-12-14",
+  "lastUpdated": "2026-12-18",
   "rent": {
     "share": 3000,
-    "studio": 3000,
+    "studio": 5500,
     "oneBed": 7500,
     "twoBed": 11000
   },
@@ -54,13 +54,13 @@
       "category": "rent",
       "name": "DSC + RERA Rental Index + static estimates",
       "url": "https://www.dsc.gov.ae/en-us/",
-      "accessedAt": "2026-05-03"
+      "accessedAt": "2026-12-18"
     },
     {
       "category": "food",
       "name": "FCSC CPI + static estimates",
       "url": "https://fcsc.gov.ae/en-us/",
-      "accessedAt": "2026-05-03"
+      "accessedAt": "2026-12-18"
     },
     {
       "category": "transport",
