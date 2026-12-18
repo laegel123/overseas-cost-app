@@ -3958,6 +3958,18 @@ afterEach(() => {
 - [ ] CLI 실행: HEAD 부재(첫 commit) 시 outliers=0, exit 0
 - [ ] `GITHUB_OUTPUT` 미설정 환경에서도 stdout summary 만 출력하고 종료
 
+#### `scripts/open_data_pr.sh`
+
+자동 데이터 PR 생성 + 일시 오류 재시도 (ADR-112) — `scripts/__tests__/open_data_pr.test.ts`. 실제 git(임시 bare 원격)으로 돌리고 `gh`·`sleep` 과 실패하는 `git push` 만 가짜로 대신한다.
+
+- [x] 첫 시도 성공 — 데이터 파일 3개만 담은 커밋 하나, PR 하나, 라벨, 대기 없음
+- [x] push·PR 조회·PR 생성·라벨이 한 번 실패 — 30초 뒤 재시도로 PR 하나
+- [x] PR 은 만들어졌는데 응답이 깨짐 — 재시도가 열린 PR 을 찾아 쓰고 중복 PR 없음
+- [x] 두 번 실패 — 30초·60초 대기 뒤 세 번째 시도로 성공
+- [x] 세 번 모두 실패 — `::error::` + exit 1, 수집한 값은 브랜치에 남음
+- [x] 같은 실행의 Re-run (브랜치·PR 이 이미 있음) — 브랜치를 새 커밋으로 바꾸고 기존 PR 유지
+- [x] 바뀐 데이터 없음 — 빈 PR 없이 실패
+
 #### `scripts/gen_privacy_docs.mjs`
 
 ADR-072 / in-app-policy-pages step 5. 정본 `src/lib/privacyPolicy.json` → `docs/privacy-policy.html` (스토어 등록 URL) + `docs/PRIVACY.md`. `renderHtml` / `renderMarkdown` 은 파일 시스템을 건드리지 않는 순수 함수라 드리프트 테스트가 그대로 import 한다 (`import.meta` 미사용 — babel-preset-expo 가 트랜스폼하지 않아 jest import 가 깨진다. CLI 진입은 `process.argv[1]` 로 판별).
@@ -4018,7 +4030,7 @@ actionlint 가 CI 워크플로우로 자동화되어 있지 않다 — 본 항�
 - [ ] `refresh-prices.yml`, `refresh-rent.yml`, `refresh-transit.yml`, `refresh-tuition.yml`, `refresh-visa.yml` 모두 valid (수동 검증)
 - [x] cron schedule 표현 정확 (`0 18 * * 1` 등) — `integration.test.ts` 가 검증
 - [x] secrets 참조 (`${{ secrets.KR_DATA_API_KEY }}`) 모두 존재 (deny-list 없음)
-- [x] `peter-evans/create-pull-request@v6` 액션 사용 정확 — `integration.test.ts` 가 SHA pin 검증
+- [x] 액션은 모두 commit SHA 로 고정 + 버전 코멘트 — `integration.test.ts`
 
 #### Workflow logic 단위 테스트
 
@@ -4032,7 +4044,8 @@ actionlint 가 CI 워크플로우로 자동화되어 있지 않다 — 본 항�
 - [x] `_run.mjs` 를 run 하는 모든 step 은 `id: <module>` + `continue-on-error: true` 로 격리 — fetcher 1개 exit 1 이 뒤 fetcher·build·PR 을 skip 시키지 않음 (ADR-079, refresh-warnings step 3)
 - [x] 각 워크플로우의 마지막 step 은 `Fail if any fetcher failed` (`if: always()`) 게이트이고 그 워크플로우의 fetcher step id **전부**의 `steps.<id>.outcome` 을 참조 — 새 fetcher step 추가 시 게이트 누락 차단 (ADR-079)
 - [x] build_data / validate_cities / detect_outliers step 에는 `continue-on-error` 없음 — 스키마 위반 fail-fast 유지 (ADR-079)
-- [x] `Keep generatedAt for PR` step (`build_data.mjs --keep-generated-at`) 이 6개 워크플로 모두 `detect_outliers` 뒤·`create-pull-request` 앞에 있고, `if` 가 PR 을 여는 세 조건(`HAS_OUTLIERS`·`HAS_UPDATES`·`HAS_NEW`)의 OR — main 직접 커밋 경로는 타지 않음 (ADR-095)
+- [x] `Keep generatedAt for PR` step (`build_data.mjs --keep-generated-at`) 이 6개 워크플로 모두 `detect_outliers` 뒤·`open_data_pr.sh` 앞에 있고, `if` 가 PR 을 여는 세 조건(`HAS_OUTLIERS`·`HAS_UPDATES`·`HAS_NEW`)의 OR — main 직접 커밋 경로는 타지 않음 (ADR-095)
+- [x] `Create PR for outliers`·`Create PR for updates` 는 6개 워크플로 모두 `open_data_pr.sh` 로 열고 브랜치·라벨·제목·본문을 넘김, `continue-on-error` 없음, `create-pull-request` 액션 재도입 차단 (ADR-112)
 - [x] `refresh-rent.yml` 의 us_hud 는 `US_HUD_API_KEY` 가 있을 때만 실행하고, 없으면 skip 안내 step 이 `::warning::` 을 남긴다 — 키 등록 전에도 게이트 빨간불 없음 (AUTOMATION.md §4.5c, ADR-085)
 - [x] `refresh-prices.yml` 의 kr_kosis 는 `KOSIS_API_KEY` 가 있을 때만 실행하고, 없으면 skip 안내 step 이 `::warning::` 을 남긴다 — 공공데이터포털 키(`KR_DATA_API_KEY`)로는 실행하지 않음 (ADR-090)
 
