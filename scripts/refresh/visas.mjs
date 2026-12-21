@@ -69,8 +69,8 @@ export const VISA_REGISTRY = {
   AU: {
     name: '호주 내무부',
     url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing',
-    studentApplicationFee: 710,
-    workApplicationFee: 450,
+    studentApplicationFee: 2500, // Student visa (subclass 500) "From AUD2,500.00" — 2026-12-21 확인 (ADR-114)
+    workApplicationFee: 450, // Working Holiday 417 — 페이지가 금액을 스크립트로 그려 미확인 (ADR-114)
   },
   JP: {
     name: '일본 외무성',
