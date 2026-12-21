@@ -3711,20 +3711,21 @@ afterEach(() => {
 
 #### `au_abs.mjs`, `au_transit.mjs`
 
-- [x] ABS Residential Property Price Index + CPI
+- [x] au_abs: ABS 를 부르지 않는 정적 월세·식비 (ABS 는 지수만 냄, ADR-114)
 - [x] Sydney/Melbourne 분리
 - [x] 주 단위 → 월 환산 (× 4.33)
 - [x] Transport NSW + PTV fare
-- [x] parseAbsValue: 정상/빈/null 응답 파싱
 - [x] weeklyToMonthly: 주간→월간 환산 (× 4.33)
 - [x] mapToRent: 도시별 정적 임대료 매핑
-- [x] mapToGroceries: CPI + static fallback
+- [x] mapToRent: 정적 월세가 없는 도시 → 시드니 값으로 채우지 않고 throw (ADR-114)
+- [x] STATIC_GROCERIES: 8개 품목, 예전 CPI 자리(우유·계란·식빵·닭고기) 기본값 그대로 (ADR-114)
 - [x] getTransportFares: 도시별 정적 요금
 - [x] refresh: dryRun/useStatic 옵션
 - [x] refresh: 기존 데이터 대비 changes 계산
 - [x] refresh: 알 수 없는 도시 → errors에 추가
 - [x] refresh: API 불가 → static fallback + warnings에 추가 (errors 는 비어 있음, ADR-079)
-- [x] au_abs refresh: ABS CPI fetch 실패 → static fallback, errors 는 비어 있음 (실패 push 는 warnings, ADR-079)
+- [x] au_abs refresh: fetch 를 부르지 않고 "정적 추정치" warnings 1건(`all`), errors 는 비어 있음 (ADR-114)
+- [x] au_abs refresh: `CITY_CONFIGS` 에만 있고 `STATIC_RENT` 가 없는 도시 → reject, 도시 JSON 을 쓰지 않음 (ADR-114)
 
 #### `jp_estat.mjs`, `jp_transit.mjs`
 

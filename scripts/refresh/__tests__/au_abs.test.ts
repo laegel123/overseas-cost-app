@@ -7,9 +7,7 @@ import * as path from 'node:path';
 import * as os from 'node:os';
 
 import refreshAuAbs, {
-  parseAbsValue,
   mapToRent,
-  mapToGroceries,
   weeklyToMonthly,
   CITY_CONFIGS,
   STATIC_RENT,
@@ -42,40 +40,6 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-const VALID_ABS_RESPONSE = {
-  dataSets: [
-    {
-      observations: {
-        '0': [1500],
-        '1': [1600],
-        '2': [1700],
-      },
-    },
-  ],
-};
-
-describe('parseAbsValue', () => {
-  it('정상 응답 파싱: 마지막 observation 값', () => {
-    const result = parseAbsValue(VALID_ABS_RESPONSE);
-    expect(result).toBe(1700);
-  });
-
-  it('빈 observations: null 반환', () => {
-    const result = parseAbsValue({ dataSets: [{ observations: {} }] });
-    expect(result).toBeNull();
-  });
-
-  it('null/undefined: null 반환', () => {
-    expect(parseAbsValue(null)).toBeNull();
-    expect(parseAbsValue(undefined)).toBeNull();
-  });
-
-  it('유효하지 않은 구조: null 반환', () => {
-    expect(parseAbsValue({})).toBeNull();
-    expect(parseAbsValue({ dataSets: [] })).toBeNull();
-  });
-});
-
 describe('weeklyToMonthly', () => {
   it('주간 임대료 → 월간 환산 (× 4.33)', () => {
     expect(weeklyToMonthly(250)).toBe(Math.round(250 * 4.33));
@@ -105,35 +69,24 @@ describe('mapToRent', () => {
     expect(result.studio).toBe(weeklyToMonthly(STATIC_RENT.melbourne.studio));
   });
 
-  it('알 수 없는 도시: 시드니 fallback', () => {
-    const result = mapToRent('unknown');
-    expect(result.share).toBe(weeklyToMonthly(STATIC_RENT.sydney.share));
+  it('정적 월세가 없는 도시: 시드니 값으로 채우지 않고 throw', () => {
+    expect(() => mapToRent('brisbane')).toThrow(/brisbane/);
   });
 });
 
-describe('mapToGroceries', () => {
-  it('CPI 데이터 + static fallback', () => {
-    const cpiData = new Map<string, number | null>([
-      ['milk1L', 2.60],
-      ['eggs12', 6.80],
-    ]);
-
-    const result = mapToGroceries(cpiData);
-
-    expect(result.milk1L).toBe(2.60);
-    expect(result.eggs12).toBe(6.80);
-    expect(result.rice1kg).toBe(STATIC_GROCERIES.rice1kg);
-    expect(result.onion1kg).toBe(STATIC_GROCERIES.onion1kg);
-  });
-
-  it('CPI 데이터 부재: 기본값 사용', () => {
-    const cpiData = new Map<string, number | null>();
-
-    const result = mapToGroceries(cpiData);
-
-    expect(result.milk1L).toBe(2.50);
-    expect(result.eggs12).toBe(6.50);
-    expect(result.rice1kg).toBe(STATIC_GROCERIES.rice1kg);
+describe('STATIC_GROCERIES', () => {
+  // ADR-114 — 예전 CPI 자리(우유·계란·식빵·닭고기)의 기본값을 정적값으로 옮겼다. 값은 같아야 한다.
+  it('8개 품목, 예전 기본값 그대로', () => {
+    expect(STATIC_GROCERIES).toEqual({
+      milk1L: 2.5,
+      eggs12: 6.5,
+      bread: 3.8,
+      chicken1kg: 12,
+      rice1kg: 3.5,
+      onion1kg: 2.8,
+      apple1kg: 5.5,
+      ramen: 2,
+    });
   });
 });
 
@@ -257,16 +210,30 @@ describe('refresh (integration)', () => {
     expect(result.errors.some((e: RefreshError) => e.cityId === 'unknown-city')).toBe(true);
   }, 30000);
 
-  // ADR-079 — CPI fetch 실패가 exit 1 을 내지 않는다. 현재 `fetchAbsSeries` 가 예외를 null 로
-  // 흡수하므로 refresh 의 warnings push 까지는 도달하지 않는다 (기존 데드 경로, 본 step 범위 밖).
-  // 단언 대상은 관측 가능한 계약: 네트워크 실패에도 errors 가 비고 static 값으로 계속 간다.
-  // 404 (client error, no retry) 로 모킹 — 네트워크 에러는 시리즈마다 실 타이머 backoff 가 누적돼 30s 경계.
-  it('ABS CPI fetch 실패: static fallback + errors 비어 있음', async () => {
+  // ADR-114 — ABS 는 가격 수준이 아니라 지수만 낸다. 예전에는 없는 호스트를 불러 실패를 삼키고
+  // 정적값을 조용히 썼다. 부를 API 가 없으므로 부르지 않고, 값이 정적 추정치라는 사실을 매 실행
+  // warnings 로 남긴다 (silent fail 금지). 404 모킹은 예전 코드에서 이 테스트가 빨리 실패하게 하려는 것.
+  it('ABS 를 부르지 않고, 월세·식비가 정적 추정치임을 warnings 에 남긴다', async () => {
     fetchSpy.mockImplementation(async () => new Response('not found', { status: 404 }));
 
     const result = await refreshAuAbs({ dryRun: true, cities: ['sydney'] });
 
+    expect(fetchSpy).not.toHaveBeenCalled();
     expect(result.errors).toEqual([]);
-    expect(result.changes.length).toBeGreaterThan(0);
+    expect(result.warnings).toEqual([{ cityId: 'all', reason: expect.stringContaining('static') }]);
+  }, 30000);
+
+  // 브리즈번처럼 CITY_CONFIGS 에만 도시를 더하면 예전에는 시드니 월세가 그 도시 JSON 에 조용히 들어갔다.
+  it('CITY_CONFIGS 에만 있고 STATIC_RENT 가 없는 도시: 시드니 월세를 쓰지 않고 실패', async () => {
+    fetchSpy.mockImplementation(async () => new Response('not found', { status: 404 }));
+    const configs = CITY_CONFIGS as Record<string, (typeof CITY_CONFIGS)['sydney']>;
+    configs.brisbane = { ...CITY_CONFIGS.sydney, id: 'brisbane', name: { ko: '브리즈번', en: 'Brisbane' } };
+
+    try {
+      await expect(refreshAuAbs({ cities: ['brisbane'] })).rejects.toThrow(/brisbane/);
+      expect(fs.existsSync(path.join(testDir, 'cities', 'brisbane.json'))).toBe(false);
+    } finally {
+      delete configs.brisbane;
+    }
   }, 30000);
 });
