@@ -7,7 +7,7 @@
   "country": "AU",
   "currency": "AUD",
   "region": "oceania",
-  "lastUpdated": "2026-12-14",
+  "lastUpdated": "2026-12-21",
   "rent": {
     "share": 1083,
     "studio": 1949,
@@ -51,7 +51,7 @@
     }
   ],
   "visa": {
-    "studentApplicationFee": 710,
+    "studentApplicationFee": 2500,
     "workApplicationFee": 450
   },
   "sources": [
@@ -83,7 +83,7 @@
       "category": "visa",
       "name": "호주 내무부 공식 비자 수수료 페이지 (정적 추정치)",
       "url": "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing",
-      "accessedAt": "2026-12-14"
+      "accessedAt": "2026-12-21"
     }
   ]
 }
