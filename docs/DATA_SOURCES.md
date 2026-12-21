@@ -621,15 +621,15 @@ CPI 또는 공공 가격조사 데이터에서 매핑. 항목별 매핑은 도�
 
 ### 임차료
 
-- **출처**: **ABS** (Australian Bureau of Statistics) Residential Property Price Indexes + NSW Family & Community Services Rent and Sales Report
-- **API**: `https://api.data.gov.au/` + `https://www.abs.gov.au/statistics/economy/price-indexes-and-inflation`
-- **자동화**: `scripts/refresh/au_abs.mjs` — 월 1회
-- **방법**: Sydney median weekly rent × 4.33 (월 환산)
+- **출처**: **정적 추정치** (주 단위 월세 × 4.33 월 환산). 출처명·URL 은 ABS 로 남아 있다
+- **자동화**: `scripts/refresh/au_abs.mjs` — 월 1회 실행하지만 **외부 호출이 없다.** ABS 는 품목 가격 수준이 아니라
+  CPI 지수만 내서 가격 칸에 쓸 값이 없다. 실행마다 "정적 추정치" 경고를 남긴다 (ADR-114)
+- 공공 자동 출처(주 정부 보증금 통계 등)로 바꾸는 일은 아직 하지 않았다
 
 ### 식재료·외식
 
-- ABS CPI Sydney
-- 자동화: `au_abs.mjs`
+- 정적 추정치 (ABS CPI 는 지수라 쓰지 않는다, ADR-114)
+- 자동화: `au_abs.mjs` (경고만 남기고 값은 그대로)
 
 ### 교통 — Transport NSW
 
@@ -651,6 +651,8 @@ CPI 또는 공공 가격조사 데이터에서 매핑. 항목별 매핑은 도�
 
 - Department of Home Affairs: https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing
 - 자동화: `visas.mjs`
+- 학생비자(subclass 500)는 "From AUD2,500.00" (2026-12-21 확인). 워킹홀리데이 417 은 페이지가 금액을 스크립트로
+  그려 확인하지 못해 450 그대로 (ADR-114)
 
 ---
 
@@ -658,7 +660,7 @@ CPI 또는 공공 가격조사 데이터에서 매핑. 항목별 매핑은 도�
 
 ### 임차료·식재료·외식
 
-- ABS Melbourne CMA (시드니와 같은 스크립트, 도시 ID만 다름)
+- 시드니와 같다 — `au_abs.mjs` 의 정적 추정치, 외부 호출 없음 (ADR-114)
 
 ### 교통 — PTV
 

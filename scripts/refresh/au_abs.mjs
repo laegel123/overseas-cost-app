@@ -1,20 +1,18 @@
 /**
  * scripts/refresh/au_abs.mjs
  *
- * ABS (Australian Bureau of Statistics) → 시드니/멜버른 rent + food 갱신.
+ * 시드니/멜버른 rent + food — **정적 추정치** (ADR-114).
  *
- * 출처: ABS Residential Property Price Indexes + CPI
- * API: https://api.data.gov.au/ + https://www.abs.gov.au/
+ * ABS (Australian Bureau of Statistics) 는 품목 가격 수준이 아니라 CPI 지수만 낸다. 가격 칸에 쓸 값이
+ * 없으므로 외부 호출을 하지 않는다. 값이 자동으로 갱신되지 않는다는 사실은 실행마다 warnings 로 남긴다.
  *
  * 방법:
- * - rent: median weekly rent × 4.33 (월 환산)
- * - food: CPI Sydney/Melbourne
+ * - rent: 정적 주 단위 월세 × 4.33 (월 환산)
+ * - food: 정적 추정치
  */
 
-import { fetchWithRetry, readCity, writeCity, createCitySeed, redactErrorMessage } from './_common.mjs';
+import { readCity, writeCity, createCitySeed, redactErrorMessage } from './_common.mjs';
 import { computePctChange } from './_outlier.mjs';
-
-const ABS_API_BASE = 'https://api.data.abs.gov.au/data';
 
 export const CITY_CONFIGS = {
   sydney: {
@@ -35,25 +33,16 @@ export const CITY_CONFIGS = {
   },
 };
 
-export const ABS_RENT_SERIES = {
-  studio: 'CPI.Q.10.640101.10.Q',
-  oneBed: 'CPI.Q.10.640102.10.Q',
-  twoBed: 'CPI.Q.10.640103.10.Q',
-};
-
-export const ABS_CPI_SERIES = {
-  milk1L: 'CPI.Q.10.110401.10.Q',
-  eggs12: 'CPI.Q.10.110402.10.Q',
-  bread: 'CPI.Q.10.110101.10.Q',
-  chicken1kg: 'CPI.Q.10.110201.10.Q',
-};
-
 export const STATIC_RENT = {
   sydney: { share: 250, studio: 450, oneBed: 550, twoBed: 700 },
   melbourne: { share: 220, studio: 400, oneBed: 500, twoBed: 650 },
 };
 
 export const STATIC_GROCERIES = {
+  milk1L: 2.50,
+  eggs12: 6.50,
+  bread: 3.80,
+  chicken1kg: 12.00,
   rice1kg: 3.50,
   onion1kg: 2.80,
   apple1kg: 5.50,
@@ -87,54 +76,16 @@ export function weeklyToMonthly(weeklyRent) {
 }
 
 /**
- * ABS API 응답 파싱. 최신 observation value 추출.
- * @param {unknown} data
- * @returns {number | null}
- */
-export function parseAbsValue(data) {
-  if (!data || typeof data !== 'object') return null;
-
-  const observations = data.dataSets?.[0]?.observations;
-  if (!observations || typeof observations !== 'object') return null;
-
-  const keys = Object.keys(observations);
-  if (keys.length === 0) return null;
-
-  const lastKey = keys[keys.length - 1];
-  const value = parseFloat(observations[lastKey]?.[0]);
-
-  if (Number.isFinite(value) && value > 0) {
-    return value;
-  }
-  return null;
-}
-
-/**
- * ABS 시리즈 데이터 fetch.
- * @param {string} seriesId
- * @param {string} regionCode
- * @returns {Promise<number | null>}
- */
-async function fetchAbsSeries(seriesId, regionCode) {
-  const url = `${ABS_API_BASE}/${seriesId}?detail=dataonly&dimensionAtObservation=TIME_PERIOD`;
-  try {
-    const response = await fetchWithRetry(url, {
-      headers: { Accept: 'application/json' },
-    });
-    const data = await response.json();
-    return parseAbsValue(data);
-  } catch {
-    return null;
-  }
-}
-
-/**
  * 정적 임대료 데이터 → rent 객체 매핑 (주간 → 월간 환산).
+ * 정적 월세가 없는 도시는 다른 도시 값으로 채우지 않고 throw 한다 (ADR-114).
  * @param {string} cityId
  * @returns {{share: number, studio: number, oneBed: number, twoBed: number}}
  */
 export function mapToRent(cityId) {
-  const staticRent = STATIC_RENT[cityId] ?? STATIC_RENT.sydney;
+  const staticRent = STATIC_RENT[cityId];
+  if (!staticRent) {
+    throw new Error(`No static rent for city: ${cityId}`);
+  }
 
   return {
     share: weeklyToMonthly(staticRent.share),
@@ -145,58 +96,28 @@ export function mapToRent(cityId) {
 }
 
 /**
- * groceries 매핑.
- * @param {Map<string, number | null>} cpiData
- * @returns {{milk1L: number, eggs12: number, rice1kg: number, chicken1kg: number, bread: number, onion1kg: number, apple1kg: number, ramen: number}}
- */
-export function mapToGroceries(cpiData) {
-  return {
-    milk1L: cpiData.get('milk1L') ?? 2.50,
-    eggs12: cpiData.get('eggs12') ?? 6.50,
-    bread: cpiData.get('bread') ?? 3.80,
-    chicken1kg: cpiData.get('chicken1kg') ?? 12.00,
-    rice1kg: STATIC_GROCERIES.rice1kg,
-    onion1kg: STATIC_GROCERIES.onion1kg,
-    apple1kg: STATIC_GROCERIES.apple1kg,
-    ramen: STATIC_GROCERIES.ramen,
-  };
-}
-
-/**
  * @typedef {import('./_common.mjs').RefreshResult} RefreshResult
  */
 
 /**
- * ABS → 시드니/멜버른 rent + food 갱신.
+ * 시드니/멜버른 rent + food 를 정적 추정치로 맞춘다. 외부 호출이 없어 `useStatic` 은 받기만 하고 쓰지 않는다.
  * @param {{dryRun?: boolean, cities?: string[], useStatic?: boolean}} [opts]
  * @returns {Promise<RefreshResult>}
  */
 export default async function refresh(opts = {}) {
   const errors = [];
-  const warnings = [];
+  // 값은 유효하지만 자동으로 갱신되지 않는다 — 매 실행 알린다 (ADR-079, ADR-114).
+  const warnings = [
+    {
+      cityId: 'all',
+      reason: 'ABS publishes CPI indexes, not price levels — rent and food are static estimates (not auto-updated)',
+    },
+  ];
   const changes = [];
   const fields = [];
   const updatedCities = [];
 
   const targetCities = opts.cities ?? Object.keys(CITY_CONFIGS);
-
-  const cpiData = new Map();
-
-  if (!opts.useStatic) {
-    for (const [field, seriesId] of Object.entries(ABS_CPI_SERIES)) {
-      try {
-        const value = await fetchAbsSeries(seriesId, 'AU');
-        if (value !== null) {
-          cpiData.set(field, value);
-        }
-      } catch (err) {
-        warnings.push({
-          cityId: 'all',
-          reason: `ABS CPI fetch failed for ${field}: ${redactErrorMessage(String(err?.message ?? 'unknown'))}`,
-        });
-      }
-    }
-  }
 
   for (const cityId of targetCities) {
     const config = CITY_CONFIGS[cityId];
@@ -206,7 +127,7 @@ export default async function refresh(opts = {}) {
     }
 
     const newRent = mapToRent(cityId);
-    const newGroceries = mapToGroceries(cpiData);
+    const newGroceries = { ...STATIC_GROCERIES };
     const newFood = {
       restaurantMeal: STATIC_FOOD.restaurantMeal,
       cafe: STATIC_FOOD.cafe,
