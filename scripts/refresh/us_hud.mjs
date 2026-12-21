@@ -1,7 +1,7 @@
 /**
  * scripts/refresh/us_hud.mjs
  *
- * HUD Fair Market Rents (FMR) → 7개 미국 도시 rent 갱신.
+ * HUD Fair Market Rents (FMR) → 8개 미국 도시 rent 갱신.
  *
  * 출처: HUD User FMR API
  * URL: https://www.huduser.gov/hudapi/public/fmr
@@ -11,6 +11,7 @@
  * 방법: 도시 중심 HUD 하위 FMR 지역(HMFA) 의 FMR by # bedrooms (ADR-086). 기존 5개 도시는 HUD 가
  * MSA 를 HMFA 로 나누는 곳이라 MSA 코드(`METRO#####M#####`)는 404 — `GET /fmr/listMetroAreas` 의 코드를 쓴다.
  * 댈러스는 HMFA 코드가 MSA 꼴이고, 오스틴은 MSA 하나가 FMR 지역이다 (둘 다 listMetroAreas 로 확인, ADR-111).
+ * 시카고도 HMFA 코드가 MSA 꼴이다 (HUD FY2027 FMR 공개 파일로 확인, ADR-113).
  * 값은 월세 USD (40th percentile gross rent, 연도 미지정 시 최신 회계연도).
  * 0BR → studio, 1BR → oneBed, 2BR → twoBed, share → studio × 0.65 추정 (ADR-059)
  */
@@ -85,6 +86,16 @@ export const CITY_CONFIGS = {
     // Austin-Round Rock-San Marcos, TX MSA — Bastrop·Caldwell·Hays·Travis·Williamson
     entityId: 'METRO12420M12420',
   },
+  chicago: {
+    id: 'chicago',
+    name: { ko: '시카고', en: 'Chicago' },
+    country: 'US',
+    currency: 'USD',
+    region: 'na',
+    // Chicago-Joliet-Naperville, IL HUD Metro FMR Area — Cook·DuPage·Kane·Lake·McHenry·Will (Small Area FMR 지역).
+    // 같은 MSA 의 DeKalb·Grundy·Kendall·Gary(IN)·Jasper(IN) FMR 지역은 넣지 않는다 (ADR-113).
+    entityId: 'METRO16980M16980',
+  },
 };
 
 export const SOURCE = {
@@ -149,7 +160,7 @@ export function mapToRent(parsed) {
  */
 
 /**
- * HUD FMR → 7개 미국 도시 rent 갱신.
+ * HUD FMR → 8개 미국 도시 rent 갱신.
  * @param {{dryRun?: boolean, cities?: string[]}} [opts]
  * @returns {Promise<RefreshResult>}
  */

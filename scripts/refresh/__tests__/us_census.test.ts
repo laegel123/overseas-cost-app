@@ -85,8 +85,9 @@ describe('parseCensusResponse', () => {
 });
 
 describe('constants', () => {
-  it('CITY_CONFIGS: 7개 미국 도시', () => {
-    expect(Object.keys(CITY_CONFIGS)).toHaveLength(7);
+  it('CITY_CONFIGS: 8개 미국 도시', () => {
+    expect(Object.keys(CITY_CONFIGS)).toHaveLength(8);
+    expect(CITY_CONFIGS.chicago).toBeDefined();
     expect(CITY_CONFIGS.nyc).toBeDefined();
     expect(CITY_CONFIGS.la).toBeDefined();
     expect(CITY_CONFIGS.sf).toBeDefined();
@@ -105,6 +106,10 @@ describe('constants', () => {
   it('댈러스 = Dallas-Fort Worth-Arlington 19100, 오스틴 = Austin-Round Rock-San Marcos 12420 (ADR-111)', () => {
     expect(CITY_CONFIGS.dallas.cbsaCode).toBe('19100');
     expect(CITY_CONFIGS.austin.cbsaCode).toBe('12420');
+  });
+
+  it('시카고 = Chicago-Naperville-Elgin, IL-IN 16980 (ADR-113)', () => {
+    expect(CITY_CONFIGS.chicago.cbsaCode).toBe('16980');
   });
 
   it('SOURCE 정의', () => {

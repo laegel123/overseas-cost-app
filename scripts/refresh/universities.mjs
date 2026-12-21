@@ -71,6 +71,15 @@ export const UNIVERSITY_REGISTRY = {
     // — 전공(college)마다 다르다. 범위의 하한을 쓴다.
     { school: 'UT Austin', level: 'undergrad', url: 'https://onestop.utexas.edu/managing-costs/cost-tuition-rates/cost-of-attendance/', staticAnnual: 42554 },
   ],
+  // 시카고도 학교 공식 페이지에서 직접 확인한 2026-27 학부 국제학생(비거주) 금액만 쓴다 (2026-12-21 확인, ADR-113).
+  chicago: [
+    // UIC OIS 2026-27 estimated expenses — "All undergraduate programs unless otherwise mentioned below" Tuition & Fees
+    // (9개월). 단과대학별로는 $36,660~$40,392 다.
+    { school: 'UIC', level: 'undergrad', url: 'https://ois.uic.edu/immigration/estimated-expenses/', staticAnnual: 35596 },
+    // Bursar Tuition and Fees 2026-27 College — College (Flat-Rate) $25,320/분기 + 분기 fees (Student Services $559 ·
+    // U-Pass $106 · Class $240) × 3분기 = 75,960 + 2,715. 학생 건강보험(USHIP)은 넣지 않는다. 사립이라 거주 구분 없음.
+    { school: 'UChicago', level: 'undergrad', url: 'https://bursar.uchicago.edu/tuition-and-fees/tuition-and-fees-2026-27/tuition-and-fees-2026-27-college', staticAnnual: 78675 },
+  ],
   london: [
     { school: 'Imperial College', level: 'undergrad', url: 'https://www.imperial.ac.uk/study/fees-and-funding/tuition-fees/', staticAnnual: 38000 },
     { school: 'UCL', level: 'undergrad', url: 'https://www.ucl.ac.uk/prospective-students/undergraduate/fees-funding', staticAnnual: 35000 },

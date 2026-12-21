@@ -38,8 +38,8 @@ afterEach(() => {
 });
 
 describe('UNIVERSITY_REGISTRY', () => {
-  it('22개 도시 모두 포함', () => {
-    expect(Object.keys(UNIVERSITY_REGISTRY)).toHaveLength(22);
+  it('23개 도시 모두 포함', () => {
+    expect(Object.keys(UNIVERSITY_REGISTRY)).toHaveLength(23);
   });
 
   it('각 도시에 최소 1개 대학 매핑', () => {
@@ -74,11 +74,24 @@ describe('UNIVERSITY_REGISTRY', () => {
       },
     ]);
   });
+
+  it('시카고: 공식 페이지에서 확인한 2026-27 학부 국제학생 금액, UChicago 는 분기 fees 포함 연 합계 (ADR-113)', () => {
+    expect(UNIVERSITY_REGISTRY.chicago).toEqual([
+      { school: 'UIC', level: 'undergrad', url: 'https://ois.uic.edu/immigration/estimated-expenses/', staticAnnual: 35596 },
+      {
+        school: 'UChicago',
+        level: 'undergrad',
+        url: 'https://bursar.uchicago.edu/tuition-and-fees/tuition-and-fees-2026-27/tuition-and-fees-2026-27-college',
+        // 수업료 $25,320/분기 + fees(Student Services 559 · U-Pass 106 · Class 240)/분기, 3분기.
+        staticAnnual: (25320 + 559 + 106 + 240) * 3,
+      },
+    ]);
+  });
 });
 
 describe('CITY_CONFIGS', () => {
-  it('22개 도시 설정', () => {
-    expect(Object.keys(CITY_CONFIGS)).toHaveLength(22);
+  it('23개 도시 설정', () => {
+    expect(Object.keys(CITY_CONFIGS)).toHaveLength(23);
   });
 
   it('각 도시 필수 필드 포함', () => {
@@ -103,7 +116,7 @@ describe('buildSource', () => {
     expect(buildSource('tokyo').url).toBe(UNIVERSITY_REGISTRY.tokyo[0]!.url);
   });
 
-  it('url 이 우리 저장소(github.com) 를 가리키지 않음 — 22개 도시 전부 (ADR-071)', () => {
+  it('url 이 우리 저장소(github.com) 를 가리키지 않음 — 23개 도시 전부 (ADR-071)', () => {
     for (const cityId of Object.keys(UNIVERSITY_REGISTRY)) {
       expect(buildSource(cityId).url).not.toContain('github.com');
     }

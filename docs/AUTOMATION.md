@@ -46,7 +46,7 @@ scripts/refresh/
   ├── _outlier.mjs        # 변동 폭 검증 + iterNumericFields
   ├── _diff.mjs           # 직전 분기 대비 비교
   ├── _registry.mjs       # 도시 ↔ 출처 매핑 (DATA_SOURCES.md 의 코드화)
-  ├── _cities.mjs         # 22개 해외 도시 공통 메타 (visas / universities 단일 출처)
+  ├── _cities.mjs         # 23개 해외 도시 공통 메타 (visas / universities 단일 출처)
   ├── _run.mjs            # CLI wrapper — 모든 fetcher default export 를 호출 + path traversal 방어
   │
   ├── kr_molit.mjs        # 한국 국토부 실거래가 (임차료)
@@ -601,7 +601,7 @@ PR #20 round 11 review 에서 확인된 후속 phase 항목. 각 항목은 별�
 - [x] fetch 실패 → exponential backoff 3회 후 throw
 - [x] 응답 shape 변경 → 명시적 에러
 - [x] `classifyChange` 경계값 (0.049, 0.05, 0.299, 0.30, 신규, 제거)
-- [x] `build_data.mjs` 가 23개 도시 모두 처리
+- [x] `build_data.mjs` 가 24개 도시 모두 처리
 - [x] outlier PR 생성 시 라벨 정확
 - [x] 빈 응답·HTML 응답 처리
 
@@ -618,5 +618,6 @@ PR #20 round 11 review 에서 확인된 후속 phase 항목. 각 항목은 별�
 | 2026-12-16 | PR 생성만 실패한 실행의 복구 — 남은 `auto/refresh-*` 브랜치로 `gh pr create` (§7.5, 사례 PR #131) |
 | 2026-12-17 | 댈러스·오스틴 추가 — `us_hud`·`us_census`·`us_bls`(South 권역)·`us_transit`(DART·CapMetro 전용 파서)·`universities`·`visas` 에 등록, `SourceDescriptor.accessedAt`(정적 근거 문서의 확인일 고정), CapMetro 인상 뒤 `refresh-transit` 수동 실행 (§4.3, ADR-111) |
 | 2026-12-18 | PR 생성 재시도 — 6개 `refresh-*.yml` 의 `Create PR for …` step 이 `create-pull-request` 액션 대신 `scripts/open_data_pr.sh` 를 부른다 (최대 3번, 30초·60초 대기). 모두 실패하면 종전처럼 워크플로 실패 (§6·§7.1·§7.5, ADR-112) |
+| 2026-12-21 | 시카고 추가 — `us_hud`(HMFA `METRO16980M16980`)·`us_census`(CBSA 16980)·`us_bls`(Midwest 권역 — 닭가슴살만 권역, 우유·달걀·식빵은 미국 전체)·`us_transit`(CTA 전용 파서 `parseCtaFareHtml`)·`universities`·`visas` 에 등록 (ADR-113) |
 
 새 source 추가·schedule 변경·정책 변경 시 본 표 + ADR 갱신.

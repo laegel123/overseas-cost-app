@@ -43,6 +43,19 @@ describe('resolveSourceAgency', () => {
     ).toEqual({ ko: '오스틴시', en: 'City of Austin' });
   });
 
+  it('시카고 교통 출처 — CTA·시카고시 택시 근거 문서 (ADR-113)', () => {
+    expect(resolveSourceAgency({ name: 'CTA', url: 'https://www.transitchicago.com/fares/' })).toEqual({
+      ko: '시카고 교통공사',
+      en: 'CTA',
+    });
+    expect(
+      resolveSourceAgency({
+        name: 'City of Chicago 택시 요금 안내 — 2026-07-01 시행 요금표 원문은 확인하지 못함 (추정치)',
+        url: 'https://www.chicago.gov/city/en/depts/bacp/provdrs/vehic/svcs/ridesmartchicago.html',
+      }),
+    ).toEqual({ ko: '시카고시', en: 'City of Chicago' });
+  });
+
   it('도메인 끝이 우연히 같은 다른 호스트는 대응하지 않는다', () => {
     expect(resolveSourceAgency({ name: 'Fake', url: 'https://notbls.gov/' })).toEqual({
       ko: 'Fake',
@@ -109,7 +122,7 @@ describe('resolveSourceAgencies', () => {
   });
 });
 
-describe('실데이터 — 23개 도시의 식비 출처는 모두 표에 있다', () => {
+describe('실데이터 — 24개 도시의 식비 출처는 모두 표에 있다', () => {
   const EXPECTED: Record<string, string[]> = {
     seoul: ['한국소비자원', '통계청'],
     vancouver: ['캐나다 통계청'],
@@ -122,6 +135,7 @@ describe('실데이터 — 23개 도시의 식비 출처는 모두 표에 있다
     boston: ['미국 노동통계국'],
     dallas: ['미국 노동통계국'],
     austin: ['미국 노동통계국'],
+    chicago: ['미국 노동통계국'],
     london: ['영국 통계청'],
     berlin: ['독일 연방통계청'],
     munich: ['독일 연방통계청'],
@@ -150,7 +164,7 @@ describe('실데이터 — 23개 도시의 식비 출처는 모두 표에 있다
   });
 });
 
-describe('실데이터 — 23개 도시의 월세·교통·비자 출처는 모두 표에 있다 (ADR-103)', () => {
+describe('실데이터 — 24개 도시의 월세·교통·비자 출처는 모두 표에 있다 (ADR-103)', () => {
   type Expected = { rent: string[]; transport: string[]; visa: string[] };
 
   // 서울 비자는 데이터에 출처가 없다 (한국 거주 기준 — 비자 비용이 0원, ADR-089).
@@ -199,6 +213,12 @@ describe('실데이터 — 23개 도시의 월세·교통·비자 출처는 모�
     austin: {
       rent: ['미국 주택도시개발부', '미국 인구조사국'],
       transport: ['오스틴 교통공사', '오스틴시'],
+      visa: ['미국 국무부'],
+    },
+    // 시카고 택시 기본요금은 시 안내 페이지를 근거 문서(추정치)로 따로 남긴다 (ADR-113).
+    chicago: {
+      rent: ['미국 주택도시개발부', '미국 인구조사국'],
+      transport: ['시카고 교통공사', '시카고시'],
       visa: ['미국 국무부'],
     },
     london: { rent: ['영국 통계청'], transport: ['런던 교통공사'], visa: ['영국 정부'] },

@@ -1,7 +1,7 @@
 /**
  * scripts/refresh/us_transit.mjs
  *
- * 7개 미국 도시 교통 운임 → transport 갱신.
+ * 8개 미국 도시 교통 운임 → transport 갱신.
  *
  * 출처: 각 도시 공식 교통공사 페이지
  * - NYC: MTA (https://www.mta.info/fares-tolls/subway-bus) — 전용 파서 `parseMtaFareHtml` (ADR-101)
@@ -14,6 +14,7 @@
  *   — 전용 파서 `parseDartFareHtml`, 월 정기권만 읽는다 (ADR-111)
  * - Austin: CapMetro (https://www.capmetro.org/fare/general-fares-overview/fares)
  *   — 전용 파서 `parseCapMetroFareHtml` (ADR-111)
+ * - Chicago: CTA (https://www.transitchicago.com/fares/) — 전용 파서 `parseCtaFareHtml` (ADR-113)
  *
  * API 키 불필요 (공개 데이터).
  * 방법: HTML fetch + parse (정적 fallback 포함).
@@ -148,6 +149,32 @@ export const CITY_CONFIGS = {
       name: 'City of Austin 택시 요금 비교표 — 2018년 요금 자율화 이전의 옛 시 자료 (추정치)',
       url: 'https://services.austintexas.gov/edims/document.cfm?id=134536',
       accessedAt: '2026-12-17',
+    },
+  },
+  // 시카고 (ADR-113). 1회 = 'L' 전철 요금(버스는 $2.25), 월 = 30-Day CTA/Pace Pass — CTA 요금표
+  // "Fare chart effective February 20, 2023" (2026-12-21 확인). NITA 2027 예산서: 2027-06-01 전에는 요금을 올리지 않는다.
+  chicago: {
+    id: 'chicago',
+    name: { ko: '시카고', en: 'Chicago' },
+    country: 'US',
+    currency: 'USD',
+    region: 'na',
+    fareUrl: 'https://www.transitchicago.com/fares/',
+    agency: 'CTA',
+    parse: parseCtaFareHtml,
+    staticFares: {
+      singleRide: 2.50,
+      monthlyPass: 75.00,
+      // 택시 flag pull $3.25 — 추정치. 시 BACP 안내 페이지가 거는 2026-07-01 시행 요금표(PDF)는 403 이라 원문을
+      // 확인하지 못했다. 2020 요금표(검색 발췌)와 2026-04 요금 인상 보도("flag pull 그대로, 마일당 $2.25 → $2.79")의
+      // 값이다 (ADR-113). 근거 문서를 `taxiSource` 로 남긴다.
+      taxiBase: 3.25,
+    },
+    taxiSource: {
+      category: 'transport',
+      name: 'City of Chicago 택시 요금 안내 — 2026-07-01 시행 요금표 원문은 확인하지 못함 (추정치)',
+      url: 'https://www.chicago.gov/city/en/depts/bacp/provdrs/vehic/svcs/ridesmartchicago.html',
+      accessedAt: '2026-12-21',
     },
   },
 };
@@ -534,9 +561,58 @@ export function parseCapMetroFareHtml(html) {
   return fares;
 }
 
+// CTA 요금 페이지 (2026-12-21). 요금표(`<table class="styled">`)의 행마다 첫 칸이 요금 이름, 둘째 칸이 Full(일반) 요금이다.
+//  <tr><td><strong>&#39;L&#39; train fare</strong></td><td><strong>$2.50</strong> *</td><td>…Reduced…</td><td>…Student…</td></tr>
+//  <tr><td><strong>30-Day CTA/Pace Pass</strong></td><td><b>75</b></td><td><strong>$35 ** </strong></td><td>&nbsp;</td></tr>
+// 금액에는 `$` 가 없을 수 있고 각주 표시 `*` 가 붙을 수 있다. 첫 칸 글자가 정확히 그 이름인 행만 읽는다 —
+// "'L' train fare from O'Hare"($5, 같은 칸에 설명 글이 있다)·"Bus fare"($2.25)·1-Day·7-Day Pass 와 Reduced 칸은 읽지 않는다.
+const CTA_ROW_PATTERN = /<tr\b[^>]*>([\s\S]*?)<\/tr>/gi;
+const CTA_CELL_PATTERN = /<td\b[^>]*>([\s\S]*?)<\/td>/gi;
+const CTA_APOSTROPHE_PATTERN = /&#0*39;|&apos;|&rsquo;|&lsquo;|[‘’]/g;
+const CTA_CELL_AMOUNT = /^\$?(\d+(?:\.\d+)?)\s*\**$/;
+const CTA_SINGLE_LABEL = /^'L' train fare$/i;
+const CTA_MONTHLY_LABEL = /^30-Day CTA\/Pace Pass$/i;
+
+/**
+ * CTA 요금 페이지 파싱 (ADR-113).
+ *  - singleRide = "'L' train fare" 행의 Full 요금 (버스 요금 아님).
+ *  - monthlyPass = "30-Day CTA/Pace Pass" 행의 Full 요금.
+ * 같은 이름의 행이 여러 번 나오면 금액이 하나로 정해질 때만 채운다 (금액을 못 읽는 행이 섞여도 정하지 않는다).
+ *
+ * @param {string} html
+ * @returns {{singleRide?: number, monthlyPass?: number}}
+ */
+export function parseCtaFareHtml(html) {
+  const fares = {};
+  const visible = html.replace(HTML_COMMENT_PATTERN, ' ');
+  const single = new Set();
+  const monthly = new Set();
+
+  for (const [, row] of visible.matchAll(CTA_ROW_PATTERN)) {
+    const cells = [...row.matchAll(CTA_CELL_PATTERN)].map(([, cell]) =>
+      htmlToText(cell).replace(CTA_APOSTROPHE_PATTERN, "'").trim(),
+    );
+    if (cells.length < 2) continue;
+    const amount = CTA_CELL_AMOUNT.exec(cells[1])?.[1];
+    const value = amount === undefined ? undefined : parseFloat(amount);
+    if (CTA_SINGLE_LABEL.test(cells[0])) single.add(value);
+    if (CTA_MONTHLY_LABEL.test(cells[0])) monthly.add(value);
+  }
+
+  const singleRide = single.size === 1 ? [...single][0] : undefined;
+  if (singleRide > 0.5 && singleRide < 10) {
+    fares.singleRide = singleRide;
+  }
+  const monthlyPass = monthly.size === 1 ? [...monthly][0] : undefined;
+  if (monthlyPass > 30 && monthlyPass < 300) {
+    fares.monthlyPass = monthlyPass;
+  }
+  return fares;
+}
+
 export const SOURCE = {
   category: 'transport',
-  name: 'US Transit Agencies (MTA/LA Metro/SFMTA/King County Metro/MBTA/DART/CapMetro)',
+  name: 'US Transit Agencies (MTA/LA Metro/SFMTA/King County Metro/MBTA/DART/CapMetro/CTA)',
   url: 'https://www.transit.dot.gov/',
 };
 
@@ -545,7 +621,7 @@ export const SOURCE = {
  */
 
 /**
- * US Transit → 7개 미국 도시 transport 갱신.
+ * US Transit → 8개 미국 도시 transport 갱신.
  * @param {{dryRun?: boolean, cities?: string[], useStatic?: boolean}} [opts]
  * @returns {Promise<RefreshResult>}
  */

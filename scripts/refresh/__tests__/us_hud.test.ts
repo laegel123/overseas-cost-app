@@ -120,6 +120,22 @@ const AUSTIN_HUD_RESPONSE = {
   },
 };
 
+// 시카고 = Small Area FMR 지역 (HUD FY2026 FMR 문서 "will use Small Area FMRs"). 응답 모양은 댈러스와 같고, 지역 전체
+// 값은 HUD FY2027 FMR 공개 파일(`FY27_FMRs.xlsx`, METRO16980M16980 행)의 1678 / 1780 / 2011 이다 (ADR-113).
+const CHICAGO_HUD_RESPONSE = {
+  data: {
+    counties_msa:
+      'Cook County, IL; DuPage County, IL; Kane County, IL; Lake County, IL; McHenry County, IL; and Will County, IL',
+    area_name: 'Chicago-Joliet-Naperville, IL HUD Metro FMR Area',
+    smallarea_status: '1',
+    year: '2027',
+    basicdata: [
+      { zip_code: '60601', Efficiency: 2390, 'One-Bedroom': 2540, 'Two-Bedroom': 2870 },
+      { zip_code: 'MSA level', Efficiency: 1678, 'One-Bedroom': 1780, 'Two-Bedroom': 2011 },
+    ],
+  },
+};
+
 describe('parseHudResponse', () => {
   it('일반 FMR 지역 (뉴욕): basicdata 객체 — Efficiency → studio', () => {
     const result = parseHudResponse(NYC_HUD_RESPONSE);
@@ -142,6 +158,10 @@ describe('parseHudResponse', () => {
   it('SAFMR: "MSA level" 행이 없으면 null — 우편번호 행 값으로 대체 안 함', () => {
     const result = parseHudResponse(laSafmrResponse(LA_SAFMR_ROWS.slice(1)));
     expect(result).toEqual({ studio: null, oneBed: null, twoBed: null });
+  });
+
+  it('시카고(SAFMR): 우편번호 행이 아니라 "MSA level" 행 (ADR-113)', () => {
+    expect(parseHudResponse(CHICAGO_HUD_RESPONSE)).toEqual({ studio: 1678, oneBed: 1780, twoBed: 2011 });
   });
 
   it('댈러스(SAFMR)·오스틴(일반) 실제 응답: 지역 전체 값 (ADR-111)', () => {
@@ -213,8 +233,9 @@ describe('mapToRent', () => {
 });
 
 describe('constants', () => {
-  it('CITY_CONFIGS: 7개 미국 도시', () => {
-    expect(Object.keys(CITY_CONFIGS)).toHaveLength(7);
+  it('CITY_CONFIGS: 8개 미국 도시', () => {
+    expect(Object.keys(CITY_CONFIGS)).toHaveLength(8);
+    expect(CITY_CONFIGS.chicago).toBeDefined();
     expect(CITY_CONFIGS.dallas).toBeDefined();
     expect(CITY_CONFIGS.austin).toBeDefined();
     expect(CITY_CONFIGS.nyc).toBeDefined();
@@ -235,6 +256,10 @@ describe('constants', () => {
   it('entityId: 댈러스 = Dallas HMFA (포트워스 METRO19100MM2800 제외), 오스틴 = MSA (ADR-111)', () => {
     expect(CITY_CONFIGS.dallas.entityId).toBe('METRO19100M19100'); // Dallas, TX HUD Metro FMR Area
     expect(CITY_CONFIGS.austin.entityId).toBe('METRO12420M12420'); // Austin-Round Rock-San Marcos, TX MSA
+  });
+
+  it('entityId: 시카고 = Chicago-Joliet-Naperville HMFA (교외 DeKalb·Grundy·Kendall·인디애나 FMR 지역 제외, ADR-113)', () => {
+    expect(CITY_CONFIGS.chicago.entityId).toBe('METRO16980M16980'); // Chicago-Joliet-Naperville, IL HUD Metro FMR Area
   });
 
   it('각 도시 설정에 필수 필드 포함', () => {
@@ -307,7 +332,7 @@ describe('refresh (integration)', () => {
     expect(result.errors[0]?.reason).not.toContain(TEST_TOKEN);
   }, 30000);
 
-  it('정상 응답: 7개 도시 rent 매핑', async () => {
+  it('정상 응답: 8개 도시 rent 매핑', async () => {
     fetchSpy.mockResolvedValue({
       ok: true,
       status: 200,
@@ -357,6 +382,18 @@ describe('refresh (integration)', () => {
       );
     expect(byCity('dallas')).toEqual({ 'rent.share': 969, 'rent.studio': 1491, 'rent.oneBed': 1536, 'rent.twoBed': 1807 });
     expect(byCity('austin')).toEqual({ 'rent.share': 941, 'rent.studio': 1447, 'rent.oneBed': 1530, 'rent.twoBed': 1817 });
+  }, 30000);
+
+  it('시카고: SAFMR 응답으로 rent 매핑, share = studio × 0.65 (ADR-113)', async () => {
+    fetchSpy.mockResolvedValue({ ok: true, status: 200, json: async () => CHICAGO_HUD_RESPONSE });
+
+    const result = await refreshUsHud({ dryRun: true, cities: ['chicago'] });
+
+    expect(result.errors).toHaveLength(0);
+    expect(result.cities).toEqual(['chicago']);
+    expect(String(fetchSpy.mock.calls[0]?.[0])).toMatch(/\/METRO16980M16980$/);
+    const byField = Object.fromEntries(result.changes.map((c: RefreshChange) => [c.field, c.newValue]));
+    expect(byField).toEqual({ 'rent.share': 1091, 'rent.studio': 1678, 'rent.oneBed': 1780, 'rent.twoBed': 2011 });
   }, 30000);
 
   it('dryRun=true: 파일 미갱신', async () => {
