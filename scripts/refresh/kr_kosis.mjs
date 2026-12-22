@@ -213,13 +213,15 @@ export default async function refresh(opts = {}) {
     return { source: 'kr_kosis', cities: [], fields: [], changes: [], errors, warnings };
   }
 
+  const nameErrors = [];
   for (const [field, itemCode] of Object.entries(ITEM_CODES)) {
     const names = [...new Set(cpiItems.filter((item) => item.itemCode === itemCode).map((item) => item.itemName))];
     for (const name of names.filter((n) => n !== ITEM_NAMES[field])) {
-      errors.push({ cityId: 'seoul', reason: `Unexpected CPI item name for ${field} (${itemCode}): ${JSON.stringify(name)} (expected ${JSON.stringify(ITEM_NAMES[field])}) — 기준년도 개편으로 품목 코드가 바뀌었을 수 있다 (ADR-115)` });
+      nameErrors.push({ cityId: 'seoul', reason: `Unexpected CPI item name for ${field} (${itemCode}): ${JSON.stringify(name)} (expected ${JSON.stringify(ITEM_NAMES[field])}) — 기준년도 개편으로 품목 코드가 바뀌었을 수 있다 (ADR-115)` });
     }
   }
-  if (errors.length > 0) {
+  if (nameErrors.length > 0) {
+    errors.push(...nameErrors);
     return { source: 'kr_kosis', cities: [], fields: [], changes: [], errors, warnings };
   }
 
