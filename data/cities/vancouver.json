@@ -7,12 +7,12 @@
   "country": "CA",
   "currency": "CAD",
   "region": "na",
-  "lastUpdated": "2026-12-14",
+  "lastUpdated": "2026-12-22",
   "rent": {
-    "share": 1085,
-    "studio": 1669,
-    "oneBed": 1809,
-    "twoBed": 2367
+    "share": 1086,
+    "studio": 1670,
+    "oneBed": 1842,
+    "twoBed": 2420
   },
   "food": {
     "restaurantMeal": 22,
@@ -77,7 +77,7 @@
       "category": "rent",
       "name": "Adapted from Statistics Canada, Table 34-10-0133-01 (CMHC 평균 월세 · share 는 studio×0.65 추정)",
       "url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3410013301",
-      "accessedAt": "2026-09-16"
+      "accessedAt": "2026-12-22"
     },
     {
       "category": "food",
