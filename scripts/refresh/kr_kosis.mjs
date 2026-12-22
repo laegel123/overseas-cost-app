@@ -28,7 +28,7 @@ const API_BASE = 'https://kosis.kr/openapi/Param/statisticsParameterData.do';
 // 2025=100 개편 표 (ADR-115). 2020=100 표 DT_1J22112 는 2026-12-18 삭제돼 err 21 (해당 통계표가 존재하지 않습니다).
 const TABLE_ID = 'DT_1M25112';
 const ORG_ID = '101';
-const SEOUL_REGION_CODE = 'T11'; // objL1 — 분류 C 시도별 '서울특별시'
+const SEOUL_REGION_CODE = 'T11'; // objL1 — 분류 C 도시별 '서울특별시'
 const CPI_ITEM_ID = 'T'; // itmId — 항목 '소비자물가지수'
 
 /** objL2 — 분류 I 품목별. */
