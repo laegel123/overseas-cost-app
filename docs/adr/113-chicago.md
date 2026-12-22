@@ -20,7 +20,8 @@
    서울 + 해외 23개 = 24개가 된다.
 2. **월세 — HUD FMR.** `METRO16980M16980` "Chicago-Joliet-Naperville, IL HUD Metro FMR Area"
    (Cook·DuPage·Kane·Lake·McHenry·Will). Small Area FMR 지역이라 응답의 `zip_code: "MSA level"` 행을 쓴다
-   (ADR-086 파서 그대로). HUD FY2027 공개 파일(`FY27_FMRs.xlsx`)의 이 지역 값은 1,678 / 1,780 / 2,011 이다.
+   (ADR-086 파서 그대로). 기능 브랜치 `refresh-rent` 실행(50945416339, 2026-12-22)의 HUD API 응답 값은
+   studio·1베드·2베드 1,678 / 1,780 / 2,011 이다(조사 보고서가 옮긴 FY2027 공개 파일 `FY27_FMRs.xlsx` 값과 같다).
    - 같은 MSA 의 다른 FMR 지역(DeKalb `METRO16980MM2050`, Grundy `MM3170`, Kendall `MM3780`, Gary IN `MM2960`,
      Jasper IN `N18073`)은 넣지 않는다. 댈러스에서 포트워스를 뺀 것과 같다.
    - share 는 studio × 0.65 추정(ADR-059). Census ACS 교차 검증(`rent.censusMedian`, 화면 미노출)은

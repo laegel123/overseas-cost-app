@@ -3517,7 +3517,7 @@ afterEach(() => {
 - [x] HMFA entityId 매핑 (NYC, LA, SF, Seattle, Boston — `listMetroAreas` 확인값, MSA 코드는 404, ADR-086)
 - [x] 댈러스 = Dallas HMFA `METRO19100M19100`(포트워스 `METRO19100MM2800` 제외), 오스틴 = MSA `METRO12420M12420` (ADR-111)
 - [x] 댈러스(Small Area FMR)·오스틴(일반) 실제 응답 fixture (FY2027, 2026-12-17 진단 실행) → 지역 전체 값, share = studio × 0.65 (ADR-111)
-- [x] 시카고 = Chicago-Joliet-Naperville HMFA `METRO16980M16980`, Small Area FMR 응답의 "MSA level" 행(FY2027 공개 파일 값 1678·1780·2011) → share 1091 (ADR-113)
+- [x] 시카고 = Chicago-Joliet-Naperville HMFA `METRO16980M16980`, Small Area FMR 응답의 "MSA level" 행(브랜치 refresh-rent 실행 50945416339 의 API 응답 값 1678·1780·2011) → share 1091 (ADR-113)
 - [x] Small Area FMR 지역 (LA·시애틀): `basicdata` 배열에서 `zip_code: "MSA level"` 행 사용 — 순서 무관, 행 없으면 null (ADR-086)
 - [x] # bedrooms 매핑 (Efficiency → studio, One-Bedroom → oneBed, Two-Bedroom → twoBed)
 - [x] share = studio × 0.65 추정 (ADR-059)

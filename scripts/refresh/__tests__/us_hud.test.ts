@@ -121,7 +121,7 @@ const AUSTIN_HUD_RESPONSE = {
 };
 
 // 시카고 = Small Area FMR 지역 (HUD FY2026 FMR 문서 "will use Small Area FMRs"). 응답 모양은 댈러스와 같고, 지역 전체
-// 값은 HUD FY2027 FMR 공개 파일(`FY27_FMRs.xlsx`, METRO16980M16980 행)의 1678 / 1780 / 2011 이다 (ADR-113).
+// 값은 브랜치 refresh-rent 실행(50945416339)의 HUD API 응답과 같은 1678 / 1780 / 2011 이다 (ADR-113).
 const CHICAGO_HUD_RESPONSE = {
   data: {
     counties_msa:
