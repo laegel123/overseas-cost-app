@@ -104,8 +104,8 @@ describe('VISA_REGISTRY', () => {
 });
 
 describe('CITY_TO_COUNTRY', () => {
-  it('22개 도시 모두 매핑', () => {
-    expect(Object.keys(CITY_TO_COUNTRY)).toHaveLength(22);
+  it('23개 도시 모두 매핑', () => {
+    expect(Object.keys(CITY_TO_COUNTRY)).toHaveLength(23);
   });
 
   it('각 도시가 유효한 국가 코드로 매핑', () => {
@@ -118,11 +118,15 @@ describe('CITY_TO_COUNTRY', () => {
     expect(CITY_TO_COUNTRY.dallas).toBe('US');
     expect(CITY_TO_COUNTRY.austin).toBe('US');
   });
+
+  it('시카고도 미국 등록부를 그대로 쓴다 (ADR-113)', () => {
+    expect(CITY_TO_COUNTRY.chicago).toBe('US');
+  });
 });
 
 describe('CITY_CONFIGS', () => {
-  it('22개 도시 설정', () => {
-    expect(Object.keys(CITY_CONFIGS)).toHaveLength(22);
+  it('23개 도시 설정', () => {
+    expect(Object.keys(CITY_CONFIGS)).toHaveLength(23);
   });
 
   it('각 도시 필수 필드 포함', () => {
@@ -147,7 +151,7 @@ describe('buildSource', () => {
     expect(buildSource('tokyo').url).toBe(VISA_REGISTRY.JP.url);
   });
 
-  it('url 이 우리 저장소(github.com) 를 가리키지 않음 — 22개 도시 전부 (ADR-071)', () => {
+  it('url 이 우리 저장소(github.com) 를 가리키지 않음 — 23개 도시 전부 (ADR-071)', () => {
     for (const cityId of Object.keys(CITY_TO_COUNTRY)) {
       expect(buildSource(cityId).url).not.toContain('github.com');
     }

@@ -8,8 +8,18 @@ import { CITY_CONFIGS as VISA_CITY_CONFIGS } from '../visas.mjs';
 import { CITY_CONFIGS as UNI_CITY_CONFIGS } from '../universities.mjs';
 
 describe('OVERSEAS_CITY_CONFIGS', () => {
-  it('22개 도시 (서울 제외 — v1.0 의 20개 + 댈러스·오스틴, ADR-111) 포함', () => {
-    expect(Object.keys(OVERSEAS_CITY_CONFIGS)).toHaveLength(22);
+  it('23개 도시 (서울 제외 — v1.0 의 20개 + 댈러스·오스틴 ADR-111 + 시카고 ADR-113) 포함', () => {
+    expect(Object.keys(OVERSEAS_CITY_CONFIGS)).toHaveLength(23);
+  });
+
+  it('시카고: 미국·달러·북미 (ADR-113)', () => {
+    expect(OVERSEAS_CITY_CONFIGS.chicago).toEqual({
+      id: 'chicago',
+      name: { ko: '시카고', en: 'Chicago' },
+      country: 'US',
+      currency: 'USD',
+      region: 'na',
+    });
   });
 
   it('댈러스·오스틴: 미국·달러·북미, 한글 이름은 외교부 표기 "댈러스" (ADR-111)', () => {

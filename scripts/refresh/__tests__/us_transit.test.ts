@@ -14,6 +14,7 @@ import refreshUsTransit, {
   parseKingCountyFareHtml,
   parseCapMetroFareHtml,
   parseDartFareHtml,
+  parseCtaFareHtml,
   monthlyFromSevenDayCap,
   CITY_CONFIGS,
   SOURCE,
@@ -123,6 +124,40 @@ function dartPage(calculator = '$126.00', fareInfo = '$126'): string {
   </li>
 </ol>
 <p>Fuel costs were based on average prices for the 12 months ending May 31, 2019, of $2.679 per gallon.</p>
+</body></html>`;
+}
+
+// CTA 요금 페이지(https://www.transitchicago.com/fares/, 2026-12-21 — "Fare chart effective February 20, 2023") 발췌.
+// 행마다 첫 칸이 요금 이름, 둘째 칸이 Full 요금. 금액에 `$` 가 없거나 각주 `*` 가 붙는다.
+function ctaPage(lFare = '<strong>$2.50</strong> *', pass30 = '<b>75</b>'): string {
+  return `<html><body>
+<h2>Fare chart</h2><p>effective February 20, 2023</p>
+<div class="responsive-table"><table class="styled">
+  <thead><tr><th><strong>REGULAR&nbsp;FARES</strong></th><th><strong>Full</strong></th><th><strong>Reduced</strong></th><th><strong>Student</strong></th></tr></thead>
+  <tbody>
+    <tr><td><strong>&#39;L&#39; train fare</strong></td><td>${lFare}</td><td><strong>$1.25</strong></td><td><strong>$.75</strong></td></tr>
+    <tr><td><strong>Bus fare</strong></td><td><strong>2.25</strong></td><td><strong>1.10</strong></td><td><strong>.75</strong></td></tr>
+    <tr><td><strong>Transfer</strong><br />Up to 2 additional rides within 2 hrs</td><td><strong>Free</strong></td><td><strong>Free</strong></td><td><strong>Free</strong></td></tr>
+  </tbody>
+  <tbody id="passes">
+    <tr><th><strong>PASSES<br />Unlimited rides for a period of time from first use. 1-Day = 24 hrs, etc. Valid on CTA and Pace.</strong></th><th><strong>Full</strong></th><th><strong>Reduced</strong></th><th>&nbsp;</th></tr>
+    <tr><td><strong>1-Day CTA/Pace Pass</strong></td><td><strong>$5</strong></td><td>&nbsp;</td><td>&nbsp;</td></tr>
+    <tr><td><strong>3-Day CTA/Pace Pass</strong></td><td><b>15</b></td><td>&nbsp;</td><td>&nbsp;</td></tr>
+    <tr><td><strong>7-Day CTA/Pace Pass</strong></td><td><b>20</b></td><td>&nbsp;</td><td>&nbsp;</td></tr>
+    <tr><td><strong>30-Day CTA/Pace Pass</strong></td><td>${pass30}</td><td><strong>$35 ** </strong></td><td>&nbsp;</td></tr>
+  </tbody>
+  <tbody>
+    <tr><th><strong>OTHER FARES</strong></th><th><strong>Full</strong></th><th><strong>Reduced</strong></th><th><strong>Student</strong></th></tr>
+    <tr><td><p><strong>&#39;L&#39; train fare from O&#39;Hare</strong><br />Deducted on entry at O&#39;Hare station, only.</p><p>Tip: Use an unlimited pass to board at O&#39;Hare for no additional charge.</p></td><td><strong>$5</strong></td><td><strong>$1.25</strong></td><td><strong>$.75</strong></td></tr>
+    <tr><td><strong>Bus fare with cash on bus</strong><br />Fare applies if using cash/coins directly at farebox when boarding.</td><td><strong>2.50</strong></td><td><strong>1.25</strong></td><td><strong>.75</strong></td></tr>
+    <tr><td><strong>Regional Connect Pass</strong><br />Valid on CTA and Pace at all times.</td><td><strong>30</strong></td><td>&nbsp;</td><td>&nbsp;</td></tr>
+  </tbody>
+</table></div>
+<div class="responsive-table"><table class="styled"><tbody>
+  <tr><td><strong>CTA Single-trip Ventra Ticket* </strong></td><td><strong>3</strong></td><td>good for up to 3 rides within 2 hours of use</td></tr>
+  <tr><td><strong>1-Day Ventra Ticket </strong></td><td><b>5</b></td><td><em>buy at any Ventra Vending Machine</em></td></tr>
+</tbody></table></div>
+<p>* Applies at all train stations except O&rsquo;Hare (where a premium fare applies)</p>
 </body></html>`;
 }
 
@@ -577,6 +612,47 @@ describe('parseDartFareHtml', () => {
   });
 });
 
+describe('parseCtaFareHtml', () => {
+  it("'L' 전철 1회 2.50·30-Day Pass 75 를 읽는다 — 버스 2.25·O'Hare 5·1-Day 5·Reduced 35 아님 (ADR-113)", () => {
+    expect(parseCtaFareHtml(ctaPage())).toEqual({ singleRide: 2.5, monthlyPass: 75 });
+  });
+
+  it('`$`·각주 표시가 있든 없든 읽는다', () => {
+    expect(parseCtaFareHtml(ctaPage('2.75', '<strong>$85</strong> *'))).toEqual({ singleRide: 2.75, monthlyPass: 85 });
+  });
+
+  it('이름이 정확히 같은 행만 읽는다 — 그 행이 없으면 다른 행으로 대신하지 않는다', () => {
+    const html = ctaPage().replace('&#39;L&#39; train fare</strong>', 'Rail fare</strong>').replace('30-Day CTA/Pace Pass', '30-Day Pass');
+    expect(parseCtaFareHtml(html)).toEqual({});
+  });
+
+  it('같은 이름의 행이 서로 다른 금액으로 두 번 나오면 읽지 않는다', () => {
+    expect(parseCtaFareHtml(ctaPage() + ctaPage('$2.75', '85'))).toEqual({});
+  });
+
+  it('같은 금액으로 두 번 나오면 읽는다', () => {
+    expect(parseCtaFareHtml(ctaPage() + ctaPage())).toEqual({ singleRide: 2.5, monthlyPass: 75 });
+  });
+
+  it('금액을 못 읽는 칸·범위 밖 금액이면 그 값은 정하지 않는다', () => {
+    expect(parseCtaFareHtml(ctaPage('Free', '750'))).toEqual({});
+    expect(parseCtaFareHtml(ctaPage() + ctaPage('$2.50', 'See below'))).toEqual({ singleRide: 2.5 });
+  });
+
+  it('주석 처리된 행은 읽지 않는다', () => {
+    const html = ctaPage().replace('<tbody id="passes">', '<tbody id="passes"><!-- <tr><td>30-Day CTA/Pace Pass</td><td>99</td></tr> -->');
+    expect(parseCtaFareHtml(html)).toEqual({ singleRide: 2.5, monthlyPass: 75 });
+  });
+
+  it('빈 HTML: 빈 객체 반환', () => {
+    expect(parseCtaFareHtml('')).toEqual({});
+  });
+
+  it('일반 파서(parseFareHtml)는 이 페이지에서 값을 읽지 못한다 — 전용 파서가 필요한 이유', () => {
+    expect(parseFareHtml(ctaPage(), 'CTA')).toEqual({});
+  });
+});
+
 describe('parseFareHtml', () => {
   it('저소득층 정기권(Lifeline)을 일반 월 정기권으로 읽지 않는다', () => {
     const html = '<h3>Lifeline Pass</h3><p>Monthly pass for qualified customers on a limited income</p><b>$43.00</b>';
@@ -633,8 +709,9 @@ describe('parseFareHtml', () => {
 });
 
 describe('constants', () => {
-  it('CITY_CONFIGS: 7개 미국 도시', () => {
-    expect(Object.keys(CITY_CONFIGS)).toHaveLength(7);
+  it('CITY_CONFIGS: 8개 미국 도시', () => {
+    expect(Object.keys(CITY_CONFIGS)).toHaveLength(8);
+    expect(CITY_CONFIGS.chicago).toBeDefined();
     expect(CITY_CONFIGS.dallas).toBeDefined();
     expect(CITY_CONFIGS.austin).toBeDefined();
     expect(CITY_CONFIGS.nyc).toBeDefined();
@@ -664,6 +741,18 @@ describe('constants', () => {
     expect(CITY_CONFIGS.boston.agency).toBe('MBTA');
     expect(CITY_CONFIGS.dallas.agency).toBe('DART');
     expect(CITY_CONFIGS.austin.agency).toBe('CapMetro');
+    expect(CITY_CONFIGS.chicago.agency).toBe('CTA');
+  });
+
+  it('시카고 정적 값 — L 1회 2.50·30-Day Pass 75, 택시 3.25 는 추정치로 근거 문서를 따로 남긴다 (ADR-113)', () => {
+    expect(CITY_CONFIGS.chicago.staticFares).toEqual({ singleRide: 2.5, monthlyPass: 75, taxiBase: 3.25 });
+    expect(CITY_CONFIGS.chicago).not.toHaveProperty('staticFields');
+    expect(CITY_CONFIGS.chicago.taxiSource).toEqual({
+      category: 'transport',
+      name: 'City of Chicago 택시 요금 안내 — 2026-07-01 시행 요금표 원문은 확인하지 못함 (추정치)',
+      url: 'https://www.chicago.gov/city/en/depts/bacp/provdrs/vehic/svcs/ridesmartchicago.html',
+      accessedAt: '2026-12-21',
+    });
   });
 
   it('댈러스·오스틴 정적 값 — 대중교통 요금만, 택시는 시 조례·옛 시 자료 (ADR-111)', () => {
@@ -699,6 +788,7 @@ describe('constants', () => {
     expect(SOURCE.name).toContain('MBTA');
     expect(SOURCE.name).toContain('DART');
     expect(SOURCE.name).toContain('CapMetro');
+    expect(SOURCE.name).toContain('CTA');
   });
 });
 
@@ -903,6 +993,55 @@ describe('refresh (integration)', () => {
     ]);
   }, 30000);
 
+  it('시카고: CTA 페이지에서 1회·월 정기권을 읽고 warnings 없음 (ADR-113)', async () => {
+    fetchSpy.mockResolvedValue({ ok: true, status: 200, text: async () => ctaPage() });
+
+    const result = await refreshUsTransit({ dryRun: true, cities: ['chicago'] });
+
+    const newValue = (field: string) => result.changes.find((c: RefreshChange) => c.field === field)?.newValue;
+    expect(newValue('transport.singleRide')).toBe(2.5);
+    expect(newValue('transport.monthlyPass')).toBe(75);
+    expect(newValue('transport.taxiBase')).toBe(3.25);
+    expect(result.warnings).toEqual([]);
+    expect(result.errors).toEqual([]);
+    expect(String(fetchSpy.mock.calls[0]?.[0])).toBe('https://www.transitchicago.com/fares/');
+  }, 30000);
+
+  it('시카고: 요금 인상 뒤 페이지면 새 값을 읽는다', async () => {
+    fetchSpy.mockResolvedValue({ ok: true, status: 200, text: async () => ctaPage('$2.75 *', '85') });
+
+    const result = await refreshUsTransit({ dryRun: true, cities: ['chicago'] });
+
+    const newValue = (field: string) => result.changes.find((c: RefreshChange) => c.field === field)?.newValue;
+    expect(newValue('transport.singleRide')).toBe(2.75);
+    expect(newValue('transport.monthlyPass')).toBe(85);
+    expect(result.warnings).toEqual([]);
+  }, 30000);
+
+  it('시카고: 월 정기권을 못 읽으면 정적 값 + warnings', async () => {
+    fetchSpy.mockResolvedValue({ ok: true, status: 200, text: async () => ctaPage(undefined, 'Sold out') });
+
+    const result = await refreshUsTransit({ dryRun: true, cities: ['chicago'] });
+
+    expect((result.warnings ?? []).map((w: { reason: string }) => w.reason)).toEqual([
+      'CTA fare parse failed (singleRide=2.5, monthlyPass=none), using static fallback',
+    ]);
+    expect(result.changes.find((c: RefreshChange) => c.field === 'transport.monthlyPass')?.newValue).toBe(75);
+  }, 30000);
+
+  it('시카고: 택시 근거 문서(시 안내 페이지, 추정치)를 교통 출처에 함께 남기고 접속일은 확인한 날로 고정 (ADR-113)', async () => {
+    const result = await refreshUsTransit({ useStatic: true, cities: ['chicago'] });
+
+    expect(result.cities).toEqual(['chicago']);
+    const written = JSON.parse(fs.readFileSync(path.join(testDir, 'cities', 'chicago.json'), 'utf-8'));
+    const today = new Date().toISOString().slice(0, 10);
+    expect(written.transport).toEqual({ singleRide: 2.5, monthlyPass: 75, taxiBase: 3.25 });
+    expect(written.sources).toEqual([
+      { category: 'transport', name: 'CTA', url: 'https://www.transitchicago.com/fares/', accessedAt: today },
+      { ...CITY_CONFIGS.chicago.taxiSource },
+    ]);
+  }, 30000);
+
   it('댈러스: 교통 출처는 DART 하나 (택시 근거는 코드 주석·ADR)', async () => {
     await refreshUsTransit({ useStatic: true, cities: ['dallas'] });
 
@@ -965,10 +1104,11 @@ describe('refresh (integration)', () => {
     expect((result.warnings ?? [])[0]?.reason).toContain('MTA fare parse failed');
   }, 30000);
 
-  it('7개 도시 모두 갱신', async () => {
+  it('8개 도시 모두 갱신', async () => {
     const result = await refreshUsTransit({ dryRun: true, useStatic: true });
 
-    expect(result.cities).toHaveLength(7);
+    expect(result.cities).toHaveLength(8);
+    expect(result.cities).toContain('chicago');
     expect(result.cities).toContain('dallas');
     expect(result.cities).toContain('austin');
     expect(result.cities).toContain('nyc');

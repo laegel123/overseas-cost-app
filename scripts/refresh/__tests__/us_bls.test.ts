@@ -312,6 +312,29 @@ describe('mapToGroceries', () => {
     expect(austin.rice1kg).toBe(Math.round(STATIC_GROCERIES.rice1kg * 0.98 * 100) / 100);
   });
 
+  it('2026-11 실제 값 → 시카고: 우유·달걀·식빵은 미국 전체, 닭가슴살은 Midwest × 1.04 (ADR-113)', () => {
+    // BLS v1 공개 API 2026-12-21 조회: 우유 gallon 4.187, 달걀 doz 2.301, 식빵 lb 1.875 (미국 전체),
+    // 닭가슴살 lb 3.851 (Midwest).
+    const midwest = new Map([
+      ['APU0000709112', 4.187],
+      ['APU0000708111', 2.301],
+      ['APU0000702111', 1.875],
+      ['APU0200FF1101', 3.851],
+    ]);
+    const chicago = mapToGroceries(midwest, BLS_SERIES.midwest, CITY_CONFIGS.chicago.adjustmentFactor);
+
+    expect(chicago).toEqual({
+      milk1L: 1.15,
+      eggs12: 2.39,
+      rice1kg: 3.64,
+      chicken1kg: 8.83,
+      bread: 1.95,
+      onion1kg: 2.91,
+      apple1kg: 4.37,
+      ramen: 1.56,
+    });
+  });
+
   it('BLS 데이터 부재: static fallback 사용 (milk 는 milk static 값)', () => {
     const blsData = new Map();
     const seriesIds = BLS_SERIES.northeast;
@@ -341,8 +364,9 @@ describe('mapToGroceries', () => {
 });
 
 describe('constants', () => {
-  it('CITY_CONFIGS: 7개 미국 도시', () => {
-    expect(Object.keys(CITY_CONFIGS)).toHaveLength(7);
+  it('CITY_CONFIGS: 8개 미국 도시', () => {
+    expect(Object.keys(CITY_CONFIGS)).toHaveLength(8);
+    expect(CITY_CONFIGS.chicago).toBeDefined();
     expect(CITY_CONFIGS.nyc).toBeDefined();
     expect(CITY_CONFIGS.la).toBeDefined();
     expect(CITY_CONFIGS.sf).toBeDefined();
@@ -354,7 +378,7 @@ describe('constants', () => {
 
   it('각 도시 설정에 blsRegion + adjustmentFactor 포함', () => {
     for (const config of Object.values(CITY_CONFIGS)) {
-      expect(['northeast', 'south', 'west']).toContain(config.blsRegion);
+      expect(['northeast', 'midwest', 'south', 'west']).toContain(config.blsRegion);
       expect(config.adjustmentFactor).toBeGreaterThan(0);
     }
   });
@@ -374,8 +398,14 @@ describe('constants', () => {
     expect(CITY_CONFIGS.austin.adjustmentFactor).toBe(Math.round(98.12) / 100);
   });
 
-  it('BLS_SERIES: northeast + south + west 지역', () => {
+  it('시카고 보정계수 = BEA 2024 대도시 RPP ÷ 100 반올림 (CBSA 16980 = 103.505 — ADR-113)', () => {
+    expect(CITY_CONFIGS.chicago).toMatchObject({ blsRegion: 'midwest', adjustmentFactor: 1.04 });
+    expect(CITY_CONFIGS.chicago.adjustmentFactor).toBe(Math.round(103.505) / 100);
+  });
+
+  it('BLS_SERIES: northeast + midwest + south + west 지역', () => {
     expect(BLS_SERIES.northeast).toBeDefined();
+    expect(BLS_SERIES.midwest).toBeDefined();
     expect(BLS_SERIES.south).toBeDefined();
     expect(BLS_SERIES.west).toBeDefined();
     expect(BLS_SERIES.northeast.milk1L).toBeDefined();
@@ -389,6 +419,13 @@ describe('constants', () => {
         eggs12: 'APU0000708111',
         bread: 'APU0100702111',
         chicken1kg: 'APU0100FF1101',
+      },
+      // Midwest 는 닭가슴살만 자체 시리즈 — 우유·달걀은 2026년 값이 없고, 식빵은 2026-05 뒤로 끊겼다 (ADR-113).
+      midwest: {
+        milk1L: 'APU0000709112',
+        eggs12: 'APU0000708111',
+        bread: 'APU0000702111',
+        chicken1kg: 'APU0200FF1101',
       },
       // South 는 네 품목 모두 자체 시리즈 (달걀 포함, ADR-111).
       south: {

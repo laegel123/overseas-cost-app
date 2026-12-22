@@ -919,6 +919,44 @@ ADR-111 로 추가 (2026-12-17).
 
 ---
 
+## 24. 시카고 (USD)
+
+ADR-113 으로 추가 (2026-12-21).
+
+### 임차료
+
+- HUD FMR `Chicago-Joliet-Naperville, IL HUD Metro FMR Area` (HMFA `METRO16980M16980` — Cook·DuPage·Kane·Lake·McHenry·Will, Small Area FMR → `MSA level` 행). 같은 MSA 의 DeKalb·Grundy·Kendall·Gary(IN)·Jasper(IN) FMR 지역은 쓰지 않는다 (ADR-113)
+- Census ACS 교차 검증(화면 미노출): CBSA 16980 Chicago-Naperville-Elgin, IL-IN — 인디애나 포함
+- 교외 5개 카운티를 포함한 지역 값이라 시카고 시내 체감가보다 낮을 수 있다 (다른 미국 도시도 같은 구조)
+- 자동화: `us_hud.mjs` + `us_census.mjs`
+
+### 식재료·외식
+
+- BLS Midwest region × 보정계수 **1.04** = BEA 2024 대도시 RPP(CBSA 16980 All items 103.505) ÷ 100 — 텍사스와 같은 규칙 (ADR-111·ADR-113)
+- 닭가슴살만 Midwest 시리즈 `APU0200FF1101`. 우유·달걀은 Midwest 시리즈에 2026년 값이 없고, 식빵(`APU0200702111`)은 2026-05 뒤로 끊겨 셋 다 미국 전체(`APU0000…`)를 쓴다 (주인 결정, ADR-113)
+- 시카고 대도시(`S23A`)·East North Central(`0230`) 식품 평균가 시리즈는 없다
+- 자동화: `us_bls.mjs`
+
+### 교통 — CTA
+
+- URL: https://www.transitchicago.com/fares/ (정적 HTML 요금표, "Fare chart effective February 20, 2023")
+- 자동화: `us_transit.mjs` — 전용 파서 `parseCtaFareHtml` (ADR-113). 일반 파서는 "1-Day CTA/Pace Pass $5" 를 먼저 잡고 범위 밖이라 버려 이 페이지를 읽지 못한다
+- 방법: 첫 칸이 정확히 "'L' train fare" 인 행의 Full 칸 = `singleRide` (지금 2.50, 버스 2.25 아님), "30-Day CTA/Pace Pass" 행의 Full 칸 = `monthlyPass` (지금 75). O'Hare 요금(5)·Reduced 칸 미사용
+- 요금 동결: NITA 2027 예산서 — 2027-06-01 전에는 요금을 올리지 않는다. NITA 법에 따라 2028-06-01 까지 지역 요금 상한(fare capping)을 도입한다 — 월 상한이 생기면 월 금액 기준을 다시 본다
+- `taxiBase` = 3.25 **추정치** — 시 BACP 안내 페이지(https://www.chicago.gov/city/en/depts/bacp/provdrs/vehic/svcs/ridesmartchicago.html)가 거는 2026-07-01 시행 요금표 PDF 가 자동 요청을 403 으로 막아 원문을 확인하지 못했다 (2026-12-21). 2020 요금표와 2026-04 요금 인상 보도(flag pull 그대로, 마일당 2.25 → 2.79)의 값이다. 교통 출처에 안내 페이지를 확인일 고정으로 함께 남긴다 (ADR-113)
+
+### 학비
+
+- UIC: https://ois.uic.edu/immigration/estimated-expenses/ — 2026-27 학부 "All undergraduate programs" Tuition & Fees 35,596 (단과대학별 36,660~40,392)
+- UChicago: https://bursar.uchicago.edu/tuition-and-fees/tuition-and-fees-2026-27/tuition-and-fees-2026-27-college — College (Flat-Rate) 25,320/분기 + 분기 fees (Student Services 559 · U-Pass 106 · Class 240) × 3분기 = 78,675. 학생 건강보험(USHIP) 제외
+- 자동화: `universities.mjs`
+
+### 세금/비자
+
+- 미국 공통
+
+---
+
 ## 부록 A — 자동화 스크립트 매핑
 
 > **`sources[].url` 은 도시별 실제 공공 출처를 가리킨다 (ADR-071).** `universities.mjs` / `visas.mjs` 는 모듈 상수 `SOURCE` 대신 `buildSource(cityId)` 로 도시별 디스크립터를 만든다 — 학비는 위 각 도시 §학비 절의 **첫 번째 대학 URL**, 비자는 §비자 절의 **정부 공식 페이지 URL** 이 그대로 기록되고, 출처명도 `UBC · SFU · BCIT 공식 국제학생 학비 페이지 (정적 추정치)` / `캐나다 이민·난민·시민권부(IRCC) 공식 비자 수수료 페이지 (정적 추정치)` 처럼 도시별로 구체화된다. 이전에는 두 카테고리 40개 출처가 모두 본 문서의 GitHub URL 을 가리켰다. 도시별 학비·비자 URL 을 수정할 때는 본 문서와 `scripts/refresh/{universities,visas}.mjs` 의 registry 를 함께 갱신한다 (registry 가 코드상 단일 출처).
@@ -936,6 +974,7 @@ ADR-111 로 추가 (2026-12-17).
 | 보스턴     | us_hud·us_census | us_bls          | us_transit     | universities | static | visas |
 | 댈러스     | us_hud·us_census | us_bls          | us_transit     | universities | static | visas |
 | 오스틴     | us_hud·us_census | us_bls          | us_transit     | universities | static | visas |
+| 시카고     | us_hud·us_census | us_bls          | us_transit     | universities | static | visas |
 | 런던       | uk_ons           | uk_ons·static   | uk_tfl         | universities | static | visas |
 | 베를린     | de_destatis      | de_destatis     | de_transit     | universities | static | visas |
 | 뮌헨       | de_destatis      | de_destatis     | de_transit     | universities | static | visas |

@@ -1,14 +1,14 @@
 /**
  * scripts/refresh/us_bls.mjs
  *
- * US BLS (Bureau of Labor Statistics) CPI → 7개 미국 도시 food 갱신.
+ * US BLS (Bureau of Labor Statistics) CPI → 8개 미국 도시 food 갱신.
  *
  * 출처: US BLS Average Retail Food Prices + CPI by Region
  * API: https://api.bls.gov/publicAPI/v2/timeseries/data/
  * API 키: `US_BLS_API_KEY` 필요.
  *
  * 방법: BLS Average Price (APU) 시리즈 4개 품목 (milk, eggs, chicken, bread) + 도시 보정계수 (ADR-059).
- * 지역 (Northeast, South, West) 시리즈를 쓰되, 지역 값이 없는 품목은 미국 전체 평균 (area 0000) 시리즈를
+ * 지역 (Northeast, Midwest, South, West) 시리즈를 쓰되, 지역 값이 없는 품목은 미국 전체 평균 (area 0000) 시리즈를
  * 쓴다 (ADR-096). 나머지 품목 (rice, onion, apple, ramen) 과 외식·카페는 정적 추정치.
  */
 
@@ -85,9 +85,21 @@ export const CITY_CONFIGS = {
     blsRegion: 'south',
     adjustmentFactor: 0.98,
   },
+  // 시카고는 BLS Midwest 권역 — 대도시(S23A)·소권역(East North Central 0230) 식품 평균가 시리즈가 없다.
+  // 보정계수는 텍사스와 같은 규칙: BEA 2024 대도시 RPP(All items) ÷ 100 반올림 (CBSA 16980 = 103.505 —
+  // BEA MARPP_MSA_2008_2025.csv, 2026-12-21 확인) → 1.04 (ADR-113).
+  chicago: {
+    id: 'chicago',
+    name: { ko: '시카고', en: 'Chicago' },
+    country: 'US',
+    currency: 'USD',
+    region: 'na',
+    blsRegion: 'midwest',
+    adjustmentFactor: 1.04,
+  },
 };
 
-// 시리즈 ID = `APU` + 지역 4자리 (0000 미국 전체 / 0100 Northeast / 0300 South / 0400 West) + 품목 코드 (ADR-096).
+// 시리즈 ID = `APU` + 지역 4자리 (0000 미국 전체 / 0100 Northeast / 0200 Midwest / 0300 South / 0400 West) + 품목 코드 (ADR-096).
 //  - 709112 "Milk, fresh, whole, fortified, per gal. (3.8 lit)"
 //  - 708111 "Eggs, Grade A, Large, per doz."
 //  - 702111 "Bread, white, pan, per lb."
@@ -98,12 +110,22 @@ export const CITY_CONFIGS = {
 //  - 달걀: `APU0100708111` 은 2026년 값이 없고 `APU0400708111` 은 존재하지 않는 시리즈 → 두 지역 모두 `APU0000708111`.
 //  - Northeast 우유: `APU0100709112` 는 2026년 값이 없음 → `APU0000709112`.
 // South 는 네 품목 모두 자체 시리즈가 있다 (달걀 `APU0300708111` 포함, 2026-11 값 확인 — ADR-111).
+// Midwest 는 닭가슴살만 자체 시리즈를 쓴다 (2026-12-21 확인, ADR-113):
+//  - 우유 `APU0200709112`·달걀 `APU0200708111` 은 2026년 값이 없다 → 미국 전체.
+//  - 식빵 `APU0200702111` 은 2026-05 값 뒤로 끊겼다 → 미국 전체. `parseBlsResponse` 는 최신 달이 `"-"` 일 때만
+//    대체를 알리고, 시리즈가 그냥 끊기면 옛 값을 경고 없이 쓰기 때문이다.
 export const BLS_SERIES = {
   northeast: {
     milk1L: 'APU0000709112',
     eggs12: 'APU0000708111',
     bread: 'APU0100702111',
     chicken1kg: 'APU0100FF1101',
+  },
+  midwest: {
+    milk1L: 'APU0000709112',
+    eggs12: 'APU0000708111',
+    bread: 'APU0000702111',
+    chicken1kg: 'APU0200FF1101',
   },
   south: {
     milk1L: 'APU0300709112',
@@ -314,7 +336,7 @@ export function mapToGroceries(blsData, seriesIds, adjustmentFactor) {
  */
 
 /**
- * BLS → 7개 미국 도시 food 갱신.
+ * BLS → 8개 미국 도시 food 갱신.
  * @param {{dryRun?: boolean, cities?: string[], useStatic?: boolean}} [opts]
  * @returns {Promise<RefreshResult>}
  */

@@ -1,7 +1,7 @@
 /**
  * scripts/refresh/us_census.mjs
  *
- * US Census ACS (American Community Survey) → 7개 미국 도시 rent 교차 검증용.
+ * US Census ACS (American Community Survey) → 8개 미국 도시 rent 교차 검증용.
  *
  * 출처: US Census Bureau ACS 5-Year Estimates
  * API: https://api.census.gov/data/{ACS_YEAR}/acs/acs5 (현재 ACS_YEAR=2024)
@@ -87,6 +87,15 @@ export const CITY_CONFIGS = {
     region: 'na',
     cbsaCode: '12420',
   },
+  chicago: {
+    id: 'chicago',
+    name: { ko: '시카고', en: 'Chicago' },
+    country: 'US',
+    currency: 'USD',
+    region: 'na',
+    // Chicago-Naperville-Elgin, IL-IN MSA 전체 — HUD 가 나눈 교외 FMR 지역도 포함한다 (교차 검증 전용, ADR-113).
+    cbsaCode: '16980',
+  },
 };
 
 export const SOURCE = {
@@ -142,7 +151,7 @@ async function isAcsDatasetPublished(year) {
  */
 
 /**
- * Census ACS → 7개 미국 도시 rent 교차 검증.
+ * Census ACS → 8개 미국 도시 rent 교차 검증.
  * @param {{dryRun?: boolean, cities?: string[]}} [opts]
  * @returns {Promise<RefreshResult>}
  */

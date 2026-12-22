@@ -67,6 +67,9 @@ const AGENCY_BY_HOST: Record<string, { ko: string; en: string }> = {
   'capmetro.org': { ko: '오스틴 교통공사', en: 'CapMetro' },
   // 오스틴 택시 기본요금의 근거 문서 (시 요금 비교표 — 2018 자율화 이전 자료, ADR-111).
   'austintexas.gov': { ko: '오스틴시', en: 'City of Austin' },
+  'transitchicago.com': { ko: '시카고 교통공사', en: 'CTA' },
+  // 시카고 택시 기본요금의 근거 문서 (시 BACP 택시 요금 안내 — 추정치, ADR-113).
+  'chicago.gov': { ko: '시카고시', en: 'City of Chicago' },
   'tfl.gov.uk': { ko: '런던 교통공사', en: 'Transport for London' },
   'bvg.de': { ko: '베를린 교통공사', en: 'BVG' },
   'mvv-muenchen.de': { ko: '뮌헨 교통연합', en: 'MVV' },
