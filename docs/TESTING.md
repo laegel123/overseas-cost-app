@@ -3507,7 +3507,10 @@ afterEach(() => {
 - [x] `ca_stm`: ARTM 요금표 픽스처 → "1-trip / Monthly, All Modes A" 일반 요금 3.75·110 (AB 행·할인 칸 미사용, ADR-099)
 - [x] `ca_stm`: 일반 요금 칸이 금액이 아니면 옆 칸으로 넘어가지 않음, 파싱 실패 → 정적 값 + warnings
 - [x] `ca_stm`: 출처명 STM → ARTM 이전 (`legacyNames`, 교통 출처 중복 없음)
-- [x] `STATIC_FARES`: 토론토 155.1·3.3·4.75, 몬트리올 110·3.75·3.85
+- [x] `ca_translink`: 요금 페이지(`pricing-and-fare-zones`) 구조 픽스처 → "Stored Value Adult Fares"·"Adult Monthly Pass" 1-Zone 2.85·117.20 (현금 3.50·할인 2.30·2-Zone·할인 정기권 미사용, ADR-117)
+- [x] `ca_translink`: HTML 주석 속 값 미사용, 카드 제목이 없으면 다른 카드로 넘어가지 않음, 받는 주소는 요금 페이지
+- [x] `ca_translink`: 금액 없는 안내 허브 페이지·빈 본문 → 정적 값 + warnings, 한쪽만 읽음 → 읽은 값 + warnings
+- [x] `STATIC_FARES`: 토론토 155.1·3.3·4.75, 몬트리올 110·3.75·3.85, 밴쿠버 117.2·2.85·3.95
 
 ### 9-A.5 출처별 — 미국 (4 scripts)
 

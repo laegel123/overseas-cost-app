@@ -160,10 +160,10 @@ CPI 또는 공공 가격조사 데이터에서 매핑. 항목별 매핑은 도�
 
 ### 교통 — TransLink
 
-- **출처**: TransLink fare 공식 페이지
-- **URL**: https://www.translink.ca/transit-fares
+- **출처**: TransLink 요금 공식 페이지 (Pricing and Fare Zones)
+- **URL**: https://www.translink.ca/transit-fares/pricing-and-fare-zones (`/transit-fares` 는 금액 없는 안내 허브)
 - **자동화**: `scripts/refresh/ca_translink.mjs` — 분기 1회
-- **방법**: HTML fetch + parse (table 구조 안정)
+- **방법** (ADR-117): `singleRide` = "Stored Value Adult Fares" 카드의 1-Zone 요금 (Compass Card 가격, 현금가 X). `monthlyPass` = "Adult Monthly Pass" 카드의 1-Zone 요금. HTML 주석 속 지난 요금표는 읽지 않는다. 받았는데 못 읽으면 정적 값 + warnings. `taxiBase` 는 정적 값.
 
 ### 학비
 
