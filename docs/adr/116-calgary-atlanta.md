@@ -41,6 +41,9 @@
    - `refresh-transit` 정기 실행은 분기 첫 달 2일 09:00 UTC 라 다음 실행은 2027-01-02 다. 그때 페이지가 아직 바뀌지
      않았으면 그다음 정기 실행은 2027-04-02 다. 그래서 1월 초에 페이지를 확인하고 수동 `refresh-transit` 을 한 번 돌린다
      (ADR-111 의 CapMetro 와 같다).
+   - `STATIC_FARES` 는 2026 요금(4.00·126)이다. 인상이 데이터에 반영된 뒤 페이지를 못 읽는 실행은 이 옛 요금으로 되돌린다.
+     조용히 되돌리지는 않는다 — warnings 가 남고 자동 데이터 PR 에 값 변경으로 보인다. 인상이 반영되면 `STATIC_FARES` 를
+     4.15·131 로 고치는 코드 PR 을 낸다. 지금 미리 고치면 오늘 페이지를 못 읽는 실행이 아직 시행 전인 요금을 쓰게 된다.
    - `taxiBase` = **4.50** — City of Calgary 택시 미터 요금 안내(https://www.calgary.ca/taxis-ride-share/meter-rates.html)의
      "The maximum regulated rate is $4.50 for the first 120 meters" 다. 2026-12-23 에 직접 확인했다. **최대** 규정요금이라
      회사는 더 낮게 받을 수 있다. 교통 출처에 이 페이지를 고정 접속일(2026-12-23, `SourceDescriptor.accessedAt`)로 함께

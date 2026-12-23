@@ -26,6 +26,8 @@ const FETCH_TIMEOUT_MS = 15000;
 const CITY_CONFIG = { id: 'calgary', name: { ko: '캘거리', en: 'Calgary' }, country: 'CA', currency: 'CAD', region: 'na' };
 
 // 2026 요금 (2026-12-23 확인). 2027-01-01 부터 1회 $4.15 · 월 $131 로 오른다고 같은 페이지가 예고한다.
+// 인상이 반영된 뒤에도 이 값이 그대로면 페이지를 못 읽은 실행이 옛 요금으로 되돌린다 (warnings + 자동 데이터 PR 의 변경으로 드러남).
+// 인상이 데이터에 반영되면 이 값을 4.15 · 131 로 고친다 (ADR-116 결정 4).
 export const STATIC_FARES = {
   singleRide: 4.0,
   monthlyPass: 126.0,

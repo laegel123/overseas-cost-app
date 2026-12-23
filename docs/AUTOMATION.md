@@ -275,7 +275,7 @@ jobs:
 
 > **오스틴 CapMetro 요금 인상 (2027-01-10, 2029-01) — 인상 뒤 수동 실행.** 정기 실행은 분기 첫 달 1일 18:00 UTC 라 2027-01-01 실행은 인상 전 요금을 읽고, 그다음 정기 실행은 2027-04-01 이다. 인상일이 지나면 운영자가 main 에서 `refresh-transit` 을 한 번 `workflow_dispatch` 한다 (StatCan 을 부르지 않아 실행 시각 제약 없음). 날짜별 요금을 코드에 넣지 않는다 — 공식 페이지가 바뀐 뒤 읽는다 (ADR-111).
 
-> **캘거리 Calgary Transit 요금 인상 (2027-01-01).** 요금 페이지가 칸마다 지금 요금(굵은 글씨)과 예고 요금("($4.15 effective Jan 1, 2027)", 기울임 글씨)을 함께 싣는다. `ca_calgary_transit` 은 예고 금액을 읽지 않고 지금 요금만 읽는다. 지금 `refresh-transit.yml` 의 cron 은 분기 첫 달 **2일 09:00 UTC** 라 다음 정기 실행(2027-01-02)이 인상 뒤 페이지를 읽을 수 있다. 그날까지 페이지가 바뀌지 않았으면 다음 정기 실행은 2027-04-02 이므로, 페이지가 바뀐 것을 확인한 뒤 운영자가 main 에서 `refresh-transit` 을 한 번 `workflow_dispatch` 한다 (ADR-116).
+> **캘거리 Calgary Transit 요금 인상 (2027-01-01).** 요금 페이지가 칸마다 지금 요금(굵은 글씨)과 예고 요금("($4.15 effective Jan 1, 2027)", 기울임 글씨)을 함께 싣는다. `ca_calgary_transit` 은 예고 금액을 읽지 않고 지금 요금만 읽는다. 지금 `refresh-transit.yml` 의 cron 은 분기 첫 달 **2일 09:00 UTC** 라 다음 정기 실행(2027-01-02)이 인상 뒤 페이지를 읽을 수 있다. 그날까지 페이지가 바뀌지 않았으면 다음 정기 실행은 2027-04-02 이므로, 페이지가 바뀐 것을 확인한 뒤 운영자가 main 에서 `refresh-transit` 을 한 번 `workflow_dispatch` 한다. 새 요금이 데이터에 들어가면 `ca_calgary_transit.mjs` 의 `STATIC_FARES` 도 4.15·131 로 고친다 — 그대로 두면 페이지를 못 읽은 실행이 옛 요금으로 되돌린다 (ADR-116).
 
 ```yaml
 name: Refresh Transit
