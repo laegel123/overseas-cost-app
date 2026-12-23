@@ -85,8 +85,9 @@ describe('parseCensusResponse', () => {
 });
 
 describe('constants', () => {
-  it('CITY_CONFIGS: 8개 미국 도시', () => {
-    expect(Object.keys(CITY_CONFIGS)).toHaveLength(8);
+  it('CITY_CONFIGS: 9개 미국 도시', () => {
+    expect(Object.keys(CITY_CONFIGS)).toHaveLength(9);
+    expect(CITY_CONFIGS.atlanta).toBeDefined();
     expect(CITY_CONFIGS.chicago).toBeDefined();
     expect(CITY_CONFIGS.nyc).toBeDefined();
     expect(CITY_CONFIGS.la).toBeDefined();
@@ -110,6 +111,10 @@ describe('constants', () => {
 
   it('시카고 = Chicago-Naperville-Elgin, IL-IN 16980 (ADR-113)', () => {
     expect(CITY_CONFIGS.chicago.cbsaCode).toBe('16980');
+  });
+
+  it('애틀랜타 = Atlanta-Sandy Springs-Roswell, GA 12060 (ADR-116)', () => {
+    expect(CITY_CONFIGS.atlanta.cbsaCode).toBe('12060');
   });
 
   it('SOURCE 정의', () => {

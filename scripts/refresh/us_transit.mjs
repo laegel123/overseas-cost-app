@@ -1,7 +1,7 @@
 /**
  * scripts/refresh/us_transit.mjs
  *
- * 8개 미국 도시 교통 운임 → transport 갱신.
+ * 9개 미국 도시 교통 운임 → transport 갱신.
  *
  * 출처: 각 도시 공식 교통공사 페이지
  * - NYC: MTA (https://www.mta.info/fares-tolls/subway-bus) — 전용 파서 `parseMtaFareHtml` (ADR-101)
@@ -15,6 +15,7 @@
  * - Austin: CapMetro (https://www.capmetro.org/fare/general-fares-overview/fares)
  *   — 전용 파서 `parseCapMetroFareHtml` (ADR-111)
  * - Chicago: CTA (https://www.transitchicago.com/fares/) — 전용 파서 `parseCtaFareHtml` (ADR-113)
+ * - Atlanta: MARTA (https://itsmarta.com/ride/how-to-pay/fares-and-transfers) — 전용 파서 `parseMartaFareHtml` (ADR-116)
  *
  * API 키 불필요 (공개 데이터).
  * 방법: HTML fetch + parse (정적 fallback 포함).
@@ -175,6 +176,32 @@ export const CITY_CONFIGS = {
       name: 'City of Chicago 택시 요금 안내 — 2026-07-01 시행 요금표 원문은 확인하지 못함 (추정치)',
       url: 'https://www.chicago.gov/city/en/depts/bacp/provdrs/vehic/svcs/ridesmartchicago.html',
       accessedAt: '2026-12-21',
+    },
+  },
+  // 애틀랜타 (ADR-116). 1회 = Standard fare(철도·버스·Rapid·Reach 공통, 3시간 안 4회 환승 포함), 월 = 30-Day Pass —
+  // 2026-03-28 Breeze 새 요금 체계의 요금 페이지 (2026-12-23 확인).
+  atlanta: {
+    id: 'atlanta',
+    name: { ko: '애틀랜타', en: 'Atlanta' },
+    country: 'US',
+    currency: 'USD',
+    region: 'na',
+    fareUrl: 'https://itsmarta.com/ride/how-to-pay/fares-and-transfers',
+    agency: 'MARTA',
+    parse: parseMartaFareHtml,
+    staticFares: {
+      singleRide: 2.50,
+      monthlyPass: 95.00,
+      // 택시 첫 1/8마일 $3.50 — 추정치. 2023-06 시의회가 통과시킨 조례 23-O-1235(Chapter 162 개정)의 요금을 보도로만
+      // 확인했다. 시의회 안내·Municode·APD 페이지가 자동 요청을 403 으로 막아 원문을 열지 못했다. 최소 요금 $10 은
+      // 넣지 않는다 (다른 도시처럼 기본요금만). 근거 문서를 `taxiSource` 로 남긴다.
+      taxiBase: 3.50,
+    },
+    taxiSource: {
+      category: 'transport',
+      name: 'Atlanta City Council 택시 요금 인상 안내 (조례 23-O-1235, 2023-06) — 원문은 확인하지 못함 (추정치)',
+      url: 'https://citycouncil.atlantaga.gov/Home/Components/News/News/3457/175',
+      accessedAt: '2026-12-23',
     },
   },
 };
@@ -610,9 +637,54 @@ export function parseCtaFareHtml(html) {
   return fares;
 }
 
+// MARTA 요금 페이지 (2026-12-23). 요금 타일마다 `<h3>이름</h3><span class="_cost_…">금액</span>` 이다. 클래스 이름은
+// 빌드 해시(`_cost_14pyw_31`)라 기대지 않는다. 같은 이름이 직렬화된 JSON(`<script>`) 안에도 나오지만 그쪽은 태그가 없다.
+//  <h3 …>Standard fare</h3><span …>$2.50</span>  …  <h3 …>30-Day Pass</h3><span …>$95</span>
+// 이름이 정확히 같은 타일만 읽는다 — "Reduced fare"($1)·스트리트카 "Regular fare"($1)·"7-Day Pass"·
+// "Streetcar 1-Day (24-hr) Pass" 는 읽지 않는다.
+// 이름 칸은 다른 <h3> 를 넘지 않는다 — 구역 제목("Rail, Bus, Rapid, and MARTA Reach") 바로 뒤의 첫 타일 이름이 제목과 붙지 않게.
+const MARTA_TILE_PATTERN = /<h3\b[^>]*>((?:(?!<h3\b)[\s\S])*?)<\/h3>\s*<span\b[^>]*>([\s\S]*?)<\/span>/gi;
+const MARTA_TILE_AMOUNT = new RegExp(`^${AMOUNT}$`);
+const MARTA_SINGLE_LABEL = /^Standard fare$/i;
+const MARTA_MONTHLY_LABEL = /^30-Day Pass$/i;
+
+/**
+ * MARTA 요금 페이지 파싱 (ADR-116).
+ *  - singleRide = "Standard fare" 타일 (철도·버스·Rapid·Reach 공통).
+ *  - monthlyPass = "30-Day Pass" 타일.
+ * 같은 이름의 타일이 여러 번 나오면 금액이 하나로 정해질 때만 채운다 (금액을 못 읽는 타일이 섞여도 정하지 않는다).
+ *
+ * @param {string} html
+ * @returns {{singleRide?: number, monthlyPass?: number}}
+ */
+export function parseMartaFareHtml(html) {
+  const fares = {};
+  const visible = html.replace(HTML_COMMENT_PATTERN, ' ').replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ');
+  const single = new Set();
+  const monthly = new Set();
+
+  for (const [, label, cost] of visible.matchAll(MARTA_TILE_PATTERN)) {
+    const name = htmlToText(label).trim();
+    const amount = MARTA_TILE_AMOUNT.exec(htmlToText(cost).trim())?.[1];
+    const value = amount === undefined ? undefined : parseFloat(amount);
+    if (MARTA_SINGLE_LABEL.test(name)) single.add(value);
+    if (MARTA_MONTHLY_LABEL.test(name)) monthly.add(value);
+  }
+
+  const singleRide = single.size === 1 ? [...single][0] : undefined;
+  if (singleRide > 0.5 && singleRide < 10) {
+    fares.singleRide = singleRide;
+  }
+  const monthlyPass = monthly.size === 1 ? [...monthly][0] : undefined;
+  if (monthlyPass > 30 && monthlyPass < 300) {
+    fares.monthlyPass = monthlyPass;
+  }
+  return fares;
+}
+
 export const SOURCE = {
   category: 'transport',
-  name: 'US Transit Agencies (MTA/LA Metro/SFMTA/King County Metro/MBTA/DART/CapMetro/CTA)',
+  name: 'US Transit Agencies (MTA/LA Metro/SFMTA/King County Metro/MBTA/DART/CapMetro/CTA/MARTA)',
   url: 'https://www.transit.dot.gov/',
 };
 
@@ -621,7 +693,7 @@ export const SOURCE = {
  */
 
 /**
- * US Transit → 8개 미국 도시 transport 갱신.
+ * US Transit → 9개 미국 도시 transport 갱신.
  * @param {{dryRun?: boolean, cities?: string[], useStatic?: boolean}} [opts]
  * @returns {Promise<RefreshResult>}
  */

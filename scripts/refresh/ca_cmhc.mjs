@@ -2,7 +2,7 @@
  * scripts/refresh/ca_cmhc.mjs
  *
  * CMHC (Canada Mortgage and Housing Corporation) Rental Market Survey
- * → vancouver.rent, toronto.rent, montreal.rent 갱신.
+ * → vancouver.rent, toronto.rent, montreal.rent, calgary.rent 갱신.
  *
  * 출처: Statistics Canada Table 34-10-0133-01 (CMHC RMS 원자료를 StatCan WDS 로 수신 — ADR-076)
  * API 키 불필요 (정부 공개 데이터).
@@ -62,6 +62,21 @@ export const CITY_CONFIGS = {
       twoBed: 'v3824805',
     },
   },
+  calgary: {
+    id: 'calgary',
+    name: { ko: '캘거리', en: 'Calgary' },
+    country: 'CA',
+    currency: 'CAD',
+    region: 'na',
+    // productId 34100133 · coordinate 146.4.<unit>.0.0.0.0.0.0.0
+    // (geo=146 Calgary CMA, structure=4 Apartment 6+, unit: bachelor=1 / oneBed=2 / twoBed=3)
+    // 2026-12-23 `getSeriesInfoFromCubePidCoord` 로 좌표마다 SeriesTitleEn 을 대조했다 (ADR-116).
+    vectors: {
+      bachelor: 'v3824422',
+      oneBed: 'v3824610',
+      twoBed: 'v3824798',
+    },
+  },
 };
 
 // 데이터는 CMHC 포털이 아니라 StatCan WDS (표 34-10-0133-01) 로 받는다 — CMHC 포털 약관은
@@ -96,7 +111,7 @@ export function mapToRent(vectorData, vectors) {
  */
 
 /**
- * CMHC → 3개 캐나다 도시 rent 갱신.
+ * CMHC → 4개 캐나다 도시 rent 갱신.
  * @param {{dryRun?: boolean, cities?: string[]}} [opts]
  * @returns {Promise<RefreshResult>}
  */

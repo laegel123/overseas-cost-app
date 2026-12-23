@@ -23,13 +23,14 @@ type CityId = keyof typeof AVERAGE_PRICE_VECTORS;
 type Field = keyof typeof AVERAGE_PRICE_ITEMS;
 type Point = { refPer: string; value: number | null };
 
-const CITY_IDS: CityId[] = ['vancouver', 'toronto', 'montreal'];
+const CITY_IDS: CityId[] = ['vancouver', 'toronto', 'montreal', 'calgary'];
 
-// 표 18-10-0245 의 2026-10 실제 값 (2026-12-11 WDS 응답, CAD).
+// 표 18-10-0245 의 2026-10 실제 값 (2026-12-11 WDS 응답, CAD — 앨버타는 2026-12-23 WDS 응답, ADR-116).
 const RAW_2026_10: Record<CityId, Record<Field, number>> = {
   vancouver: { milk1L: 3.2, eggs12: 5.78, rice1kg: 8.89, chicken1kg: 17.41, bread: 3.95, onion1kg: 5.15, apple1kg: 4.42 },
   toronto: { milk1L: 3.94, eggs12: 4.83, rice1kg: 9.01, chicken1kg: 12.93, bread: 3.28, onion1kg: 4.54, apple1kg: 4.25 },
   montreal: { milk1L: 2.87, eggs12: 4.06, rice1kg: 10.67, chicken1kg: 13.99, bread: 3.97, onion1kg: 3.17, apple1kg: 4.37 },
+  calgary: { milk1L: 3.25, eggs12: 5.24, rice1kg: 9.18, chicken1kg: 16.32, bread: 3.75, onion1kg: 5.1, apple1kg: 4.5 },
 };
 
 // 위 값을 앱 단위로 환산한 기대값.
@@ -37,6 +38,7 @@ const EXPECTED_2026_10: Record<CityId, Record<Field, number>> = {
   vancouver: { milk1L: 3.2, eggs12: 5.78, rice1kg: 4.45, chicken1kg: 17.41, bread: 2.93, onion1kg: 3.79, apple1kg: 4.42 },
   toronto: { milk1L: 3.94, eggs12: 4.83, rice1kg: 4.51, chicken1kg: 12.93, bread: 2.43, onion1kg: 3.34, apple1kg: 4.25 },
   montreal: { milk1L: 2.87, eggs12: 4.06, rice1kg: 5.34, chicken1kg: 13.99, bread: 2.94, onion1kg: 2.33, apple1kg: 4.37 },
+  calgary: { milk1L: 3.25, eggs12: 5.24, rice1kg: 4.59, chicken1kg: 16.32, bread: 2.78, onion1kg: 3.75, apple1kg: 4.5 },
 };
 
 function vectorEntry(vectorId: number, points: Point[]) {
@@ -161,7 +163,7 @@ describe('toAppPrice', () => {
 });
 
 describe('parseAveragePrices', () => {
-  it('2026-10 실제 값 → 세 도시 기대값 (응답 순서가 요청 순서와 달라도 vector ID 로 맞춘다)', () => {
+  it('2026-10 실제 값 → 네 도시 기대값 (응답 순서가 요청 순서와 달라도 vector ID 로 맞춘다)', () => {
     const { prices, problems } = parseAveragePrices(buildResponse(), CITY_IDS);
 
     expect(prices).toEqual(EXPECTED_2026_10);
@@ -278,20 +280,21 @@ describe('parseAveragePrices', () => {
 });
 
 describe('constants', () => {
-  it('CITY_CONFIGS: 3개 도시와 주', () => {
+  it('CITY_CONFIGS: 4개 도시와 주 — 캘거리는 앨버타 (ADR-116)', () => {
     expect(Object.keys(CITY_CONFIGS)).toEqual(CITY_IDS);
     expect(CITY_CONFIGS.vancouver.province).toBe('British Columbia');
     expect(CITY_CONFIGS.toronto.province).toBe('Ontario');
     expect(CITY_CONFIGS.montreal.province).toBe('Quebec');
+    expect(CITY_CONFIGS.calgary.province).toBe('Alberta');
   });
 
-  it('AVERAGE_PRICE_VECTORS: 도시마다 7개 품목, 21개 모두 고유', () => {
+  it('AVERAGE_PRICE_VECTORS: 도시마다 7개 품목, 28개 모두 고유', () => {
     const all: number[] = [];
     for (const cityId of CITY_IDS) {
       expect(Object.keys(AVERAGE_PRICE_VECTORS[cityId]).sort()).toEqual(Object.keys(AVERAGE_PRICE_ITEMS).sort());
       all.push(...Object.values(AVERAGE_PRICE_VECTORS[cityId]));
     }
-    expect(new Set(all).size).toBe(21);
+    expect(new Set(all).size).toBe(28);
   });
 
   it('AVERAGE_PRICE_VECTORS: getSeriesInfoFromVector 로 확인한 값과 일치 (ADR-098)', () => {
@@ -299,7 +302,14 @@ describe('constants', () => {
       vancouver: { milk1L: 1159447347, eggs12: 1159447354, rice1kg: 1458870267, chicken1kg: 1159447342, bread: 1353834695, onion1kg: 1159447369, apple1kg: 1159447355 },
       toronto: { milk1L: 1159447187, eggs12: 1159447194, rice1kg: 1458870135, chicken1kg: 1159447182, bread: 1353834547, onion1kg: 1159447209, apple1kg: 1159447195 },
       montreal: { milk1L: 1159447147, eggs12: 1159447154, rice1kg: 1458870102, chicken1kg: 1159447142, bread: 1353834510, onion1kg: 1159447169, apple1kg: 1159447155 },
+      // 앨버타 — 2026-12-23 getSeriesInfoFromCubePidCoord 로 좌표마다 지역·품목명 확인 (ADR-116).
+      calgary: { milk1L: 1159447307, eggs12: 1159447314, rice1kg: 1458870234, chicken1kg: 1159447302, bread: 1353834658, onion1kg: 1159447329, apple1kg: 1159447315 },
     });
+  });
+
+  it('STATIC_PRICES: 캘거리 라면·외식·카페는 토론토와 같은 정적 추정치 (ADR-116)', () => {
+    expect(STATIC_PRICES.calgary).toEqual(STATIC_PRICES.toronto);
+    expect(STATIC_PRICES.calgary).toMatchObject({ ramen: 1.4, restaurantMeal: 21, cafe: 5.8 });
   });
 
   it('STATIC_PRICES: 도시마다 10개 값', () => {
@@ -351,7 +361,7 @@ describe('refresh (integration)', () => {
     expect(url).toContain('getDataFromVectorsAndLatestNPeriods');
     expect(init.method).toBe('POST');
     const body = JSON.parse(String(init.body)) as { vectorId: number; latestN: number }[];
-    expect(body).toHaveLength(21);
+    expect(body).toHaveLength(28);
     expect(body.map((b) => b.vectorId)).toContain(AVERAGE_PRICE_VECTORS.montreal.rice1kg);
     expect(body.every((b) => b.latestN === 3)).toBe(true);
   }, 30000);
@@ -514,8 +524,8 @@ describe('refresh (integration)', () => {
   it('모르는 도시: errors', async () => {
     mockFetchJson(fetchSpy, buildResponse());
 
-    const result = await refreshCaStatcan({ dryRun: true, cities: ['calgary'] });
+    const result = await refreshCaStatcan({ dryRun: true, cities: ['edmonton'] });
 
-    expect(result.errors).toEqual([{ cityId: 'calgary', reason: 'Unknown city: calgary' }]);
+    expect(result.errors).toEqual([{ cityId: 'edmonton', reason: 'Unknown city: edmonton' }]);
   }, 30000);
 });

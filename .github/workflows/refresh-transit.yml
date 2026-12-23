@@ -62,6 +62,12 @@ jobs:
         run: node scripts/refresh/_run.mjs ca_stm
         continue-on-error: true
 
+      # Canada - Calgary Transit (no key required, ADR-116)
+      - name: Refresh CA Calgary Transit
+        id: ca_calgary_transit
+        run: node scripts/refresh/_run.mjs ca_calgary_transit
+        continue-on-error: true
+
       # US - Transit (MTA/LA Metro/SFMTA/King County/MBTA)
       - name: Refresh US Transit
         id: us_transit
@@ -193,6 +199,7 @@ jobs:
             ca_translink=${{ steps.ca_translink.outcome }}
             ca_ttc=${{ steps.ca_ttc.outcome }}
             ca_stm=${{ steps.ca_stm.outcome }}
+            ca_calgary_transit=${{ steps.ca_calgary_transit.outcome }}
             us_transit=${{ steps.us_transit.outcome }}
             uk_tfl=${{ steps.uk_tfl.outcome }}
             de_transit=${{ steps.de_transit.outcome }}

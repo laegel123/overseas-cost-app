@@ -1,8 +1,8 @@
 /**
  * scripts/refresh/_cities.mjs
  *
- * 24개 도시 (서울 + 해외 23개) 공통 메타 — id / name / country / currency / region.
- * 댈러스·오스틴은 ADR-111, 시카고는 ADR-113 으로 추가 (PRD v1.0 의 20개 도시 목록 밖).
+ * 26개 도시 (서울 + 해외 25개) 공통 메타 — id / name / country / currency / region.
+ * 댈러스·오스틴은 ADR-111, 시카고는 ADR-113, 캘거리·애틀랜타는 ADR-116 으로 추가 (PRD v1.0 의 20개 도시 목록 밖).
  *
  * **존재 이유**:
  *   `visas.mjs` / `universities.mjs` 가 각자 동일한 20도시 CITY_CONFIGS 를 선언해 도시명·통화
@@ -32,6 +32,7 @@ export const OVERSEAS_CITY_CONFIGS = {
   vancouver: { id: 'vancouver', name: { ko: '밴쿠버', en: 'Vancouver' }, country: 'CA', currency: 'CAD', region: 'na' },
   toronto: { id: 'toronto', name: { ko: '토론토', en: 'Toronto' }, country: 'CA', currency: 'CAD', region: 'na' },
   montreal: { id: 'montreal', name: { ko: '몬트리올', en: 'Montreal' }, country: 'CA', currency: 'CAD', region: 'na' },
+  calgary: { id: 'calgary', name: { ko: '캘거리', en: 'Calgary' }, country: 'CA', currency: 'CAD', region: 'na' },
   nyc: { id: 'nyc', name: { ko: '뉴욕', en: 'New York' }, country: 'US', currency: 'USD', region: 'na' },
   la: { id: 'la', name: { ko: '로스앤젤레스', en: 'Los Angeles' }, country: 'US', currency: 'USD', region: 'na' },
   sf: { id: 'sf', name: { ko: '샌프란시스코', en: 'San Francisco' }, country: 'US', currency: 'USD', region: 'na' },
@@ -40,6 +41,7 @@ export const OVERSEAS_CITY_CONFIGS = {
   dallas: { id: 'dallas', name: { ko: '댈러스', en: 'Dallas' }, country: 'US', currency: 'USD', region: 'na' },
   austin: { id: 'austin', name: { ko: '오스틴', en: 'Austin' }, country: 'US', currency: 'USD', region: 'na' },
   chicago: { id: 'chicago', name: { ko: '시카고', en: 'Chicago' }, country: 'US', currency: 'USD', region: 'na' },
+  atlanta: { id: 'atlanta', name: { ko: '애틀랜타', en: 'Atlanta' }, country: 'US', currency: 'USD', region: 'na' },
   london: { id: 'london', name: { ko: '런던', en: 'London' }, country: 'GB', currency: 'GBP', region: 'eu' },
   berlin: { id: 'berlin', name: { ko: '베를린', en: 'Berlin' }, country: 'DE', currency: 'EUR', region: 'eu' },
   munich: { id: 'munich', name: { ko: '뮌헨', en: 'Munich' }, country: 'DE', currency: 'EUR', region: 'eu' },

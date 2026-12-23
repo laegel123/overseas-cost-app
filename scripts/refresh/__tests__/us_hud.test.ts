@@ -233,8 +233,9 @@ describe('mapToRent', () => {
 });
 
 describe('constants', () => {
-  it('CITY_CONFIGS: 8개 미국 도시', () => {
-    expect(Object.keys(CITY_CONFIGS)).toHaveLength(8);
+  it('CITY_CONFIGS: 9개 미국 도시', () => {
+    expect(Object.keys(CITY_CONFIGS)).toHaveLength(9);
+    expect(CITY_CONFIGS.atlanta).toBeDefined();
     expect(CITY_CONFIGS.chicago).toBeDefined();
     expect(CITY_CONFIGS.dallas).toBeDefined();
     expect(CITY_CONFIGS.austin).toBeDefined();
@@ -260,6 +261,10 @@ describe('constants', () => {
 
   it('entityId: 시카고 = Chicago-Joliet-Naperville HMFA (교외 DeKalb·Grundy·Kendall·인디애나 FMR 지역 제외, ADR-113)', () => {
     expect(CITY_CONFIGS.chicago.entityId).toBe('METRO16980M16980'); // Chicago-Joliet-Naperville, IL HUD Metro FMR Area
+  });
+
+  it('entityId: 애틀랜타 = Atlanta-Sandy Springs-Roswell HMFA (외곽 Butts·Haralson·Lumpkin·Meriwether·Morgan FMR 지역 제외, ADR-116)', () => {
+    expect(CITY_CONFIGS.atlanta.entityId).toBe('METRO12060M12060'); // Atlanta-Sandy Springs-Roswell, GA HUD Metro FMR Area
   });
 
   it('각 도시 설정에 필수 필드 포함', () => {
@@ -332,7 +337,7 @@ describe('refresh (integration)', () => {
     expect(result.errors[0]?.reason).not.toContain(TEST_TOKEN);
   }, 30000);
 
-  it('정상 응답: 8개 도시 rent 매핑', async () => {
+  it('정상 응답: 9개 도시 rent 매핑', async () => {
     fetchSpy.mockResolvedValue({
       ok: true,
       status: 200,

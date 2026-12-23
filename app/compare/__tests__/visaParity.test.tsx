@@ -109,8 +109,8 @@ describe('비자 금액 — 비교 화면 = 상세 화면', () => {
     jest.useFakeTimers();
   });
 
-  it('번들 시드에 비자 데이터가 있는 도시는 서울을 뺀 23개', () => {
-    expect(VISA_CITY_IDS).toHaveLength(23);
+  it('번들 시드에 비자 데이터가 있는 도시는 서울을 뺀 25개', () => {
+    expect(VISA_CITY_IDS).toHaveLength(25);
     expect(VISA_CITY_IDS).not.toContain('seoul');
   });
 

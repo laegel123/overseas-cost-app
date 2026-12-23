@@ -99,7 +99,7 @@ npm run e2e                               # 전체 (smoke + flows/**)
 
 ### 08-sources-privacy (ADR-071 신규 화면)
 - **관찰:** 설정 → `/sources` → `/sources/[cityId]` 2단계 드릴다운, 설정 → `/privacy`.
-- **리스크:** 앵커 도시 선택이 데이터 소스에 민감하다. 밴쿠버는 **번들 시드에만 `tax` 출처가 있고** 원격 전량 데이터에는 24개 도시 모두 `tax` 가 0건이라, 밴쿠버를 앵커로 쓰면 `source-group-tax` 존재 여부가 갈려 flaky 해진다 → `sources-drilldown` 은 **서울** 고정. 처리방침은 정본(`src/lib/privacyPolicy.json`) 개정에 flow 가 끌려가지 않도록 문구 리터럴 대신 구조(섹션 수·번호·블록 testID)와 날짜 **형식**만 단정한다.
+- **리스크:** 앵커 도시 선택이 데이터 소스에 민감하다. 밴쿠버는 **번들 시드에만 `tax` 출처가 있고** 원격 전량 데이터에는 26개 도시 모두 `tax` 가 0건이라, 밴쿠버를 앵커로 쓰면 `source-group-tax` 존재 여부가 갈려 flaky 해진다 → `sources-drilldown` 은 **서울** 고정. 처리방침은 정본(`src/lib/privacyPolicy.json`) 개정에 flow 가 끌려가지 않도록 문구 리터럴 대신 구조(섹션 수·번호·블록 testID)와 날짜 **형식**만 단정한다.
 
 ---
 
@@ -127,7 +127,7 @@ npm run e2e                               # 전체 (smoke + flows/**)
 - **실기 결과 (2026-12-14, iPhone 17 Pro · iOS 26.5 · Debug 빌드):** 위 6개 포함 03-compare 6개·05-detail 8개 전부
   통과, `04` 의 `tabs-compare-*` 2개와 `07-visual-a11y/screenshots`(backdrop 을 id 로 탭해 닫는다)도 통과.
   창 안(제목)을 눌러도 닫히지 않고 배경을 누르면 닫히는 것, 직접 입력 창이 키보드 위로 올라오는 것도 확인했다.
-  세금 선택 창은 실데이터가 없어(24개 도시 전부) 실기에서 열 수 없다 — 같은 `BottomSheet` 라 단위 테스트로만 덮는다.
+  세금 선택 창은 실데이터가 없어(26개 도시 전부) 실기에서 열 수 없다 — 같은 `BottomSheet` 라 단위 테스트로만 덮는다.
 - (기록) 03·05 flow 11개(`back-nav`·`multiplier-encoding`·`open-and-hero`·`unified-categories` + `category-food`·
   `category-transport`·`category-visa`·`rent-inline-cycle`·`sources`·`tax-nodata`·`tuition-sheet`)는 2026-12-14
   step 7 에서 실기 재통과했다. `07-visual-a11y/screenshots` 도 11컷 전부 통과.
@@ -175,7 +175,7 @@ flow 는 **실제 구현 기준**으로 작성했다. 아래는 PRD/UI_GUIDE 스
 | hero ❓ '가정' 시트(Sheet A) | Compare hero 에 ❓ 없음(footer '항목 단가 합'만, ADR-075) | 미검증(구현 없음) |
 | '출처 보기' 모달(Sheet C) | 모달 없음. 상세·비교 모두 화면 하단 **출처 띠**(ADR-102 → ADR-103 step 4 — Compare 의 비활성 '출처 보기 →' 줄도 없어졌다) | 출처 띠(`detail-sources` / `compare-sources`)로 검증 |
 | 의료 카테고리 | 코드에 의료 카테고리 없음 | 미검증 |
-| 세금/실수령 해피패스 | tax 데이터 전무(24개 도시 모두) → 카드 숨김 | no-data 경로만(deep link) |
+| 세금/실수령 해피패스 | tax 데이터 전무(26개 도시 모두) → 카드 숨김 | no-data 경로만(deep link) |
 | 오프라인/신선도 배지 | 화면에 배지 미구현 | 미검증 |
 | 빈 상태/검색 문구 리터럴 | 문서와 다른 실제 문구 사용 | 구현 문구로 assert |
 | 빈-상태 전제 플로우(신규) | 도시 선택 온보딩이 즐겨찾기 1건 강제 → 빈 상태 도달 불가 | 로컬 검증 세션에서 재작성 |
