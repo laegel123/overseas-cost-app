@@ -38,8 +38,8 @@ afterEach(() => {
 });
 
 describe('UNIVERSITY_REGISTRY', () => {
-  it('23개 도시 모두 포함', () => {
-    expect(Object.keys(UNIVERSITY_REGISTRY)).toHaveLength(23);
+  it('25개 도시 모두 포함', () => {
+    expect(Object.keys(UNIVERSITY_REGISTRY)).toHaveLength(25);
   });
 
   it('각 도시에 최소 1개 대학 매핑', () => {
@@ -87,11 +87,49 @@ describe('UNIVERSITY_REGISTRY', () => {
       },
     ]);
   });
+
+  it('캘거리: UCalgary 는 수업료 + 일반 수수료(보험·기부금 제외), MRU 는 학교가 적은 합계 (ADR-116)', () => {
+    // 수업료 $3,078.21 × 10과목 + 일반 수수료(대학 437.77 × 2 · 학생회 67.50 × 2 · UPass 175.00 + 180.25).
+    const ucalgary = 3078.21 * 10 + (437.77 * 2 + 67.5 * 2 + 175 + 180.25);
+    expect(UNIVERSITY_REGISTRY.calgary).toEqual([
+      {
+        school: 'UCalgary',
+        level: 'undergrad',
+        url: 'https://calendar.ucalgary.ca/pages/b15b7e973a234197aded0daf61f34b9a',
+        staticAnnual: Math.round(ucalgary),
+      },
+      {
+        school: 'Mount Royal University',
+        level: 'undergrad',
+        url: 'https://www.mtroyal.ca/academics/fees/pages/2026-27/international-student-tuition-max.php',
+        staticAnnual: Math.round(24277 + 2432.68),
+      },
+    ]);
+  });
+
+  it('애틀랜타: 공식 페이지에서 확인한 2026-27 학부 국제학생 수업료 + 필수 수수료 (ADR-116)', () => {
+    expect(UNIVERSITY_REGISTRY.atlanta).toEqual([
+      {
+        school: 'Georgia Tech',
+        level: 'undergrad',
+        url: 'https://finaid.gatech.edu/costs/undergraduate-costs',
+        // First-Year Out of Country — Tuition $35,610 + Mandatory Student Fees $1,716.
+        staticAnnual: 35610 + 1716,
+      },
+      {
+        school: 'Emory',
+        level: 'undergrad',
+        url: 'https://studentfinancials.emory.edu/_includes/documents/website_eu_bot_2026-2027-tuition-and-fee-schedule_final-3_updated-7.16.26.pdf',
+        // Tuition $70,300 + Activity $274 + Athletic $562 + Health & Wellness $312.
+        staticAnnual: 70300 + 274 + 562 + 312,
+      },
+    ]);
+  });
 });
 
 describe('CITY_CONFIGS', () => {
-  it('23개 도시 설정', () => {
-    expect(Object.keys(CITY_CONFIGS)).toHaveLength(23);
+  it('25개 도시 설정', () => {
+    expect(Object.keys(CITY_CONFIGS)).toHaveLength(25);
   });
 
   it('각 도시 필수 필드 포함', () => {
@@ -116,7 +154,7 @@ describe('buildSource', () => {
     expect(buildSource('tokyo').url).toBe(UNIVERSITY_REGISTRY.tokyo[0]!.url);
   });
 
-  it('url 이 우리 저장소(github.com) 를 가리키지 않음 — 23개 도시 전부 (ADR-071)', () => {
+  it('url 이 우리 저장소(github.com) 를 가리키지 않음 — 25개 도시 전부 (ADR-071)', () => {
     for (const cityId of Object.keys(UNIVERSITY_REGISTRY)) {
       expect(buildSource(cityId).url).not.toContain('github.com');
     }

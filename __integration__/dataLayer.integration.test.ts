@@ -20,8 +20,8 @@ import {
   refreshCache,
 } from '@/lib/data';
 
-// 서울 + 해외 23 도시 (ADR-111·ADR-113). 시드도 동일 전량 (ADR-074).
-const V1_CITY_COUNT = 24;
+// 서울 + 해외 25 도시 (ADR-111·ADR-113·ADR-116). 시드도 동일 전량 (ADR-074).
+const V1_CITY_COUNT = 26;
 
 describe('data-layer integration (시드 + 환율 → KRW 변환)', () => {
   beforeEach(async () => {
@@ -42,9 +42,9 @@ describe('data-layer integration (시드 + 환율 → KRW 변환)', () => {
     __resetFx();
   });
 
-  it('시드 fallback 으로 24개 도시 로드 → 밴쿠버 oneBed 가 KRW 로 변환됨', async () => {
+  it('시드 fallback 으로 26개 도시 로드 → 밴쿠버 oneBed 가 KRW 로 변환됨', async () => {
     const cities = await loadAllCities({ bypassCache: true });
-    // ADR-074: 시드가 실데이터 전량이라 오프라인에서도 24개가 그대로 살아난다.
+    // ADR-074: 시드가 실데이터 전량이라 오프라인에서도 26개가 그대로 살아난다.
     expect(Object.keys(cities)).toHaveLength(V1_CITY_COUNT);
     expect(cities.seoul).toBeDefined();
     expect(cities.vancouver).toBeDefined();
@@ -80,7 +80,7 @@ describe('data-layer integration (시드 + 환율 → KRW 변환)', () => {
   });
 
   it('refreshCache: 네트워크 전멸 → ok=false + 기존 도시 맵 보존 (ADR-074)', async () => {
-    // 먼저 시드로 24개를 메모리에 올린다 (= 사용자가 앱을 쓰고 있던 상태).
+    // 먼저 시드로 26개를 메모리에 올린다 (= 사용자가 앱을 쓰고 있던 상태).
     await loadAllCities({ bypassCache: true });
     expect(Object.keys(getAllCities())).toHaveLength(V1_CITY_COUNT);
 
@@ -97,7 +97,7 @@ describe('data-layer integration (시드 + 환율 → KRW 변환)', () => {
 
   it('refreshCache 실패는 캐시를 지우지 않는다 (ADR-074)', async () => {
     // 정상 캐시가 있는 상태에서 새로고침이 실패해도 캐시가 남아야
-    // 다음 콜드스타트가 24개를 복원한다.
+    // 다음 콜드스타트가 26개를 복원한다.
     await loadAllCities({ bypassCache: true });
     const entry = JSON.stringify({
       data: { schemaVersion: 1, generatedAt: '2026-04-29T00:00:00.000Z', fxBaseDate: '2026-04-29', cities: getAllCities() },

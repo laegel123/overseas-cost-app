@@ -8,8 +8,25 @@ import { CITY_CONFIGS as VISA_CITY_CONFIGS } from '../visas.mjs';
 import { CITY_CONFIGS as UNI_CITY_CONFIGS } from '../universities.mjs';
 
 describe('OVERSEAS_CITY_CONFIGS', () => {
-  it('23개 도시 (서울 제외 — v1.0 의 20개 + 댈러스·오스틴 ADR-111 + 시카고 ADR-113) 포함', () => {
-    expect(Object.keys(OVERSEAS_CITY_CONFIGS)).toHaveLength(23);
+  it('25개 도시 (서울 제외 — v1.0 의 20개 + 댈러스·오스틴 ADR-111 + 시카고 ADR-113 + 캘거리·애틀랜타 ADR-116) 포함', () => {
+    expect(Object.keys(OVERSEAS_CITY_CONFIGS)).toHaveLength(25);
+  });
+
+  it('캘거리: 캐나다·캐나다 달러·북미, 애틀랜타: 미국·달러·북미 (ADR-116)', () => {
+    expect(OVERSEAS_CITY_CONFIGS.calgary).toEqual({
+      id: 'calgary',
+      name: { ko: '캘거리', en: 'Calgary' },
+      country: 'CA',
+      currency: 'CAD',
+      region: 'na',
+    });
+    expect(OVERSEAS_CITY_CONFIGS.atlanta).toEqual({
+      id: 'atlanta',
+      name: { ko: '애틀랜타', en: 'Atlanta' },
+      country: 'US',
+      currency: 'USD',
+      region: 'na',
+    });
   });
 
   it('시카고: 미국·달러·북미 (ADR-113)', () => {

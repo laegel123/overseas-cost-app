@@ -335,6 +335,25 @@ describe('mapToGroceries', () => {
     });
   });
 
+  it('2026-11 South 실제 값 → 애틀랜타: 텍사스와 같은 시리즈 × 1.00, 정적 품목은 시애틀(1.00)과 같다 (ADR-116)', () => {
+    // BLS v1 공개 API 2026-12-23 조회 (조사 보고서): 2026-11 우유 gallon 3.944, 달걀 doz 2.383, 식빵 lb 1.765,
+    // 닭가슴살 lb 3.919 — 2026-12-17 텍사스 테스트 값과 같다.
+    const south = new Map([
+      ['APU0300709112', 3.944],
+      ['APU0300708111', 2.383],
+      ['APU0300702111', 1.765],
+      ['APU0300FF1101', 3.919],
+    ]);
+    const atlanta = mapToGroceries(south, BLS_SERIES.south, CITY_CONFIGS.atlanta.adjustmentFactor);
+    const seattle = mapToGroceries(new Map(), BLS_SERIES.west, CITY_CONFIGS.seattle.adjustmentFactor);
+
+    expect(atlanta).toMatchObject({ milk1L: 1.04, eggs12: 2.38, chicken1kg: 8.64, bread: 1.77 });
+    for (const field of ['rice1kg', 'onion1kg', 'apple1kg', 'ramen'] as const) {
+      expect(atlanta[field]).toBe(STATIC_GROCERIES[field]);
+      expect(atlanta[field]).toBe(seattle[field]);
+    }
+  });
+
   it('BLS 데이터 부재: static fallback 사용 (milk 는 milk static 값)', () => {
     const blsData = new Map();
     const seriesIds = BLS_SERIES.northeast;
@@ -364,8 +383,9 @@ describe('mapToGroceries', () => {
 });
 
 describe('constants', () => {
-  it('CITY_CONFIGS: 8개 미국 도시', () => {
-    expect(Object.keys(CITY_CONFIGS)).toHaveLength(8);
+  it('CITY_CONFIGS: 9개 미국 도시', () => {
+    expect(Object.keys(CITY_CONFIGS)).toHaveLength(9);
+    expect(CITY_CONFIGS.atlanta).toBeDefined();
     expect(CITY_CONFIGS.chicago).toBeDefined();
     expect(CITY_CONFIGS.nyc).toBeDefined();
     expect(CITY_CONFIGS.la).toBeDefined();
@@ -401,6 +421,11 @@ describe('constants', () => {
   it('시카고 보정계수 = BEA 2024 대도시 RPP ÷ 100 반올림 (CBSA 16980 = 103.505 — ADR-113)', () => {
     expect(CITY_CONFIGS.chicago).toMatchObject({ blsRegion: 'midwest', adjustmentFactor: 1.04 });
     expect(CITY_CONFIGS.chicago.adjustmentFactor).toBe(Math.round(103.505) / 100);
+  });
+
+  it('애틀랜타 = South 권역, 보정계수 = BEA 2024 대도시 RPP ÷ 100 반올림 (CBSA 12060 = 100.047 — ADR-116)', () => {
+    expect(CITY_CONFIGS.atlanta).toMatchObject({ blsRegion: 'south', adjustmentFactor: 1.0 });
+    expect(CITY_CONFIGS.atlanta.adjustmentFactor).toBe(Math.round(100.047) / 100);
   });
 
   it('BLS_SERIES: northeast + midwest + south + west 지역', () => {

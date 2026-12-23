@@ -15,6 +15,7 @@ import refreshUsTransit, {
   parseCapMetroFareHtml,
   parseDartFareHtml,
   parseCtaFareHtml,
+  parseMartaFareHtml,
   monthlyFromSevenDayCap,
   CITY_CONFIGS,
   SOURCE,
@@ -158,6 +159,23 @@ function ctaPage(lFare = '<strong>$2.50</strong> *', pass30 = '<b>75</b>'): stri
   <tr><td><strong>1-Day Ventra Ticket </strong></td><td><b>5</b></td><td><em>buy at any Ventra Vending Machine</em></td></tr>
 </tbody></table></div>
 <p>* Applies at all train stations except O&rsquo;Hare (where a premium fare applies)</p>
+</body></html>`;
+}
+
+// MARTA 요금 페이지(https://itsmarta.com/ride/how-to-pay/fares-and-transfers, 2026-12-23) 발췌. 요금 타일마다
+// `<h3>이름</h3><span class="_cost_…">금액</span>`. 클래스 이름은 빌드 해시. 같은 이름이 직렬화된 JSON(`<script>`)
+// 안에도 나오는데 그쪽은 금액 순서가 어긋나 있다 ("$95" 뒤에 "30-Day Pass", 그 뒤에 "$23.75").
+function martaPage(standard = '$2.50', pass30 = '$95'): string {
+  const tile = (name: string, cost: string) =>
+    `<div class="_fareTile_14pyw_2"><div class="_fareTileHeaderContent_14pyw_15"><h3 class="_heading_16rw8_7 _heading_14pyw_21 _tileHeading_16rw8_52">${name}</h3><span class="_cost_14pyw_31 _tileHeading_16rw8_52">${cost}</span></div></div>`;
+  return `<html><body>
+<h2 class="_heading_16rw8_7">Fares</h2>
+<h3 class="_heading_16rw8_7 _subsectionHeading_16rw8_44 _subsectionHeading_lj8pv_30">Rail, Bus, Rapid, and MARTA Reach</h3>${tile('Standard fare', standard)}${tile('Reduced fare', '$1.00')}${tile('Fare for Mobility patrons', 'Free')}${tile('Children', 'Free')}
+<h3 class="_heading_16rw8_7 _subsectionHeading_16rw8_44 _subsectionHeading_lj8pv_30">Streetcar</h3>${tile('Regular fare', '$1.00')}
+<h3 class="_heading_16rw8_7 _subsectionHeading_16rw8_44 _subsectionHeading_lj8pv_30">MARTA Mobility</h3>${tile('MARTA Mobility fare', '$4.00')}
+<h2 class="_heading_16rw8_7">Passes</h2>${tile('1-Day (24-hr) Pass', '$9.00')}${tile('7-Day Pass', '$23.75')}${tile('30-Day Pass', pass30)}${tile('Streetcar 1-Day (24-hr) Pass', '$3.00')}${tile('10-Trip Pass', '$25')}
+<p>Participating universities offer 30-Day Passes at discounted prices for students and faculty. Students can purchase these passes for $68.50</p>
+<script>window.__data = ["Standard fare","$1.00","Streetcar 1-Day (24-hr) Pass","$95",{"_43":48},"30-Day Pass","$23.75"];</script>
 </body></html>`;
 }
 
@@ -653,6 +671,54 @@ describe('parseCtaFareHtml', () => {
   });
 });
 
+describe('parseMartaFareHtml', () => {
+  it('Standard fare 2.50·30-Day Pass 95 를 읽는다 — Reduced 1·스트리트카 1·7-Day 23.75·대학 할인 68.50 아님 (ADR-116)', () => {
+    expect(parseMartaFareHtml(martaPage())).toEqual({ singleRide: 2.5, monthlyPass: 95 });
+  });
+
+  it('구역 제목 바로 뒤의 첫 타일도 이름만으로 읽는다 (제목과 이름이 붙지 않는다)', () => {
+    const html = martaPage().replace(/<h3[^>]*>Rail, Bus, Rapid, and MARTA Reach<\/h3>/, '');
+    expect(parseMartaFareHtml(html)).toEqual({ singleRide: 2.5, monthlyPass: 95 });
+  });
+
+  it('요금이 바뀐 페이지면 새 값을 읽는다', () => {
+    expect(parseMartaFareHtml(martaPage('$2.75', '$100.00'))).toEqual({ singleRide: 2.75, monthlyPass: 100 });
+  });
+
+  it('script 안 직렬화 데이터는 읽지 않는다', () => {
+    const html = martaPage().replace(/<h3[^>]*>Standard fare<\/h3>/, '<h3>Base fare</h3>');
+    expect(parseMartaFareHtml(html)).toEqual({ monthlyPass: 95 });
+  });
+
+  it('이름이 정확히 같은 타일만 읽는다 — 그 타일이 없으면 다른 타일로 대신하지 않는다', () => {
+    const html = martaPage().replace('>Standard fare<', '>Standard fare (Breeze)<').replace('>30-Day Pass<', '>30-Day Pass (Breeze)<');
+    expect(parseMartaFareHtml(html)).toEqual({});
+  });
+
+  it('같은 이름의 타일이 서로 다른 금액으로 두 번 나오면 읽지 않고, 같은 금액이면 읽는다', () => {
+    expect(parseMartaFareHtml(martaPage() + martaPage('$2.75', '$100'))).toEqual({});
+    expect(parseMartaFareHtml(martaPage() + martaPage())).toEqual({ singleRide: 2.5, monthlyPass: 95 });
+  });
+
+  it('금액을 못 읽는 타일·범위 밖 금액이면 그 값은 정하지 않는다', () => {
+    expect(parseMartaFareHtml(martaPage('Free', '$950'))).toEqual({});
+    expect(parseMartaFareHtml(martaPage('$2.50+', '$95'))).toEqual({ monthlyPass: 95 });
+  });
+
+  it('주석 처리된 타일은 읽지 않는다', () => {
+    const html = martaPage().replace('<h2 class="_heading_16rw8_7">Passes</h2>', '<!-- <h3>30-Day Pass</h3><span>$80</span> --><h2>Passes</h2>');
+    expect(parseMartaFareHtml(html)).toEqual({ singleRide: 2.5, monthlyPass: 95 });
+  });
+
+  it('빈 HTML: 빈 객체 반환', () => {
+    expect(parseMartaFareHtml('')).toEqual({});
+  });
+
+  it('일반 파서(parseFareHtml)는 이 페이지에서 1회 요금을 읽지 못한다 — 전용 파서가 필요한 이유', () => {
+    expect(parseFareHtml(martaPage(), 'MARTA').singleRide).toBeUndefined();
+  });
+});
+
 describe('parseFareHtml', () => {
   it('저소득층 정기권(Lifeline)을 일반 월 정기권으로 읽지 않는다', () => {
     const html = '<h3>Lifeline Pass</h3><p>Monthly pass for qualified customers on a limited income</p><b>$43.00</b>';
@@ -709,8 +775,9 @@ describe('parseFareHtml', () => {
 });
 
 describe('constants', () => {
-  it('CITY_CONFIGS: 8개 미국 도시', () => {
-    expect(Object.keys(CITY_CONFIGS)).toHaveLength(8);
+  it('CITY_CONFIGS: 9개 미국 도시', () => {
+    expect(Object.keys(CITY_CONFIGS)).toHaveLength(9);
+    expect(CITY_CONFIGS.atlanta).toBeDefined();
     expect(CITY_CONFIGS.chicago).toBeDefined();
     expect(CITY_CONFIGS.dallas).toBeDefined();
     expect(CITY_CONFIGS.austin).toBeDefined();
@@ -742,6 +809,20 @@ describe('constants', () => {
     expect(CITY_CONFIGS.dallas.agency).toBe('DART');
     expect(CITY_CONFIGS.austin.agency).toBe('CapMetro');
     expect(CITY_CONFIGS.chicago.agency).toBe('CTA');
+    expect(CITY_CONFIGS.atlanta.agency).toBe('MARTA');
+  });
+
+  it('애틀랜타 정적 값 — Standard fare 2.50·30-Day Pass 95, 택시 3.50 은 추정치로 근거 문서를 따로 남긴다 (ADR-116)', () => {
+    expect(CITY_CONFIGS.atlanta.staticFares).toEqual({ singleRide: 2.5, monthlyPass: 95, taxiBase: 3.5 });
+    expect(CITY_CONFIGS.atlanta).not.toHaveProperty('staticFields');
+    expect(CITY_CONFIGS.atlanta.agency).toBe('MARTA');
+    expect(CITY_CONFIGS.atlanta.fareUrl).toBe('https://itsmarta.com/ride/how-to-pay/fares-and-transfers');
+    expect(CITY_CONFIGS.atlanta.taxiSource).toEqual({
+      category: 'transport',
+      name: 'Atlanta City Council 택시 요금 인상 안내 (조례 23-O-1235, 2023-06) — 원문은 확인하지 못함 (추정치)',
+      url: 'https://citycouncil.atlantaga.gov/Home/Components/News/News/3457/175',
+      accessedAt: '2026-12-23',
+    });
   });
 
   it('시카고 정적 값 — L 1회 2.50·30-Day Pass 75, 택시 3.25 는 추정치로 근거 문서를 따로 남긴다 (ADR-113)', () => {
@@ -789,6 +870,7 @@ describe('constants', () => {
     expect(SOURCE.name).toContain('DART');
     expect(SOURCE.name).toContain('CapMetro');
     expect(SOURCE.name).toContain('CTA');
+    expect(SOURCE.name).toContain('MARTA');
   });
 });
 
@@ -993,6 +1075,44 @@ describe('refresh (integration)', () => {
     ]);
   }, 30000);
 
+  it('애틀랜타: MARTA 페이지에서 1회·월 정기권을 읽고 warnings 없음 (ADR-116)', async () => {
+    fetchSpy.mockResolvedValue({ ok: true, status: 200, text: async () => martaPage() });
+
+    const result = await refreshUsTransit({ dryRun: true, cities: ['atlanta'] });
+
+    const newValue = (field: string) => result.changes.find((c: RefreshChange) => c.field === field)?.newValue;
+    expect(newValue('transport.singleRide')).toBe(2.5);
+    expect(newValue('transport.monthlyPass')).toBe(95);
+    expect(newValue('transport.taxiBase')).toBe(3.5);
+    expect(result.warnings).toEqual([]);
+    expect(result.errors).toEqual([]);
+    expect(String(fetchSpy.mock.calls[0]?.[0])).toBe('https://itsmarta.com/ride/how-to-pay/fares-and-transfers');
+  }, 30000);
+
+  it('애틀랜타: 1회 요금을 못 읽으면 정적 값 + warnings', async () => {
+    fetchSpy.mockResolvedValue({ ok: true, status: 200, text: async () => martaPage('See fare chart') });
+
+    const result = await refreshUsTransit({ dryRun: true, cities: ['atlanta'] });
+
+    expect((result.warnings ?? []).map((w: { reason: string }) => w.reason)).toEqual([
+      'MARTA fare parse failed (singleRide=none, monthlyPass=95), using static fallback',
+    ]);
+    expect(result.changes.find((c: RefreshChange) => c.field === 'transport.singleRide')?.newValue).toBe(2.5);
+  }, 30000);
+
+  it('애틀랜타: 택시 근거 문서(시의회 안내, 추정치)를 교통 출처에 함께 남기고 접속일은 확인한 날로 고정 (ADR-116)', async () => {
+    const result = await refreshUsTransit({ useStatic: true, cities: ['atlanta'] });
+
+    expect(result.cities).toEqual(['atlanta']);
+    const written = JSON.parse(fs.readFileSync(path.join(testDir, 'cities', 'atlanta.json'), 'utf-8'));
+    const today = new Date().toISOString().slice(0, 10);
+    expect(written.transport).toEqual({ singleRide: 2.5, monthlyPass: 95, taxiBase: 3.5 });
+    expect(written.sources).toEqual([
+      { category: 'transport', name: 'MARTA', url: 'https://itsmarta.com/ride/how-to-pay/fares-and-transfers', accessedAt: today },
+      { ...CITY_CONFIGS.atlanta.taxiSource },
+    ]);
+  }, 30000);
+
   it('시카고: CTA 페이지에서 1회·월 정기권을 읽고 warnings 없음 (ADR-113)', async () => {
     fetchSpy.mockResolvedValue({ ok: true, status: 200, text: async () => ctaPage() });
 
@@ -1104,10 +1224,11 @@ describe('refresh (integration)', () => {
     expect((result.warnings ?? [])[0]?.reason).toContain('MTA fare parse failed');
   }, 30000);
 
-  it('8개 도시 모두 갱신', async () => {
+  it('9개 도시 모두 갱신', async () => {
     const result = await refreshUsTransit({ dryRun: true, useStatic: true });
 
-    expect(result.cities).toHaveLength(8);
+    expect(result.cities).toHaveLength(9);
+    expect(result.cities).toContain('atlanta');
     expect(result.cities).toContain('chicago');
     expect(result.cities).toContain('dallas');
     expect(result.cities).toContain('austin');
