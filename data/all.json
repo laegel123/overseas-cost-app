@@ -112,11 +112,11 @@
         "restaurantMeal": 18,
         "cafe": 5.5,
         "groceries": {
-          "milk1L": 1.2,
-          "eggs12": 4.5,
+          "milk1L": 1.04,
+          "eggs12": 2.38,
           "rice1kg": 3.5,
-          "chicken1kg": 10,
-          "bread": 3.5,
+          "chicken1kg": 8.64,
+          "bread": 1.77,
           "onion1kg": 2.8,
           "apple1kg": 4.2,
           "ramen": 1.5
