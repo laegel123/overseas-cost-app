@@ -1,0 +1,84 @@
+{
+  "id": "atlanta",
+  "name": {
+    "ko": "애틀랜타",
+    "en": "Atlanta"
+  },
+  "country": "US",
+  "currency": "USD",
+  "region": "na",
+  "lastUpdated": "2026-12-23",
+  "rent": {
+    "share": null,
+    "studio": null,
+    "oneBed": null,
+    "twoBed": null
+  },
+  "food": {
+    "restaurantMeal": 18,
+    "cafe": 5.5,
+    "groceries": {
+      "milk1L": 1.2,
+      "eggs12": 4.5,
+      "rice1kg": 3.5,
+      "chicken1kg": 10,
+      "bread": 3.5,
+      "onion1kg": 2.8,
+      "apple1kg": 4.2,
+      "ramen": 1.5
+    }
+  },
+  "transport": {
+    "monthlyPass": 95,
+    "singleRide": 2.5,
+    "taxiBase": 3.5
+  },
+  "sources": [
+    {
+      "category": "transport",
+      "name": "MARTA",
+      "url": "https://itsmarta.com/ride/how-to-pay/fares-and-transfers",
+      "accessedAt": "2026-12-23"
+    },
+    {
+      "category": "transport",
+      "name": "Atlanta City Council 택시 요금 인상 안내 (조례 23-O-1235, 2023-06) — 원문은 확인하지 못함 (추정치)",
+      "url": "https://citycouncil.atlantaga.gov/Home/Components/News/News/3457/175",
+      "accessedAt": "2026-12-23"
+    },
+    {
+      "category": "food",
+      "name": "US BLS CPI + 정적 추정치",
+      "url": "https://www.bls.gov/cpi/",
+      "accessedAt": "2026-12-23"
+    },
+    {
+      "category": "tuition",
+      "name": "Georgia Tech · Emory 공식 국제학생 학비 페이지 (정적 추정치)",
+      "url": "https://finaid.gatech.edu/costs/undergraduate-costs",
+      "accessedAt": "2026-12-23"
+    },
+    {
+      "category": "visa",
+      "name": "미국 국무부 영사국 공식 비자 수수료 페이지 (정적 추정치)",
+      "url": "https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/fees.html",
+      "accessedAt": "2026-12-23"
+    }
+  ],
+  "tuition": [
+    {
+      "school": "Georgia Tech",
+      "level": "undergrad",
+      "annual": 37326
+    },
+    {
+      "school": "Emory",
+      "level": "undergrad",
+      "annual": 71448
+    }
+  ],
+  "visa": {
+    "studentApplicationFee": 185,
+    "workApplicationFee": 190
+  }
+}

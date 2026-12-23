@@ -1,0 +1,90 @@
+{
+  "id": "calgary",
+  "name": {
+    "ko": "캘거리",
+    "en": "Calgary"
+  },
+  "country": "CA",
+  "currency": "CAD",
+  "region": "na",
+  "lastUpdated": "2026-12-23",
+  "rent": {
+    "share": 889,
+    "studio": 1367,
+    "oneBed": 1576,
+    "twoBed": 1923
+  },
+  "food": {
+    "restaurantMeal": 21,
+    "cafe": 5.8,
+    "groceries": {
+      "milk1L": 3.25,
+      "eggs12": 5.24,
+      "rice1kg": 4.59,
+      "chicken1kg": 16.32,
+      "bread": 2.78,
+      "onion1kg": 3.75,
+      "apple1kg": 4.5,
+      "ramen": 1.4
+    }
+  },
+  "transport": {
+    "monthlyPass": 126,
+    "singleRide": 4,
+    "taxiBase": 4.5
+  },
+  "sources": [
+    {
+      "category": "transport",
+      "name": "Calgary Transit",
+      "url": "https://www.calgarytransit.com/fares---passes.html",
+      "accessedAt": "2026-12-23"
+    },
+    {
+      "category": "transport",
+      "name": "City of Calgary 택시 미터 요금 안내 — 첫 120m 최대 규정요금",
+      "url": "https://www.calgary.ca/taxis-ride-share/meter-rates.html",
+      "accessedAt": "2026-12-23"
+    },
+    {
+      "category": "food",
+      "name": "Adapted from Statistics Canada, Table 18-10-0245-01 (주 평균 소매가 · 라면·외식·카페는 정적 추정치)",
+      "url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810024501",
+      "accessedAt": "2026-12-23"
+    },
+    {
+      "category": "tuition",
+      "name": "UCalgary · Mount Royal University 공식 국제학생 학비 페이지 (정적 추정치)",
+      "url": "https://calendar.ucalgary.ca/pages/b15b7e973a234197aded0daf61f34b9a",
+      "accessedAt": "2026-12-23"
+    },
+    {
+      "category": "visa",
+      "name": "캐나다 이민·난민·시민권부(IRCC) 공식 비자 수수료 페이지 (정적 추정치)",
+      "url": "https://www.canada.ca/en/immigration-refugees-citizenship/services/study-canada/study-permit.html",
+      "accessedAt": "2026-12-23"
+    },
+    {
+      "category": "rent",
+      "name": "Adapted from Statistics Canada, Table 34-10-0133-01 (CMHC 평균 월세 · share 는 studio×0.65 추정)",
+      "url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3410013301",
+      "accessedAt": "2026-12-23"
+    }
+  ],
+  "tuition": [
+    {
+      "school": "UCalgary",
+      "level": "undergrad",
+      "annual": 32148
+    },
+    {
+      "school": "Mount Royal University",
+      "level": "undergrad",
+      "annual": 26710
+    }
+  ],
+  "visa": {
+    "studentApplicationFee": 150,
+    "workApplicationFee": 255
+  }
+}
