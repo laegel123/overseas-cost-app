@@ -158,11 +158,12 @@ describe('mapToRent', () => {
 });
 
 describe('constants', () => {
-  it('CITY_CONFIGS: 3개 캐나다 도시', () => {
-    expect(Object.keys(CITY_CONFIGS)).toHaveLength(3);
+  it('CITY_CONFIGS: 4개 캐나다 도시', () => {
+    expect(Object.keys(CITY_CONFIGS)).toHaveLength(4);
     expect(CITY_CONFIGS.vancouver).toBeDefined();
     expect(CITY_CONFIGS.toronto).toBeDefined();
     expect(CITY_CONFIGS.montreal).toBeDefined();
+    expect(CITY_CONFIGS.calgary).toBeDefined();
   });
 
   it('각 도시 설정에 필수 필드 포함', () => {
@@ -191,6 +192,11 @@ describe('constants', () => {
     expect(CITY_CONFIGS.montreal.vectors.bachelor).toBe('v3824429');
     expect(CITY_CONFIGS.montreal.vectors.oneBed).toBe('v3824617');
     expect(CITY_CONFIGS.montreal.vectors.twoBed).toBe('v3824805');
+
+    // geo 146 Calgary CMA — 2026-12-23 getSeriesInfoFromCubePidCoord 로 좌표 146.4.<unit> 마다 확인 (ADR-116).
+    expect(CITY_CONFIGS.calgary.vectors.bachelor).toBe('v3824422');
+    expect(CITY_CONFIGS.calgary.vectors.oneBed).toBe('v3824610');
+    expect(CITY_CONFIGS.calgary.vectors.twoBed).toBe('v3824798');
   });
 
   it('폐기 벡터 미사용: v1114266* 는 ARCHIVED 노동생산성 표를 가리킨다 (ADR-078)', () => {
@@ -201,10 +207,10 @@ describe('constants', () => {
     }
   });
 
-  it('벡터 9개 전부 고유 — 도시·unit 간 중복 매핑 없음', () => {
+  it('벡터 12개 전부 고유 — 도시·unit 간 중복 매핑 없음', () => {
     const all = Object.values(CITY_CONFIGS).flatMap((c) => Object.values(c.vectors));
-    expect(all).toHaveLength(9);
-    expect(new Set(all).size).toBe(9);
+    expect(all).toHaveLength(12);
+    expect(new Set(all).size).toBe(12);
   });
 
   it('SOURCE 정의: StatCan Open Licence 인용 형식 (ADR-076)', () => {
@@ -239,7 +245,7 @@ describe('refresh (integration)', () => {
     jest.useFakeTimers();
   });
 
-  it('정상 응답: 3개 도시 rent 매핑', async () => {
+  it('정상 응답: 4개 도시 rent 매핑', async () => {
     fetchSpy.mockResolvedValue({
       ok: true,
       status: 200,
@@ -279,6 +285,32 @@ describe('refresh (integration)', () => {
 
     expect(vancouverChanges.length).toBeGreaterThan(0);
     expect(torontoChanges.length).toBe(0);
+  }, 30000);
+
+  it('캘거리만 대상: 2026 조사값 → rent, 요청 벡터는 캘거리 3개뿐 (ADR-116)', async () => {
+    // 표 34-10-0133-01 의 2026 (10월 조사, 2026-12-21 공개) Calgary CMA Apartment 6+ 값 (2026-12-23 WDS 응답).
+    fetchSpy.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => [
+        { object: { vectorId: 3824610, vectorDataPoint: [{ value: '1576.0' }] } },
+        { object: { vectorId: 3824422, vectorDataPoint: [{ value: '1367.0' }] } },
+        { object: { vectorId: 3824798, vectorDataPoint: [{ value: '1923.0' }] } },
+      ],
+    });
+
+    const result = await refreshCaCmhc({ dryRun: true, cities: ['calgary'] });
+
+    const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).toEqual([
+      { vectorId: 3824422, latestN: 1 },
+      { vectorId: 3824610, latestN: 1 },
+      { vectorId: 3824798, latestN: 1 },
+    ]);
+    expect(result.errors).toEqual([]);
+    expect(result.cities).toEqual(['calgary']);
+    const byField = Object.fromEntries(result.changes.map((c: RefreshChange) => [c.field, c.newValue]));
+    expect(byField).toEqual({ 'rent.share': 889, 'rent.studio': 1367, 'rent.oneBed': 1576, 'rent.twoBed': 1923 });
   }, 30000);
 
   it('API 오류: errors에 추가', async () => {

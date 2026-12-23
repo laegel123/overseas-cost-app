@@ -34,6 +34,15 @@ export const UNIVERSITY_REGISTRY = {
     { school: 'Concordia', level: 'undergrad', url: 'https://www.concordia.ca/admissions/tuition-fees.html', staticAnnual: 22000 },
     { school: 'UdeM', level: 'graduate', url: 'https://www.umontreal.ca/', staticAnnual: 20000 },
   ],
+  // 캘거리는 학교 공식 페이지에서 직접 확인한 2026-27 학부 국제학생 금액만 쓴다 (2026-12-23 확인, ADR-116).
+  calgary: [
+    // 학사편람 P.1.1 International "Most Faculties" 과목당 $3,078.21 × 10과목(30 units) = 30,782.10 + P.1.2 일반 수수료
+    // (Fall·Winter 2학기 — 대학 수수료 437.77 × 2 · 학생회 67.50 × 2 · UPass 175.00 + 180.25) 1,365.79 = 32,147.89.
+    // 건강·치과 플랜과 기부금은 넣지 않는다 (시카고에서 학생 보험을 뺀 것과 같은 기준). Engineering·Haskayne 은 더 비싸다.
+    { school: 'UCalgary', level: 'undergrad', url: 'https://calendar.ucalgary.ca/pages/b15b7e973a234197aded0daf61f34b9a', staticAnnual: 32148 },
+    // 2026-27 International Year 1 (Bachelor of Arts·BBA 등) — Tuition $24,277 + Mandatory Fees $2,432.68, 학교가 적은 합계.
+    { school: 'Mount Royal University', level: 'undergrad', url: 'https://www.mtroyal.ca/academics/fees/pages/2026-27/international-student-tuition-max.php', staticAnnual: 26710 },
+  ],
   nyc: [
     { school: 'Columbia', level: 'undergrad', url: 'https://www.studentfinancialservices.columbia.edu/tuition-fees', staticAnnual: 65000 },
     { school: 'NYU', level: 'undergrad', url: 'https://www.nyu.edu/admissions/tuition-and-financial-aid.html', staticAnnual: 60000 },
@@ -79,6 +88,14 @@ export const UNIVERSITY_REGISTRY = {
     // Bursar Tuition and Fees 2026-27 College — College (Flat-Rate) $25,320/분기 + 분기 fees (Student Services $559 ·
     // U-Pass $106 · Class $240) × 3분기 = 75,960 + 2,715. 학생 건강보험(USHIP)은 넣지 않는다. 사립이라 거주 구분 없음.
     { school: 'UChicago', level: 'undergrad', url: 'https://bursar.uchicago.edu/tuition-and-fees/tuition-and-fees-2026-27/tuition-and-fees-2026-27-college', staticAnnual: 78675 },
+  ],
+  // 애틀랜타도 학교 공식 페이지에서 직접 확인한 2026-27 학부 국제학생(비거주) 금액만 쓴다 (2026-12-23 확인, ADR-116).
+  atlanta: [
+    // 2026-2027 Cost of Attendance, First-Year Out of Country — Tuition $35,610 + Mandatory Student Fees $1,716.
+    { school: 'Georgia Tech', level: 'undergrad', url: 'https://finaid.gatech.edu/costs/undergraduate-costs', staticAnnual: 37326 },
+    // 2026-2027 Total Undergraduate Student Charges — Tuition $70,300 + Activity $274 + Athletic $562 + Health & Wellness $312.
+    // 사립이라 거주 구분 없음. 학생 건강보험은 넣지 않는다.
+    { school: 'Emory', level: 'undergrad', url: 'https://studentfinancials.emory.edu/_includes/documents/website_eu_bot_2026-2027-tuition-and-fee-schedule_final-3_updated-7.16.26.pdf', staticAnnual: 71448 },
   ],
   london: [
     { school: 'Imperial College', level: 'undergrad', url: 'https://www.imperial.ac.uk/study/fees-and-funding/tuition-fees/', staticAnnual: 38000 },

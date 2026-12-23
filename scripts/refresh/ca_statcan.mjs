@@ -1,7 +1,7 @@
 /**
  * scripts/refresh/ca_statcan.mjs
  *
- * Statistics Canada 월별 품목 평균 소매가 → vancouver/toronto/montreal 식재료 갱신 (ADR-098).
+ * Statistics Canada 월별 품목 평균 소매가 → vancouver/toronto/montreal/calgary 식재료 갱신 (ADR-098).
  *
  * 출처: Statistics Canada, Table 18-10-0245-01 "Monthly average retail prices for selected products"
  * API: StatCan WDS `getDataFromVectorsAndLatestNPeriods` (POST). API 키 불필요.
@@ -46,6 +46,15 @@ export const CITY_CONFIGS = {
     currency: 'CAD',
     region: 'na',
     province: 'Quebec',
+  },
+  // 캘거리 = 앨버타 주 평균 (에드먼턴 등 포함, 도시 값이 아니다 — ADR-116).
+  calgary: {
+    id: 'calgary',
+    name: { ko: '캘거리', en: 'Calgary' },
+    country: 'CA',
+    currency: 'CAD',
+    region: 'na',
+    province: 'Alberta',
   },
 };
 
@@ -98,6 +107,16 @@ export const AVERAGE_PRICE_VECTORS = {
     onion1kg: 1159447169,
     apple1kg: 1159447155,
   },
+  // 앨버타 (geo 9). 2026-12-23 `getSeriesInfoFromCubePidCoord` 로 7개 모두 지역·품목명을 확인했다 (ADR-116).
+  calgary: {
+    milk1L: 1159447307,
+    eggs12: 1159447314,
+    rice1kg: 1458870234,
+    chicken1kg: 1159447302,
+    bread: 1353834658,
+    onion1kg: 1159447329,
+    apple1kg: 1159447315,
+  },
 };
 
 // 라면·외식·카페는 항상 이 값. 나머지 7개 품목은 도시 파일이 없는데 StatCan 값도 없을 때만 쓴다.
@@ -137,6 +156,20 @@ export const STATIC_PRICES = {
     ramen: 1.3,
     restaurantMeal: 19,
     cafe: 5.5,
+  },
+  // 라면·외식·카페는 공공 가격 출처가 없어 토론토와 같은 정적 추정치를 쓴다 (주인 결정, ADR-116).
+  // 나머지 7개는 StatCan 값을 한 번도 받지 못했을 때만 쓰는 값이라 역시 토론토 값을 둔다.
+  calgary: {
+    milk1L: 3.2,
+    eggs12: 4.4,
+    rice1kg: 3.6,
+    chicken1kg: 14.5,
+    bread: 3.4,
+    onion1kg: 2.6,
+    apple1kg: 4.3,
+    ramen: 1.4,
+    restaurantMeal: 21,
+    cafe: 5.8,
   },
 };
 
@@ -253,7 +286,7 @@ async function fetchAveragePrices(cityIds) {
  */
 
 /**
- * StatCan 평균 소매가 → 3개 캐나다 도시 식재료 갱신 + 정적 추정치 라면·외식·카페.
+ * StatCan 평균 소매가 → 4개 캐나다 도시 식재료 갱신 + 정적 추정치 라면·외식·카페.
  * @param {{dryRun?: boolean, cities?: string[], useStatic?: boolean}} [opts]
  * @returns {Promise<RefreshResult>}
  */

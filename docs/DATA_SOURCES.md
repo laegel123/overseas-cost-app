@@ -957,6 +957,85 @@ ADR-113 으로 추가 (2026-12-21).
 
 ---
 
+## 25. 캘거리 (CAD)
+
+ADR-116 으로 추가 (2026-12-23).
+
+### 임차료
+
+- Statistics Canada Table 34-10-0133-01 (CMHC 평균 월세 원자료, StatCan WDS 벡터 API 수신) — Calgary CMA (geo 146), https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3410013301
+- 방법: `Apartment structures of six units and over` 평균 임대료 — bachelor `v3824422` → studio, 1BR `v3824610` → oneBed, 2BR `v3824798` → twoBed (2026-10 조사 1,367 / 1,576 / 1,923). `share` 는 `studio × 0.65` 추정 (다른 캐나다 도시와 같은 기준 — ADR-078, ADR-059)
+- 자동화: `ca_cmhc.mjs`
+
+### 식재료·외식
+
+- 식재료: Statistics Canada Table 18-10-0245-01 — **Alberta 주 평균** (에드먼턴 등 포함, 다른 캐나다 도시와 같은 품목·환산, ADR-098). 벡터: 우유 1159447307 · 달걀 1159447314 · 쌀 1458870234 · 닭가슴살 1159447302 · 식빵 1353834658 · 양파 1159447329 · 사과 1159447315
+- `ramen`·`restaurantMeal`·`cafe` 는 공공 가격 출처가 없어 **토론토 정적 추정치(1.4 · 21 · 5.8)** 를 그대로 쓴다 (주인 결정, ADR-116)
+- 자동화: `ca_statcan.mjs`
+
+### 교통 — Calgary Transit
+
+- **출처**: Calgary Transit 요금 페이지
+- **URL**: https://www.calgarytransit.com/fares---passes.html (서버 렌더 HTML 표)
+- **자동화**: `ca_calgary_transit.mjs` (ADR-116)
+- **방법**: 제목이 "Fares" 인 표의 Adult 행 `Cash Fares` 칸 = `singleRide` (지금 4.00), 제목이 "Passes" 인 표의 Adult 행 `Monthly Pass` 칸 = `monthlyPass` (지금 126.00). 칸 안 기울임 예고 문구 "($4.15 effective Jan 1, 2027)"·"($131.00 …)" 의 금액은 읽지 않는다
+- **2027-01-01 인상**: 1회 4.15, 월 131. 페이지가 새 요금으로 바뀌면 파서가 새 값을 읽는다. 정기 실행은 2027-01-02 09:00 UTC 다 (AUTOMATION.md §4.3)
+- `taxiBase` = 4.50 — City of Calgary 택시 미터 요금 안내(https://www.calgary.ca/taxis-ride-share/meter-rates.html)의 "첫 120m 최대 규정요금" (2026-12-23 확인). **최대** 요금이라 회사는 더 낮게 받을 수 있다. 교통 출처에 확인일 고정으로 함께 남긴다
+
+### 학비
+
+- University of Calgary: https://calendar.ucalgary.ca/pages/b15b7e973a234197aded0daf61f34b9a — 학사편람 P.1.1 International "Most Faculties" 과목당 3,078.21 × 10과목 = 30,782 + 일반 수수료(P.1.2, Fall·Winter 2학기 — 대학 수수료·학생회·UPass) 1,366 = **32,148**. 건강·치과 플랜과 기부금은 뺀다 (시카고에서 학생 보험을 뺀 것과 같은 기준)
+- Mount Royal University: https://www.mtroyal.ca/academics/fees/pages/2026-27/international-student-tuition-max.php — 2026-27 Year 1 수업료 24,277 + 필수 수수료 2,432.68 = **26,710** (학교가 적은 합계)
+- 자동화: `universities.mjs`
+
+### 세금
+
+- Canada federal + Alberta provincial brackets
+
+### 비자
+
+- 캐나다 공통 (`VISA_REGISTRY.CA`)
+
+---
+
+## 26. 애틀랜타 (USD)
+
+ADR-116 으로 추가 (2026-12-23).
+
+### 임차료
+
+- HUD FMR `Atlanta-Sandy Springs-Roswell, GA HUD Metro FMR Area` (HMFA `METRO12060M12060`). 같은 MSA 의 외곽 5개 카운티 FMR 지역(Butts·Haralson·Lumpkin·Meriwether·Morgan)은 쓰지 않는다 (ADR-116)
+- Census ACS 교차 검증(화면 미노출): CBSA 12060 Atlanta-Sandy Springs-Roswell, GA
+- 교외 카운티를 포함한 지역 값이라 시내 체감가보다 낮을 수 있다 (다른 미국 도시도 같은 구조)
+- 자동화: `us_hud.mjs` + `us_census.mjs`
+
+### 식재료·외식
+
+- BLS South region × 보정계수 **1.00** = BEA 2024 대도시 RPP(CBSA 12060 All items 100.047) ÷ 100 — 텍사스와 같은 규칙 (ADR-111·ADR-116)
+- 우유·달걀·식빵·닭가슴살 모두 South 시리즈(`APU0300…`) — 댈러스·오스틴과 같은 시리즈라 세 도시 차이는 보정계수뿐이다
+- 애틀랜타 대도시(`S35C`)·South Atlantic(`0350`) 식품 평균가 시리즈는 없다
+- 쌀·양파·사과·라면·외식·카페는 정적 추정치 × 1.00 이라 보정계수가 같은 시애틀과 값이 같다
+- 자동화: `us_bls.mjs`
+
+### 교통 — MARTA
+
+- URL: https://itsmarta.com/ride/how-to-pay/fares-and-transfers (서버 렌더 HTML 요금 타일)
+- 자동화: `us_transit.mjs` — 전용 파서 `parseMartaFareHtml` (ADR-116). 일반 파서는 이 페이지에서 1회 요금을 읽지 못한다
+- 방법: 요금 타일(`<h3>` 이름 + 바로 뒤 `<span>` 금액)에서 이름이 정확히 "Standard fare" 인 타일 = `singleRide` (지금 2.50, 3시간 환승 포함), "30-Day Pass" 타일 = `monthlyPass` (지금 95). Reduced·스트리트카·7-Day Pass 타일은 쓰지 않는다
+- `taxiBase` = 3.50 **추정치** — 2023-06 시의회 요금 인상 안내(조례 23-O-1235, 첫 1/8마일 요금)의 값이다. 시의회 안내 페이지(https://citycouncil.atlantaga.gov/Home/Components/News/News/3457/175)와 조례 원문이 자동 요청을 403 으로 막아 원문을 확인하지 못했다 (2026-12-23). 최소요금 10 은 앱에 넣지 않는다. 교통 출처에 안내 페이지를 확인일 고정으로 함께 남긴다 (ADR-116)
+
+### 학비
+
+- Georgia Tech: https://finaid.gatech.edu/costs/undergraduate-costs — 2026-27 First-Year Out of Country 수업료 35,610 + 필수 학생 수수료 1,716 = **37,326**
+- Emory: https://studentfinancials.emory.edu/_includes/documents/website_eu_bot_2026-2027-tuition-and-fee-schedule_final-3_updated-7.16.26.pdf — 2026-27 학부 수업료 70,300 + Activity 274 + Athletic 562 + Health & Wellness 312 = **71,448** (사립, 거주 구분 없음)
+- 자동화: `universities.mjs`
+
+### 세금/비자
+
+- 미국 공통
+
+---
+
 ## 부록 A — 자동화 스크립트 매핑
 
 > **`sources[].url` 은 도시별 실제 공공 출처를 가리킨다 (ADR-071).** `universities.mjs` / `visas.mjs` 는 모듈 상수 `SOURCE` 대신 `buildSource(cityId)` 로 도시별 디스크립터를 만든다 — 학비는 위 각 도시 §학비 절의 **첫 번째 대학 URL**, 비자는 §비자 절의 **정부 공식 페이지 URL** 이 그대로 기록되고, 출처명도 `UBC · SFU · BCIT 공식 국제학생 학비 페이지 (정적 추정치)` / `캐나다 이민·난민·시민권부(IRCC) 공식 비자 수수료 페이지 (정적 추정치)` 처럼 도시별로 구체화된다. 이전에는 두 카테고리 40개 출처가 모두 본 문서의 GitHub URL 을 가리켰다. 도시별 학비·비자 URL 을 수정할 때는 본 문서와 `scripts/refresh/{universities,visas}.mjs` 의 registry 를 함께 갱신한다 (registry 가 코드상 단일 출처).
@@ -967,6 +1046,7 @@ ADR-113 으로 추가 (2026-12-21).
 | 밴쿠버     | ca_cmhc          | ca_statcan      | ca_translink   | universities | static | visas |
 | 토론토     | ca_cmhc          | ca_statcan      | ca_ttc         | universities | static | visas |
 | 몬트리올   | ca_cmhc          | ca_statcan      | ca_stm         | universities | static | visas |
+| 캘거리     | ca_cmhc          | ca_statcan      | ca_calgary_transit | universities | static | visas |
 | 뉴욕       | us_hud·us_census | us_bls          | us_transit     | universities | static | visas |
 | LA         | us_hud·us_census | us_bls          | us_transit     | universities | static | visas |
 | SF Bay     | us_hud·us_census | us_bls          | us_transit     | universities | static | visas |
@@ -975,6 +1055,7 @@ ADR-113 으로 추가 (2026-12-21).
 | 댈러스     | us_hud·us_census | us_bls          | us_transit     | universities | static | visas |
 | 오스틴     | us_hud·us_census | us_bls          | us_transit     | universities | static | visas |
 | 시카고     | us_hud·us_census | us_bls          | us_transit     | universities | static | visas |
+| 애틀랜타   | us_hud·us_census | us_bls          | us_transit     | universities | static | visas |
 | 런던       | uk_ons           | uk_ons·static   | uk_tfl         | universities | static | visas |
 | 베를린     | de_destatis      | de_destatis     | de_transit     | universities | static | visas |
 | 뮌헨       | de_destatis      | de_destatis     | de_transit     | universities | static | visas |

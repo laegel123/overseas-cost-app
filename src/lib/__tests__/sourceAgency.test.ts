@@ -56,6 +56,30 @@ describe('resolveSourceAgency', () => {
     ).toEqual({ ko: '시카고시', en: 'City of Chicago' });
   });
 
+  it('캘거리 교통 출처 — Calgary Transit·캘거리시 택시 근거 문서 (ADR-116)', () => {
+    expect(
+      resolveSourceAgency({ name: 'Calgary Transit', url: 'https://www.calgarytransit.com/fares---passes.html' }),
+    ).toEqual({ ko: '캘거리 교통공사', en: 'Calgary Transit' });
+    expect(
+      resolveSourceAgency({
+        name: 'City of Calgary 택시 미터 요금 안내 — 첫 120m 최대 규정요금',
+        url: 'https://www.calgary.ca/taxis-ride-share/meter-rates.html',
+      }),
+    ).toEqual({ ko: '캘거리시', en: 'City of Calgary' });
+  });
+
+  it('애틀랜타 교통 출처 — MARTA·애틀랜타시(시의회) 택시 근거 문서 (ADR-116)', () => {
+    expect(
+      resolveSourceAgency({ name: 'MARTA', url: 'https://itsmarta.com/ride/how-to-pay/fares-and-transfers' }),
+    ).toEqual({ ko: '애틀랜타 교통공사', en: 'MARTA' });
+    expect(
+      resolveSourceAgency({
+        name: 'Atlanta City Council 택시 요금 인상 안내 (조례 23-O-1235, 2023-06) — 원문은 확인하지 못함 (추정치)',
+        url: 'https://citycouncil.atlantaga.gov/Home/Components/News/News/3457/175',
+      }),
+    ).toEqual({ ko: '애틀랜타시', en: 'City of Atlanta' });
+  });
+
   it('도메인 끝이 우연히 같은 다른 호스트는 대응하지 않는다', () => {
     expect(resolveSourceAgency({ name: 'Fake', url: 'https://notbls.gov/' })).toEqual({
       ko: 'Fake',
@@ -122,12 +146,13 @@ describe('resolveSourceAgencies', () => {
   });
 });
 
-describe('실데이터 — 24개 도시의 식비 출처는 모두 표에 있다', () => {
+describe('실데이터 — 26개 도시의 식비 출처는 모두 표에 있다', () => {
   const EXPECTED: Record<string, string[]> = {
     seoul: ['한국소비자원', '통계청'],
     vancouver: ['캐나다 통계청'],
     toronto: ['캐나다 통계청'],
     montreal: ['캐나다 통계청'],
+    calgary: ['캐나다 통계청'],
     nyc: ['미국 노동통계국'],
     la: ['미국 노동통계국'],
     sf: ['미국 노동통계국'],
@@ -136,6 +161,7 @@ describe('실데이터 — 24개 도시의 식비 출처는 모두 표에 있다
     dallas: ['미국 노동통계국'],
     austin: ['미국 노동통계국'],
     chicago: ['미국 노동통계국'],
+    atlanta: ['미국 노동통계국'],
     london: ['영국 통계청'],
     berlin: ['독일 연방통계청'],
     munich: ['독일 연방통계청'],
@@ -164,7 +190,7 @@ describe('실데이터 — 24개 도시의 식비 출처는 모두 표에 있다
   });
 });
 
-describe('실데이터 — 24개 도시의 월세·교통·비자 출처는 모두 표에 있다 (ADR-103)', () => {
+describe('실데이터 — 26개 도시의 월세·교통·비자 출처는 모두 표에 있다 (ADR-103)', () => {
   type Expected = { rent: string[]; transport: string[]; visa: string[] };
 
   // 서울 비자는 데이터에 출처가 없다 (한국 거주 기준 — 비자 비용이 0원, ADR-089).
@@ -177,6 +203,12 @@ describe('실데이터 — 24개 도시의 월세·교통·비자 출처는 모�
     montreal: {
       rent: ['캐나다 통계청'],
       transport: ['몬트리올 광역교통청'],
+      visa: ['캐나다 이민부'],
+    },
+    // 캘거리 택시 기본요금은 시 택시 미터 요금 안내를 근거 문서로 따로 남긴다 (ADR-116).
+    calgary: {
+      rent: ['캐나다 통계청'],
+      transport: ['캘거리 교통공사', '캘거리시'],
       visa: ['캐나다 이민부'],
     },
     nyc: {
@@ -219,6 +251,12 @@ describe('실데이터 — 24개 도시의 월세·교통·비자 출처는 모�
     chicago: {
       rent: ['미국 주택도시개발부', '미국 인구조사국'],
       transport: ['시카고 교통공사', '시카고시'],
+      visa: ['미국 국무부'],
+    },
+    // 애틀랜타 택시 기본요금은 시의회 요금 인상 안내를 근거 문서(원문 미확인 추정치)로 따로 남긴다 (ADR-116).
+    atlanta: {
+      rent: ['미국 주택도시개발부', '미국 인구조사국'],
+      transport: ['애틀랜타 교통공사', '애틀랜타시'],
       visa: ['미국 국무부'],
     },
     london: { rent: ['영국 통계청'], transport: ['런던 교통공사'], visa: ['영국 정부'] },

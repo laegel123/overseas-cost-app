@@ -37,6 +37,14 @@ describe('SOURCE_TO_CITIES', () => {
     expect(CITY_TO_SOURCES.chicago).toEqual(['us_hud', 'us_census', 'us_bls', 'us_cta', 'universities', 'visas']);
   });
 
+  it('캘거리: 캐나다 공통 출처(CMHC·StatCan) + Calgary Transit + 대학·비자 (ADR-116)', () => {
+    expect(CITY_TO_SOURCES.calgary).toEqual(['ca_cmhc', 'ca_statcan', 'ca_calgary_transit', 'universities', 'visas']);
+  });
+
+  it('애틀랜타: 미국 공통 출처(HUD·Census·BLS) + MARTA + 대학·비자 (ADR-116)', () => {
+    expect(CITY_TO_SOURCES.atlanta).toEqual(['us_hud', 'us_census', 'us_bls', 'us_marta', 'universities', 'visas']);
+  });
+
   it('대학 출처는 모든 해외 도시 포함', () => {
     expect(SOURCE_TO_CITIES.universities!.length).toBeGreaterThanOrEqual(20);
     expect(SOURCE_TO_CITIES.universities!).not.toContain('seoul');
@@ -73,9 +81,9 @@ describe('CITY_TO_SOURCES', () => {
 });
 
 describe('ALL_CITIES', () => {
-  it('24개 도시 (서울 + 23, ADR-111·ADR-113)', () => {
-    expect(ALL_CITIES).toHaveLength(24);
-    expect(ALL_CITIES).toEqual(expect.arrayContaining(['dallas', 'austin', 'chicago']));
+  it('26개 도시 (서울 + 25, ADR-111·ADR-113·ADR-116)', () => {
+    expect(ALL_CITIES).toHaveLength(26);
+    expect(ALL_CITIES).toEqual(expect.arrayContaining(['dallas', 'austin', 'chicago', 'calgary', 'atlanta']));
   });
 
   it('서울 포함', () => {

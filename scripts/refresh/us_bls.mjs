@@ -1,7 +1,7 @@
 /**
  * scripts/refresh/us_bls.mjs
  *
- * US BLS (Bureau of Labor Statistics) CPI → 8개 미국 도시 food 갱신.
+ * US BLS (Bureau of Labor Statistics) CPI → 9개 미국 도시 food 갱신.
  *
  * 출처: US BLS Average Retail Food Prices + CPI by Region
  * API: https://api.bls.gov/publicAPI/v2/timeseries/data/
@@ -96,6 +96,18 @@ export const CITY_CONFIGS = {
     region: 'na',
     blsRegion: 'midwest',
     adjustmentFactor: 1.04,
+  },
+  // 애틀랜타(조지아)는 텍사스와 같은 BLS South 권역 — 대도시(S35C)·소권역(South Atlantic 0350) 식품 평균가 시리즈가 없다.
+  // 보정계수도 같은 규칙: BEA 2024 대도시 RPP(All items) ÷ 100 반올림 (CBSA 12060 = 100.047 — BEA
+  // MARPP_MSA_2008_2025.csv, 2026-12-23 확인) → 1.00 (ADR-116). 정적 품목·외식·카페는 계수가 같은 시애틀과 값이 같다.
+  atlanta: {
+    id: 'atlanta',
+    name: { ko: '애틀랜타', en: 'Atlanta' },
+    country: 'US',
+    currency: 'USD',
+    region: 'na',
+    blsRegion: 'south',
+    adjustmentFactor: 1.00,
   },
 };
 
@@ -336,7 +348,7 @@ export function mapToGroceries(blsData, seriesIds, adjustmentFactor) {
  */
 
 /**
- * BLS → 8개 미국 도시 food 갱신.
+ * BLS → 9개 미국 도시 food 갱신.
  * @param {{dryRun?: boolean, cities?: string[], useStatic?: boolean}} [opts]
  * @returns {Promise<RefreshResult>}
  */

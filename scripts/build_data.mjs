@@ -6,7 +6,7 @@
  *   node scripts/build_data.mjs
  *   node scripts/build_data.mjs --keep-generated-at   # 자동 PR 용 (ADR-095)
  *
- * 1. data/cities/*.json 24개 수집 (없으면 시드 fallback)
+ * 1. data/cities/*.json 26개 수집 (없으면 시드 fallback)
  * 2. 각 파일 스키마 검증
  * 3. data/all.json 생성 (원본 — GitHub raw 로 배포되어 앱이 fetch)
  * 4. data/seed/all.json 을 동일 내용으로 갱신 (앱 번들 fallback)
@@ -15,7 +15,7 @@
  * ADR-074 (ADR-045 supersede): 시드는 실 도시 데이터 전체를 담는다.
  * 구버전은 fixture 2개 (seoul + vancouver) 로 고정돼 있어, 네트워크 실패 시 앱이
  * 21개 → 2개로 퇴행했다. 이제 본 스크립트가 all.json 과 시드를 함께 써서
- * fallback 바닥을 전 도시(현재 24개)로 끌어올린다 (번들 +~50KB).
+ * fallback 바닥을 전 도시(현재 26개)로 끌어올린다 (번들 +~50KB).
  *
  * 단, data/cities 가 비어 시드를 소스로 읽은 경우에는 시드를 다시 쓰지 않는다
  * (자기 참조 — 새로 실릴 내용이 없다).
@@ -98,9 +98,9 @@ async function main() {
   if (cityCount === 0) {
     throw new Error('No city data found');
   }
-  // 출시 도시 = 24 (서울 + PRD v1.0 의 20 + 댈러스·오스틴 ADR-111 + 시카고 ADR-113). 미만이면 불완전 배포 경고
-  // (CI 가 fail 까지는 아님 — partial PR 허용).
-  const V1_CITY_COUNT = 24;
+  // 출시 도시 = 26 (서울 + PRD v1.0 의 20 + 댈러스·오스틴 ADR-111 + 시카고 ADR-113 + 캘거리·애틀랜타 ADR-116).
+  // 미만이면 불완전 배포 경고 (CI 가 fail 까지는 아님 — partial PR 허용).
+  const V1_CITY_COUNT = 26;
   if (cityCount < V1_CITY_COUNT) {
     console.warn(
       `WARN: Built ${cityCount} cities, expected ${V1_CITY_COUNT} for v1.0. Incomplete data deployment.`,

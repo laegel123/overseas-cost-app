@@ -3,15 +3,16 @@ import { parseAllCitiesText, validateAllJson } from '@/lib/citySchema';
 import allJson from '../../data/all.json';
 import seedJson from '../../data/seed/all.json';
 
-// 서울 + 해외 23 도시 (PRD v1.0 의 20 + 댈러스·오스틴 ADR-111 + 시카고 ADR-113). build_data.mjs 가 all.json 과 시드를 함께 쓴다.
-const V1_CITY_COUNT = 24;
+// 서울 + 해외 25 도시 (PRD v1.0 의 20 + 댈러스·오스틴 ADR-111 + 시카고 ADR-113 + 캘거리·애틀랜타 ADR-116).
+// build_data.mjs 가 all.json 과 시드를 함께 쓴다.
+const V1_CITY_COUNT = 26;
 
 describe('data/seed/all.json (실데이터 시드, ADR-074)', () => {
   it('schemaVersion === 1', () => {
     expect(seedJson.schemaVersion).toBe(1);
   });
 
-  it('출시 도시 24개 전부 포함 — 오프라인 fallback 이 퇴행하지 않는다', () => {
+  it('출시 도시 26개 전부 포함 — 오프라인 fallback 이 퇴행하지 않는다', () => {
     // ADR-074 의 핵심 계약. 구 시드는 fixture 2개뿐이라 네트워크 실패 시
     // 앱이 21개 → 2개로 무너졌다.
     expect(Object.keys(seedJson.cities)).toHaveLength(V1_CITY_COUNT);

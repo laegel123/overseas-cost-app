@@ -58,6 +58,9 @@ const AGENCY_BY_HOST: Record<string, { ko: string; en: string }> = {
   'translink.ca': { ko: '트랜스링크', en: 'TransLink' },
   'ttc.ca': { ko: '토론토 교통공사', en: 'TTC' },
   'artm.quebec': { ko: '몬트리올 광역교통청', en: 'ARTM' },
+  'calgarytransit.com': { ko: '캘거리 교통공사', en: 'Calgary Transit' },
+  // 캘거리 택시 기본요금의 근거 문서 (시 택시 미터 요금 안내 — 최대 규정요금, ADR-116).
+  'calgary.ca': { ko: '캘거리시', en: 'City of Calgary' },
   'mta.info': { ko: '뉴욕 교통공사', en: 'MTA' },
   'metro.net': { ko: 'LA 메트로', en: 'LA Metro' },
   'sfmta.com': { ko: '샌프란시스코 교통국', en: 'SFMTA' },
@@ -70,6 +73,9 @@ const AGENCY_BY_HOST: Record<string, { ko: string; en: string }> = {
   'transitchicago.com': { ko: '시카고 교통공사', en: 'CTA' },
   // 시카고 택시 기본요금의 근거 문서 (시 BACP 택시 요금 안내 — 추정치, ADR-113).
   'chicago.gov': { ko: '시카고시', en: 'City of Chicago' },
+  'itsmarta.com': { ko: '애틀랜타 교통공사', en: 'MARTA' },
+  // 애틀랜타 택시 기본요금의 근거 문서 (시의회 요금 인상 안내 — 원문 미확인 추정치, ADR-116).
+  'atlantaga.gov': { ko: '애틀랜타시', en: 'City of Atlanta' },
   'tfl.gov.uk': { ko: '런던 교통공사', en: 'Transport for London' },
   'bvg.de': { ko: '베를린 교통공사', en: 'BVG' },
   'mvv-muenchen.de': { ko: '뮌헨 교통연합', en: 'MVV' },
