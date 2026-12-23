@@ -35,71 +35,152 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-const VALID_FARE_HTML = `
+// 2026-12-23 translink.ca/transit-fares/pricing-and-fare-zones 의 요금 카드 마크업을 본뜬 픽스처. 카드마다 제목(h4)
+// 아래에 `1-Zone: $X` 문단이 있고, 그 앞 HTML 주석에 지난 인상 때의 요금표("Current Fares / July 1 Fares")가 남아 있다.
+// 예전 파서는 이 페이지에서 "Adult Fares" 안내 카드 뒤 첫 금액인 현금가 3.50 을 1회 요금으로 잡았다.
+function fareCard(title: string, rows: [string, string][]): string {
+  const commented = rows
+    .map(([zone, price]) => `
+        <tr>
+            <td>${zone}</td>
+            <td>${price}</td>
+            <td><em>${price}</em></td>
+        </tr>`)
+    .join('');
+  const visible = rows.map(([zone, price]) => `<p>${zone}: ${price}</p>`).join('\n');
+  return `
+<article data-infocard-name="${title}" class="InfoCard storyCardCTAPromoInfoCardTheme layoutItemContent">
+  <div role="presentation" class="Background">
+  </div>
+  <header class="Header"><h4>${title}</h4></header>
+  <section class="ImageMain"></section>
+  <section class="CopyMain">
+    <!-- <div style="overflow-x: auto; width: 100%;">
+<table>
+    <thead>
+        <tr>
+            <th>Zone</th>
+            <th>Current Fares</th>
+            <th>July 1 Fares</th>
+        </tr>
+    </thead>
+    <tbody>${commented}
+    </tbody>
+</table>
+</div>
+-->
+${visible}
+  </section>
+  <div class="CTALinkContainer "><a role="button" href="/home" ></a> </div>
+</article>`;
+}
+
+function buildFareHtml({ storedValueAdult = '$2.85', monthlyAdult = '$117.20' }: { storedValueAdult?: string; monthlyAdult?: string } = {}): string {
+  return `
 <html>
 <body>
-  <h2>Transit Fares</h2>
-  <p>Adult Fare: $3.35</p>
-  <p>1-Zone Monthly Pass: $104.00</p>
+  <article data-infocard-name="Adult Fares" class="InfoCard largeIconContentCTAInfoCardTheme layoutItemContent">
+    <header class="Header"><h3>Adult Fares</h3></header>
+    <section class="CopyMain">
+      <p>Adult fares are our standard fares that are applicable for most individuals aged 19 to 64.</p>
+    </section>
+  </article>
+  <article data-infocard-name="Concession Fares" class="InfoCard largeIconContentCTAInfoCardTheme layoutItemContent">
+    <header class="Header"><h3>Concession Fares</h3></header>
+    <section class="CopyMain">
+      <p>Concession fares are discounted fares available for the following customers:</p>
+    </section>
+  </article>
+  <header class="Header"><h3>Cash Fares</h3></header>
+  <section class="CopyMain"><p>You may purchase a Compass Ticket at cash rate from Compass Vending Machines.</p></section>
+  ${fareCard('Adult Cash Fares', [['1-Zone', '$3.50'], ['2-Zone', '$5.10'], ['3-Zone', '$6.70']])}
+  ${fareCard('Concession Cash Fares', [['1-Zone', '$2.30'], ['2-Zone', '$3.40'], ['3-Zone', '$4.60']])}
+  <header class="Header"><h3>Stored Value (Compass Card)</h3></header>
+  <section class="CopyMain"><p>You may load $5 or more on your Compass Card as Stored Value.</p></section>
+  ${fareCard('Stored Value Adult Fares', [['1-Zone', storedValueAdult], ['2-Zone', '$4.20'], ['3-Zone', '$5.40']])}
+  ${fareCard('Stored Value Concession Fares', [['1-Zone', '$2.30'], ['2-Zone', '$3.40'], ['3-Zone', '$4.60']])}
+  <header class="Header"><h3>Monthly Pass (Compass Card)</h3></header>
+  ${fareCard('Adult Monthly Pass', [['1-Zone', monthlyAdult], ['2-Zone', '$156.70'], ['3-Zone', '$211.65']])}
+  ${fareCard('Concession Monthly Pass', [['All Zones', '$66.95']])}
+  <header class="Header"><h3>DayPass (Compass Card/Ticket)</h3></header>
+  ${fareCard('Adult DayPass', [['All Zones', '$12.55']])}
+  ${fareCard('Contactless Payment Fares', [['1-Zone', '$3.50'], ['2-Zone', '$5.10'], ['3-Zone', '$6.70']])}
+</body>
+</html>
+`;
+}
+
+// 2026-12-23 translink.ca/transit-fares (안내 허브) 처럼 금액이 하나도 없는 페이지. 예전 파서가 받던 주소다.
+const HUB_HTML = `
+<html>
+<body>
+  <h1>Fares</h1>
+  <article data-infocard-name="Pricing and Fare Zones" class="InfoCard indexLinkInfoCardTheme layoutItemContent">
+    <header class="Header"><h4>Pricing and Fare Zones</h4></header>
+    <section class="CopyMain">
+      <p>Learn how much a single trip costs, as well as all about fare zones, prices, and concession fares. </p>
+    </section>
+    <a role="button" href="/transit-fares/pricing-and-fare-zones">Pricing and Fare Zones</a>
+  </article>
+  <article data-infocard-name="Compass Card " class="InfoCard indexLinkInfoCardTheme layoutItemContent">
+    <header class="Header"><h4>Compass Card </h4></header>
+    <section class="CopyMain">
+      <p>Learn more about fares and transit passes, concession fares, and available payment methods for Compass Card.</p>
+    </section>
+  </article>
 </body>
 </html>
 `;
 
 describe('parseFareHtml', () => {
-  it('정상 HTML 파싱: 1회권 + 월정기권 (CAD 단위)', () => {
-    const fares = parseFareHtml(VALID_FARE_HTML);
-    expect(fares.singleRide).toBe(3.35);
-    expect(fares.monthlyPass).toBe(104);
+  it('지금 요금 페이지: Compass Stored Value 성인 1-Zone 2.85, 성인 월 정기권 1-Zone 117.20', () => {
+    expect(parseFareHtml(buildFareHtml())).toEqual({ singleRide: 2.85, monthlyPass: 117.2 });
   });
 
-  it('빈 HTML: 빈 객체 반환', () => {
-    const fares = parseFareHtml('');
+  it('현금가 3.50·할인 요금 2.30·2-Zone 요금·할인 정기권 66.95 는 쓰지 않는다', () => {
+    const fares = parseFareHtml(buildFareHtml());
+    expect(fares.singleRide).not.toBe(3.5);
+    expect(fares.singleRide).not.toBe(2.3);
+    expect(fares.monthlyPass).not.toBe(156.7);
+    expect(fares.monthlyPass).not.toBe(66.95);
+  });
+
+  it('요금이 바뀌면 따라간다', () => {
+    const fares = parseFareHtml(buildFareHtml({ storedValueAdult: '$2.95', monthlyAdult: '$121.00' }));
+    expect(fares).toEqual({ singleRide: 2.95, monthlyPass: 121 });
+  });
+
+  it('HTML 주석 속 값은 읽지 않는다', () => {
+    const html = buildFareHtml().replace(
+      '<p>1-Zone: $2.85</p>',
+      '<!-- <p>1-Zone: $2.70</p> -->\n<p>1-Zone: $2.85</p>',
+    );
+    expect(parseFareHtml(html).singleRide).toBe(2.85);
+  });
+
+  it('Stored Value 성인 카드가 없으면 현금·비접촉 요금으로 넘어가지 않는다', () => {
+    const html = buildFareHtml().replace('<h4>Stored Value Adult Fares</h4>', '<h4>Stored Value Fares</h4>');
+    const fares = parseFareHtml(html);
     expect(fares.singleRide).toBeUndefined();
-    expect(fares.monthlyPass).toBeUndefined();
+    expect(fares.monthlyPass).toBe(117.2);
   });
 
-  it('1회권만 있는 경우', () => {
-    const html = '<p>Adult Fare: $3.50</p>';
-    const fares = parseFareHtml(html);
-    expect(fares.singleRide).toBe(3.5);
-    expect(fares.monthlyPass).toBeUndefined();
+  it('금액 없는 안내 허브 페이지: 빈 객체', () => {
+    expect(parseFareHtml(HUB_HTML)).toEqual({});
   });
 
-  it('월정기권만 있는 경우', () => {
-    const html = '<p>Monthly Pass: $110.00</p>';
-    const fares = parseFareHtml(html);
-    expect(fares.singleRide).toBeUndefined();
-    expect(fares.monthlyPass).toBe(110);
+  it('빈 HTML: 빈 객체', () => {
+    expect(parseFareHtml('')).toEqual({});
   });
 
-  it('비정상적인 값 무시 (1회권 > $10)', () => {
-    const html = '<p>Adult Fare: $15.00</p>';
-    const fares = parseFareHtml(html);
-    expect(fares.singleRide).toBeUndefined();
-  });
-
-  it('비정상적인 값 무시 (월정기권 > $300)', () => {
-    const html = '<p>Monthly Pass: $350.00</p>';
-    const fares = parseFareHtml(html);
-    expect(fares.monthlyPass).toBeUndefined();
-  });
-
-  it('다양한 패턴 인식', () => {
-    const html1 = '<p>Zone 1: $3.25</p>';
-    const html2 = '<p>$3.40 per ride</p>';
-    const html3 = '<p>Compass Card Monthly: $105.00</p>';
-
-    expect(parseFareHtml(html1).singleRide).toBe(3.25);
-    expect(parseFareHtml(html2).singleRide).toBe(3.4);
-    expect(parseFareHtml(html3).monthlyPass).toBe(105);
+  it('비정상적인 값 무시 (1회권 > $10, 월 정기권 > $300)', () => {
+    expect(parseFareHtml(buildFareHtml({ storedValueAdult: '$12.00', monthlyAdult: '$350.00' }))).toEqual({});
   });
 });
 
 describe('constants', () => {
-  it('STATIC_FARES 정의', () => {
-    expect(STATIC_FARES.singleRide).toBeGreaterThan(0);
-    expect(STATIC_FARES.monthlyPass).toBeGreaterThan(0);
-    expect(STATIC_FARES.taxiBase).toBeGreaterThan(0);
+  it('STATIC_FARES: Compass Stored Value 1-Zone 2.85, 성인 월 정기권 1-Zone 117.20, 택시 3.95', () => {
+    expect(STATIC_FARES).toEqual({ singleRide: 2.85, monthlyPass: 117.2, taxiBase: 3.95 });
   });
 
   it('SOURCE 정의', () => {
@@ -130,17 +211,54 @@ describe('refresh (integration)', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   }, 30000);
 
-  it('정상 HTML 응답: 운임 파싱', async () => {
+  it('요금 페이지를 받아 읽은 값으로 갱신, warnings 없음', async () => {
     fetchSpy.mockResolvedValue({
       ok: true,
       status: 200,
-      text: async () => VALID_FARE_HTML,
+      text: async () => buildFareHtml({ storedValueAdult: '$2.95', monthlyAdult: '$121.00' }),
     });
 
     const result = await refreshCaTranslink({ dryRun: true });
 
+    expect(fetchSpy.mock.calls[0]?.[0]).toBe('https://www.translink.ca/transit-fares/pricing-and-fare-zones');
     expect(result.source).toBe('ca_translink');
-    expect(result.changes.length).toBeGreaterThan(0);
+    expect(result.warnings).toEqual([]);
+    const byField = Object.fromEntries(result.changes.map((c: RefreshChange) => [c.field, c.newValue]));
+    expect(byField['transport.singleRide']).toBe(2.95);
+    expect(byField['transport.monthlyPass']).toBe(121);
+    expect(byField['transport.taxiBase']).toBe(STATIC_FARES.taxiBase);
+  }, 30000);
+
+  it('금액 없는 페이지: 정적 fallback + warnings, errors 는 비어 있음', async () => {
+    fetchSpy.mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: async () => HUB_HTML,
+    });
+
+    const result = await refreshCaTranslink({ dryRun: true });
+
+    expect(result.warnings).toHaveLength(1);
+    expect((result.warnings ?? [])[0]?.reason).toContain('parse failed');
+    expect(result.errors).toEqual([]);
+    const byField = Object.fromEntries(result.changes.map((c: RefreshChange) => [c.field, c.newValue]));
+    expect(byField['transport.singleRide']).toBe(STATIC_FARES.singleRide);
+    expect(byField['transport.monthlyPass']).toBe(STATIC_FARES.monthlyPass);
+  }, 30000);
+
+  it('한쪽만 읽으면 읽은 값은 쓰고 나머지는 정적 값 + warnings', async () => {
+    fetchSpy.mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: async () => buildFareHtml({ storedValueAdult: '$2.95', monthlyAdult: '$350.00' }),
+    });
+
+    const result = await refreshCaTranslink({ dryRun: true });
+
+    expect((result.warnings ?? [])[0]?.reason).toContain('monthlyPass=none');
+    const byField = Object.fromEntries(result.changes.map((c: RefreshChange) => [c.field, c.newValue]));
+    expect(byField['transport.singleRide']).toBe(2.95);
+    expect(byField['transport.monthlyPass']).toBe(STATIC_FARES.monthlyPass);
   }, 30000);
 
   it('dryRun=true: 파일 미갱신', async () => {
@@ -161,7 +279,7 @@ describe('refresh (integration)', () => {
     expect(result.changes.length).toBeGreaterThan(0);
   }, 30000);
 
-  it('빈 HTML 응답: 정적 fallback 사용', async () => {
+  it('빈 HTML 응답: 정적 fallback + warnings', async () => {
     fetchSpy.mockResolvedValue({
       ok: true,
       status: 200,
@@ -170,6 +288,7 @@ describe('refresh (integration)', () => {
 
     const result = await refreshCaTranslink({ dryRun: true });
 
+    expect((result.warnings ?? [])[0]?.reason).toContain('parse failed');
     const singleRideChange = result.changes.find((c: RefreshChange) => c.field === 'transport.singleRide');
     expect(singleRideChange?.newValue).toBe(STATIC_FARES.singleRide);
   }, 30000);

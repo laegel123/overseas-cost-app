@@ -3,22 +3,24 @@
  *
  * TransLink (Vancouver) 운임 정보 → vancouver.transport 갱신.
  *
- * 출처: TransLink fare 공식 페이지
- * URL: https://www.translink.ca/transit-fares
+ * 출처: TransLink 요금 공식 페이지 (Pricing and Fare Zones)
+ * URL: https://www.translink.ca/transit-fares/pricing-and-fare-zones
  * API 키 불필요 (공개 데이터).
  *
- * 방법: HTML fetch + parse (정적 fallback 포함).
+ * 방법: HTML fetch + parse (정적 fallback 포함) — ADR-117.
+ *  - singleRide = "Stored Value Adult Fares" 카드의 1-Zone 요금 (Compass Card 가격, 현금가 아님).
+ *  - monthlyPass = "Adult Monthly Pass" 카드의 1-Zone 요금.
  */
 
 import { fetchWithRetry, readCity, writeCity, createCitySeed, redactErrorMessage } from './_common.mjs';
 import { computePctChange } from './_outlier.mjs';
 
-const TRANSLINK_FARE_URL = 'https://www.translink.ca/transit-fares';
+const TRANSLINK_FARE_URL = 'https://www.translink.ca/transit-fares/pricing-and-fare-zones';
 const FETCH_TIMEOUT_MS = 15000;
 
 export const STATIC_FARES = {
-  singleRide: 3.35,
-  monthlyPass: 104,
+  singleRide: 2.85,
+  monthlyPass: 117.2,
   taxiBase: 3.95,
 };
 
@@ -29,48 +31,42 @@ export const SOURCE = {
 };
 
 /**
+ * 요금 카드 `<h4>title</h4>` 아래 `<p>1-Zone: $X</p>` 의 금액을 읽는다.
+ *
+ * 제목은 `<h4>` 안 전체가 일치해야 하고(할인 카드 "Stored Value Concession Fares" 등을 잡지 않도록),
+ * 다음 제목 전까지만 본다(카드가 없을 때 뒤 카드의 값을 잡지 않도록).
+ *
+ * @param {string} html HTML 주석을 걷어낸 페이지
+ * @param {string} title
+ * @returns {number | undefined}
+ */
+function parseOneZoneFare(html, title) {
+  const card = new RegExp(`<h4>\\s*${title}\\s*</h4>([\\s\\S]*?)(?=<h[1-6][\\s>]|$)`, 'i').exec(html);
+  if (!card) return undefined;
+  const price = /<p>\s*1-Zone:\s*\$(\d+(?:\.\d+)?)\s*<\/p>/i.exec(card[1]);
+  return price ? parseFloat(price[1]) : undefined;
+}
+
+/**
  * HTML 응답에서 운임 정보 파싱.
  * @param {string} html
  * @returns {{singleRide?: number, monthlyPass?: number}}
  */
 export function parseFareHtml(html) {
   const fares = {};
+  // 카드마다 지난 인상 때의 요금표가 HTML 주석으로 남아 있다. 화면에 보이는 값만 읽는다.
+  const visible = html.replace(/<!--[\s\S]*?-->/g, '');
 
-  const singleRidePatterns = [
-    /Adult\s*Fare[^$]*\$(\d+\.?\d*)/i,
-    /1-Zone[^$]*\$(\d+\.?\d*)/i,
-    /Zone\s*1[^$]*\$(\d+\.?\d*)/i,
-    /\$(\d+\.?\d*)\s*(?:per ride|single fare)/i,
-  ];
-
-  for (const pattern of singleRidePatterns) {
-    const match = pattern.exec(html);
-    if (match) {
-      const value = parseFloat(match[1]);
-      // 단위 통화 (CAD) 기준 sanity check: 1~10 사이.
-      if (value > 1 && value < 10) {
-        fares.singleRide = value;
-        break;
-      }
-    }
+  const singleRide = parseOneZoneFare(visible, 'Stored Value Adult Fares');
+  // 단위 통화 (CAD) 기준 sanity check: 1~10 사이.
+  if (singleRide !== undefined && singleRide > 1 && singleRide < 10) {
+    fares.singleRide = singleRide;
   }
 
-  const monthlyPassPatterns = [
-    /Monthly\s*Pass[^$]*\$(\d+\.?\d*)/i,
-    /1-Zone\s*Monthly[^$]*\$(\d+\.?\d*)/i,
-    /Compass\s*Card[^$]*Monthly[^$]*\$(\d+\.?\d*)/i,
-  ];
-
-  for (const pattern of monthlyPassPatterns) {
-    const match = pattern.exec(html);
-    if (match) {
-      const value = parseFloat(match[1]);
-      // 단위 통화 (CAD) 기준 sanity check: 50~300 사이.
-      if (value > 50 && value < 300) {
-        fares.monthlyPass = value;
-        break;
-      }
-    }
+  const monthlyPass = parseOneZoneFare(visible, 'Adult Monthly Pass');
+  // 단위 통화 (CAD) 기준 sanity check: 50~300 사이.
+  if (monthlyPass !== undefined && monthlyPass > 50 && monthlyPass < 300) {
+    fares.monthlyPass = monthlyPass;
   }
 
   return fares;
@@ -95,14 +91,18 @@ export default async function refresh(opts = {}) {
     try {
       const response = await fetchWithRetry(TRANSLINK_FARE_URL, { timeoutMs: FETCH_TIMEOUT_MS });
       const html = await response.text();
-      if (html && html.length > 0) {
-        const parsed = parseFareHtml(html);
-        if (parsed.singleRide) {
-          newTransport.singleRide = parsed.singleRide;
-        }
-        if (parsed.monthlyPass) {
-          newTransport.monthlyPass = parsed.monthlyPass;
-        }
+      const parsed = parseFareHtml(html);
+      if (parsed.singleRide) {
+        newTransport.singleRide = parsed.singleRide;
+      }
+      if (parsed.monthlyPass) {
+        newTransport.monthlyPass = parsed.monthlyPass;
+      }
+      if (!parsed.singleRide || !parsed.monthlyPass) {
+        warnings.push({
+          cityId,
+          reason: `TransLink fare parse failed (singleRide=${parsed.singleRide ?? 'none'}, monthlyPass=${parsed.monthlyPass ?? 'none'}), using static fallback`,
+        });
       }
     } catch (err) {
       warnings.push({
