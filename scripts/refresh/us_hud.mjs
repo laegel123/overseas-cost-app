@@ -1,7 +1,7 @@
 /**
  * scripts/refresh/us_hud.mjs
  *
- * HUD Fair Market Rents (FMR) → 8개 미국 도시 rent 갱신.
+ * HUD Fair Market Rents (FMR) → 9개 미국 도시 rent 갱신.
  *
  * 출처: HUD User FMR API
  * URL: https://www.huduser.gov/hudapi/public/fmr
@@ -12,6 +12,7 @@
  * MSA 를 HMFA 로 나누는 곳이라 MSA 코드(`METRO#####M#####`)는 404 — `GET /fmr/listMetroAreas` 의 코드를 쓴다.
  * 댈러스는 HMFA 코드가 MSA 꼴이고, 오스틴은 MSA 하나가 FMR 지역이다 (둘 다 listMetroAreas 로 확인, ADR-111).
  * 시카고도 HMFA 코드가 MSA 꼴이다 (HUD FY2027 FMR 공개 파일로 확인, ADR-113).
+ * 애틀랜타도 HMFA 코드가 MSA 꼴이다 (HUD Fair Market Rents ArcGIS 레이어로 확인, ADR-116).
  * 값은 월세 USD (40th percentile gross rent, 연도 미지정 시 최신 회계연도).
  * 0BR → studio, 1BR → oneBed, 2BR → twoBed, share → studio × 0.65 추정 (ADR-059)
  */
@@ -96,6 +97,16 @@ export const CITY_CONFIGS = {
     // 같은 MSA 의 DeKalb·Grundy·Kendall·Gary(IN)·Jasper(IN) FMR 지역은 넣지 않는다 (ADR-113).
     entityId: 'METRO16980M16980',
   },
+  atlanta: {
+    id: 'atlanta',
+    name: { ko: '애틀랜타', en: 'Atlanta' },
+    country: 'US',
+    currency: 'USD',
+    region: 'na',
+    // Atlanta-Sandy Springs-Roswell, GA HUD Metro FMR Area. 같은 MSA 의 외곽 5개 카운티 FMR 지역
+    // (Butts N13035·Haralson N13143·Lumpkin N13187·Meriwether N13199·Morgan N13211)은 넣지 않는다 (ADR-116).
+    entityId: 'METRO12060M12060',
+  },
 };
 
 export const SOURCE = {
@@ -160,7 +171,7 @@ export function mapToRent(parsed) {
  */
 
 /**
- * HUD FMR → 8개 미국 도시 rent 갱신.
+ * HUD FMR → 9개 미국 도시 rent 갱신.
  * @param {{dryRun?: boolean, cities?: string[]}} [opts]
  * @returns {Promise<RefreshResult>}
  */

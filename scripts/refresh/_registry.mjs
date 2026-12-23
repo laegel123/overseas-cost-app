@@ -18,16 +18,17 @@ export const SOURCE_TO_CITIES = {
   kr_seoul_metro: ['seoul'],
 
   // --- 캐나다 ---
-  ca_cmhc: ['vancouver', 'toronto', 'montreal'],
-  ca_statcan: ['vancouver', 'toronto', 'montreal'],
+  ca_cmhc: ['vancouver', 'toronto', 'montreal', 'calgary'],
+  ca_statcan: ['vancouver', 'toronto', 'montreal', 'calgary'],
   ca_translink: ['vancouver'],
   ca_ttc: ['toronto'],
   ca_stm: ['montreal'],
+  ca_calgary_transit: ['calgary'],
 
   // --- 미국 ---
-  us_hud: ['nyc', 'la', 'sf', 'seattle', 'boston', 'dallas', 'austin', 'chicago'],
-  us_census: ['nyc', 'la', 'sf', 'seattle', 'boston', 'dallas', 'austin', 'chicago'],
-  us_bls: ['nyc', 'la', 'sf', 'seattle', 'boston', 'dallas', 'austin', 'chicago'],
+  us_hud: ['nyc', 'la', 'sf', 'seattle', 'boston', 'dallas', 'austin', 'chicago', 'atlanta'],
+  us_census: ['nyc', 'la', 'sf', 'seattle', 'boston', 'dallas', 'austin', 'chicago', 'atlanta'],
+  us_bls: ['nyc', 'la', 'sf', 'seattle', 'boston', 'dallas', 'austin', 'chicago', 'atlanta'],
   us_mta: ['nyc'],
   us_lacmta: ['la'],
   us_bart: ['sf'],
@@ -36,6 +37,7 @@ export const SOURCE_TO_CITIES = {
   us_dart: ['dallas'],
   us_capmetro: ['austin'],
   us_cta: ['chicago'],
+  us_marta: ['atlanta'],
 
   // --- 영국 ---
   uk_ons: ['london'],
@@ -80,6 +82,7 @@ export const SOURCE_TO_CITIES = {
     'vancouver',
     'toronto',
     'montreal',
+    'calgary',
     'nyc',
     'la',
     'sf',
@@ -88,6 +91,7 @@ export const SOURCE_TO_CITIES = {
     'dallas',
     'austin',
     'chicago',
+    'atlanta',
     'london',
     'berlin',
     'munich',
@@ -105,6 +109,7 @@ export const SOURCE_TO_CITIES = {
     'vancouver',
     'toronto',
     'montreal',
+    'calgary',
     'nyc',
     'la',
     'sf',
@@ -113,6 +118,7 @@ export const SOURCE_TO_CITIES = {
     'dallas',
     'austin',
     'chicago',
+    'atlanta',
     'london',
     'berlin',
     'munich',
@@ -146,13 +152,15 @@ export const CITY_TO_SOURCES = Object.entries(SOURCE_TO_CITIES).reduce(
 );
 
 /**
- * 출시 도시 24개 (서울 + 23 — v1.0 의 20개 + 댈러스·오스틴 ADR-111 + 시카고 ADR-113). DATA_SOURCES.md 도시별 절과 동기화.
+ * 출시 도시 26개 (서울 + 25 — v1.0 의 20개 + 댈러스·오스틴 ADR-111 + 시카고 ADR-113 + 캘거리·애틀랜타 ADR-116).
+ * DATA_SOURCES.md 도시별 절과 동기화.
  */
 export const ALL_CITIES = [
   'seoul',
   'vancouver',
   'toronto',
   'montreal',
+  'calgary',
   'nyc',
   'la',
   'sf',
@@ -161,6 +169,7 @@ export const ALL_CITIES = [
   'dallas',
   'austin',
   'chicago',
+  'atlanta',
   'london',
   'berlin',
   'munich',
