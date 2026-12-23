@@ -7,7 +7,7 @@
   "country": "CA",
   "currency": "CAD",
   "region": "na",
-  "lastUpdated": "2026-12-14",
+  "lastUpdated": "2026-12-23",
   "rent": {
     "share": 1085,
     "studio": 1669,
@@ -29,8 +29,8 @@
     }
   },
   "transport": {
-    "monthlyPass": 104,
-    "singleRide": 3.35,
+    "monthlyPass": 117.2,
+    "singleRide": 2.85,
     "taxiBase": 3.95
   },
   "tuition": [
@@ -59,7 +59,7 @@
       "category": "transport",
       "name": "TransLink",
       "url": "https://www.translink.ca/",
-      "accessedAt": "2026-05-02"
+      "accessedAt": "2026-12-23"
     },
     {
       "category": "tuition",
