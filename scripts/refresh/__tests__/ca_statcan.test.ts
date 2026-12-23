@@ -163,7 +163,7 @@ describe('toAppPrice', () => {
 });
 
 describe('parseAveragePrices', () => {
-  it('2026-10 실제 값 → 세 도시 기대값 (응답 순서가 요청 순서와 달라도 vector ID 로 맞춘다)', () => {
+  it('2026-10 실제 값 → 네 도시 기대값 (응답 순서가 요청 순서와 달라도 vector ID 로 맞춘다)', () => {
     const { prices, problems } = parseAveragePrices(buildResponse(), CITY_IDS);
 
     expect(prices).toEqual(EXPECTED_2026_10);

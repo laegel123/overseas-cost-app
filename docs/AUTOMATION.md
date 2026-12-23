@@ -46,7 +46,7 @@ scripts/refresh/
   ├── _outlier.mjs        # 변동 폭 검증 + iterNumericFields
   ├── _diff.mjs           # 직전 분기 대비 비교
   ├── _registry.mjs       # 도시 ↔ 출처 매핑 (DATA_SOURCES.md 의 코드화)
-  ├── _cities.mjs         # 23개 해외 도시 공통 메타 (visas / universities 단일 출처)
+  ├── _cities.mjs         # 25개 해외 도시 공통 메타 (visas / universities 단일 출처)
   ├── _run.mjs            # CLI wrapper — 모든 fetcher default export 를 호출 + path traversal 방어
   │
   ├── kr_molit.mjs        # 한국 국토부 실거래가 (임차료)
@@ -59,6 +59,7 @@ scripts/refresh/
   ├── ca_translink.mjs    # TransLink fare
   ├── ca_ttc.mjs          # TTC fare
   ├── ca_stm.mjs          # 몬트리올 fare (ARTM 요금표)
+  ├── ca_calgary_transit.mjs # Calgary Transit fare + 택시 근거 문서 (ADR-116)
   │
   ├── us_hud.mjs          # 미국 HUD FMR (임차료)
   ├── us_census.mjs       # 미국 Census ACS (median rent)
@@ -274,6 +275,8 @@ jobs:
 
 > **오스틴 CapMetro 요금 인상 (2027-01-10, 2029-01) — 인상 뒤 수동 실행.** 정기 실행은 분기 첫 달 1일 18:00 UTC 라 2027-01-01 실행은 인상 전 요금을 읽고, 그다음 정기 실행은 2027-04-01 이다. 인상일이 지나면 운영자가 main 에서 `refresh-transit` 을 한 번 `workflow_dispatch` 한다 (StatCan 을 부르지 않아 실행 시각 제약 없음). 날짜별 요금을 코드에 넣지 않는다 — 공식 페이지가 바뀐 뒤 읽는다 (ADR-111).
 
+> **캘거리 Calgary Transit 요금 인상 (2027-01-01).** 요금 페이지가 칸마다 지금 요금(굵은 글씨)과 예고 요금("($4.15 effective Jan 1, 2027)", 기울임 글씨)을 함께 싣는다. `ca_calgary_transit` 은 예고 금액을 읽지 않고 지금 요금만 읽는다. 지금 `refresh-transit.yml` 의 cron 은 분기 첫 달 **2일 09:00 UTC** 라 다음 정기 실행(2027-01-02)이 인상 뒤 페이지를 읽을 수 있다. 그날까지 페이지가 바뀌지 않았으면 다음 정기 실행은 2027-04-02 이므로, 페이지가 바뀐 것을 확인한 뒤 운영자가 main 에서 `refresh-transit` 을 한 번 `workflow_dispatch` 한다 (ADR-116).
+
 ```yaml
 name: Refresh Transit
 on:
@@ -289,6 +292,7 @@ jobs:
       - run: node scripts/refresh/ca_translink.mjs
       - run: node scripts/refresh/ca_ttc.mjs
       - run: node scripts/refresh/ca_stm.mjs
+      - run: node scripts/refresh/ca_calgary_transit.mjs
       - run: node scripts/refresh/us_transit.mjs
       - run: node scripts/refresh/uk_tfl.mjs
       - run: node scripts/refresh/de_transit.mjs
@@ -601,7 +605,7 @@ PR #20 round 11 review 에서 확인된 후속 phase 항목. 각 항목은 별�
 - [x] fetch 실패 → exponential backoff 3회 후 throw
 - [x] 응답 shape 변경 → 명시적 에러
 - [x] `classifyChange` 경계값 (0.049, 0.05, 0.299, 0.30, 신규, 제거)
-- [x] `build_data.mjs` 가 24개 도시 모두 처리
+- [x] `build_data.mjs` 가 26개 도시 모두 처리
 - [x] outlier PR 생성 시 라벨 정확
 - [x] 빈 응답·HTML 응답 처리
 
@@ -619,5 +623,6 @@ PR #20 round 11 review 에서 확인된 후속 phase 항목. 각 항목은 별�
 | 2026-12-17 | 댈러스·오스틴 추가 — `us_hud`·`us_census`·`us_bls`(South 권역)·`us_transit`(DART·CapMetro 전용 파서)·`universities`·`visas` 에 등록, `SourceDescriptor.accessedAt`(정적 근거 문서의 확인일 고정), CapMetro 인상 뒤 `refresh-transit` 수동 실행 (§4.3, ADR-111) |
 | 2026-12-18 | PR 생성 재시도 — 6개 `refresh-*.yml` 의 `Create PR for …` step 이 `create-pull-request` 액션 대신 `scripts/open_data_pr.sh` 를 부른다 (최대 3번, 30초·60초 대기). 모두 실패하면 종전처럼 워크플로 실패 (§6·§7.1·§7.5, ADR-112) |
 | 2026-12-21 | 시카고 추가 — `us_hud`(HMFA `METRO16980M16980`)·`us_census`(CBSA 16980)·`us_bls`(Midwest 권역 — 닭가슴살만 권역, 우유·달걀·식빵은 미국 전체)·`us_transit`(CTA 전용 파서 `parseCtaFareHtml`)·`universities`·`visas` 에 등록 (ADR-113) |
+| 2026-12-23 | 캘거리·애틀랜타 추가 — 캘거리는 `ca_cmhc`(CMA 146)·`ca_statcan`(앨버타 주 평균)·새 모듈 `ca_calgary_transit`(`refresh-transit.yml` step·게이트 outcome 줄 추가, 택시 근거 문서를 고정 접속일 출처로)·`universities`·`visas`, 애틀랜타는 `us_hud`(HMFA `METRO12060M12060`)·`us_census`(CBSA 12060)·`us_bls`(South 권역, 계수 1.00)·`us_transit`(MARTA 전용 파서 `parseMartaFareHtml`)·`universities`·`visas` 에 등록 (§4.3, ADR-116) |
 
 새 source 추가·schedule 변경·정책 변경 시 본 표 + ADR 갱신.

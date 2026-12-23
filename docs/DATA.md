@@ -7,7 +7,7 @@
 | 종류                            | 위치                                          | 갱신 주기             | 책임                |
 | ------------------------------- | --------------------------------------------- | --------------------- | ------------------- |
 | 도시 비용 데이터                | `data/cities/<id>.json` (호스팅: GitHub raw)  | 분기 1회 (3·6·9·12월) | 수동 큐레이션 (1인) |
-| 시드 데이터 (오프라인 fallback) | `data/seed/all.json` (앱 번들)                | 실 도시 데이터 24개 전량 — `build_data.mjs` 가 `all.json` 과 함께 생성 (ADR-074) | 동일                |
+| 시드 데이터 (오프라인 fallback) | `data/seed/all.json` (앱 번들)                | 실 도시 데이터 26개 전량 — `build_data.mjs` 가 `all.json` 과 함께 생성 (ADR-074) | 동일                |
 | 환율                            | `open.er-api.com`                             | 일 1회 fetch          | 자동                |
 | 출처 색인                       | `data/sources.md`                             | 데이터 갱신 시 동시   | 동일                |
 
@@ -29,7 +29,7 @@ export type CityCostData = {
     studio: number | null;
     oneBed: number | null;
     twoBed: number | null;
-    deposit?: number; // 보증금 (v1.0 known limitation: 어떤 fetcher 도 채우지 않음 — 도시 JSON 24개 모두 부재)
+    deposit?: number; // 보증금 (v1.0 known limitation: 어떤 fetcher 도 채우지 않음 — 도시 JSON 26개 모두 부재)
   };
   food: {
     restaurantMeal: number; // 식당 한 끼 평균
@@ -128,7 +128,7 @@ export type CityCostData = {
 분기 갱신 워크플로우:
 
 1. **사전 준비**
-   - 갱신 대상 도시 목록 (v1.0 = 21개 = 서울 + 20, 지금 24개 = 서울 + 23 — ADR-111·ADR-113)
+   - 갱신 대상 도시 목록 (v1.0 = 21개 = 서울 + 20, 지금 26개 = 서울 + 25 — ADR-111·ADR-113·ADR-116)
    - 환율 기준일 결정 (보통 분기 시작일)
 
 2. **수집** (per city)
@@ -199,7 +199,7 @@ ADR-026 에 따라 3단계 fallback. 1차 실패 시 자동으로 다음 단계 
 
 ### 6.1 단일 batch 파일 전략 (ADR-031)
 
-**v1.0 = 단일 `all.json` batch fetch**. 24개 도시(서울 + 23) + 메타데이터를 1개 파일로 호스팅. 사용자 앱은 1번의 fetch 로 모든 비교 데이터를 확보한다.
+**v1.0 = 단일 `all.json` batch fetch**. 26개 도시(서울 + 25) + 메타데이터를 1개 파일로 호스팅. 사용자 앱은 1번의 fetch 로 모든 비교 데이터를 확보한다.
 
 ```
 저장소 구조:
@@ -207,8 +207,8 @@ data/
 ├── cities/                  # 큐레이터 편집용 — 도시별 개별 JSON
 │   ├── seoul.json
 │   ├── vancouver.json
-│   └── ... (24개)
-├── all.json                 # build 산출물 — 24개 도시 + 메타 합본 (런타임 fetch 대상)
+│   └── ... (26개)
+├── all.json                 # build 산출물 — 26개 도시 + 메타 합본 (런타임 fetch 대상)
 └── seed/
     └── all.json             # 앱 번들 시드 (오프라인 fallback, all.json 과 동일 형식)
 ```
@@ -272,7 +272,7 @@ loadCityData():
 
 | 키              | 내용                                                   | TTL  |
 | --------------- | ------------------------------------------------------ | ---- |
-| `data:all:v1`   | 도시 batch 데이터 (`all.json` 통째 — 24개 도시 + 메타) | 24h  |
+| `data:all:v1`   | 도시 batch 데이터 (`all.json` 통째 — 26개 도시 + 메타) | 24h  |
 | `fx:v1`         | 환율 (open.er-api.com 응답)                            | 24h  |
 | `meta:lastSync` | 마지막 성공 fetch 시각 (settings 표시용)               | 영구 |
 
@@ -302,7 +302,7 @@ loadCityData():
 | 항목                     | raw        | gzipped    |
 | ------------------------ | ---------- | ---------- |
 | 도시 1개 평균            | 3~7 KB     | 1~2 KB     |
-| 24개 합본 (`all.json`)   | 100~150 KB | 30~40 KB   |
+| 26개 합본 (`all.json`)   | 100~150 KB | 30~40 KB   |
 | 환율 응답                | ~5 KB      | ~2 KB      |
 | **사용자 일일 다운로드** | ~155 KB    | **~42 KB** |
 
@@ -505,7 +505,7 @@ v1.0 은 항목별 신고 없음(ADR-010). v1.1:
 
 - [ ] 도시 5곳 무작위 샘플 — 출처 URL 모두 작동
 - [ ] 디자인 hifi mock 의 가정 (예: 밴쿠버 1.9×) 과 ±10% 일치
-- [ ] 시드(24개 전량)와 cities 디렉터리 동기화 (ADR-074)
+- [ ] 시드(26개 전량)와 cities 디렉터리 동기화 (ADR-074)
 
 ---
 
@@ -537,7 +537,7 @@ v1.0 은 항목별 신고 없음(ADR-010). v1.1:
 | `assets/fonts/Manrope-{Regular,SemiBold,Bold,ExtraBold}.ttf` | Manrope subset                     | ~400KB                     |
 | `assets/fonts/Mulish-{Regular,Bold}.ttf`                     | Mulish subset                      | ~150KB                     |
 | `assets/fonts/Pretendard-{Regular,Bold}.otf`                 | 한국어 fallback                    | ~600KB                     |
-| `assets/data/seed/all.json`                                  | 24개 도시 시드 (오프라인 fallback) | ~150KB raw / ~40KB gzipped |
+| `assets/data/seed/all.json`                                  | 26개 도시 시드 (오프라인 fallback) | ~150KB raw / ~40KB gzipped |
 | `assets/icon.png`                                            | 앱 아이콘 (1024×1024)              | ~200KB                     |
 | `assets/splash.png`                                          | 스플래시 이미지                    | ~100KB                     |
 | **합계**                                                     |                                    | **~1.6MB** (자산만)        |
@@ -597,7 +597,7 @@ v1.0 은 항목별 신고 없음(ADR-010). v1.1:
 
 ## 13. 도시별 구체 매핑
 
-상세 — 24개 도시 × 카테고리별 출처 URL·필터·추출 방법 — 은 별도 문서 `docs/DATA_SOURCES.md` 참조. 분기 갱신 시 그 문서가 단일 actionable 가이드.
+상세 — 26개 도시 × 카테고리별 출처 URL·필터·추출 방법 — 은 별도 문서 `docs/DATA_SOURCES.md` 참조. 분기 갱신 시 그 문서가 단일 actionable 가이드.
 
 ---
 
