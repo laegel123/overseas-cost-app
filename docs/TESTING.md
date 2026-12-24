@@ -3262,6 +3262,7 @@ afterEach(() => {
 - [x] 5xx 응답: 재시도 트리거 (PR #20 review round 18)
 - [x] 429 (rate limit): 5xx 와 동일하게 재시도 (PR #20 review round 18)
 - [x] 네트워크 에러 모두 실패: maxRetries+1 회 호출 후 throws `FetchRetryExhaustedError` (PR #20 review round 18)
+- [x] 네트워크 에러의 `cause.code` (`UND_ERR_CONNECT_TIMEOUT` 등) 를 문구에 붙임 — `cause.message`(접속 IP)·URL 키는 안 나옴, cause 없으면 종전 문구 (ADR-118)
 - [x] 4xx 응답: 재시도 없이 즉시 throw
 - [x] 사용자 정의 retry 횟수 (`opts.maxRetries=0`) 적용
 - [x] method/headers/body 옵션 forward (POST API 지원)
@@ -3422,6 +3423,9 @@ afterEach(() => {
 - [x] totalCount 가 numOfRows(1000) 초과: pageNo 를 올려 다음 페이지까지 집계
 - [x] 정상 응답에 totalCount 누락: 잘림 여부를 알 수 없으므로 errors (silent fail 금지)
 - [x] 결과 코드 03 (No Data): errors 아님 — 매물 0건과 같이 warnings
+- [x] '자료 없음' 경고는 25개 구가 모두 정상 응답일 때만 — 문구에 조회 달(전월)·구 수 (`No rental data for 202611 in all 25 districts …`). 전세만 있는 응답도 형식 변경이 아니라 자료 없음 (ADR-118)
+- [x] 오류 난 구가 있으면 '자료 없음' 경고 없이 errors 만: 25개 구 연결 실패 (2026-12-23 run 51214147710 재현, fake timers 로 재시도 대기 통과)·1개 구 HTTP 400 + 나머지 03·전 구 HTTP 4xx → `isTotalFailure` true (ADR-118)
+- [x] 정상 응답(000·totalCount>0)인데 `excluUseAr`·`deposit`·`monthlyRent` 를 갖춘 item 이 없음 (태그 이름 변경): 구마다 errors (형식 변경 의심), warnings 없음 → exit 1. `hasItemsWithoutRequiredTags` 단위 테스트 — 태그를 갖춘 item 이 하나라도 있으면 false (ADR-118)
 - [x] API 키 미등록·만료 (200 with resultCode 30·31 in body): errors
 
 #### `kr_kca.mjs` (한국소비자원 참가격)

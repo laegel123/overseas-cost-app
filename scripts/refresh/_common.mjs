@@ -178,8 +178,12 @@ export async function fetchWithRetry(url, opts = {}) {
     }
   }
 
+  // undici 는 연결 단계 실패를 모두 `fetch failed` 로 던지고 원인은 cause.code 에만 둔다
+  // (UND_ERR_CONNECT_TIMEOUT·ENOTFOUND·ECONNRESET 등). 코드만 붙인다 — cause.message 는 접속 IP 를 담는다 (ADR-118).
+  const causeCode = lastError?.cause?.code;
+  const lastMessage = typeof causeCode === 'string' ? `${lastError?.message} (${causeCode})` : lastError?.message;
   throw createFetchRetryExhaustedError(
-    `fetch failed after ${maxRetries + 1} attempts: ${sanitizeMsg(lastError?.message)} ${safeUrl}`,
+    `fetch failed after ${maxRetries + 1} attempts: ${sanitizeMsg(lastMessage)} ${safeUrl}`,
     maxRetries + 1,
   );
 }

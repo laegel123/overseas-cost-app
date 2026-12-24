@@ -482,6 +482,9 @@ PR 자동 생성: `scripts/open_data_pr.sh` (일시 오류면 최대 3번 시도
 ### 7.1 fetch 실패
 
 - exponential backoff (1s, 2s, 4s) 3회 재시도 → 4회 모두 실패 시 `fetchWithRetry` 가 `FetchRetryExhaustedError` throw.
+  - 네트워크 오류면 문구에 `err.cause.code` 를 붙인다. 예: `fetch failed (UND_ERR_CONNECT_TIMEOUT)`.
+  - `cause.message` 는 접속 IP 를 담아 넣지 않는다 (ADR-118).
+  - 한국 공공 호스트에만 연결이 안 되면 §7.6.
 - fetcher 가 그 예외를 도시 단위로 잡아 §3 분류 규칙대로 보고한다 (ADR-079):
   - **정적값·기존값으로 대체할 수 있으면** → `warnings` 에 기록하고 계속. `_run.mjs` 가 `::warning title=<source>::<cityId>: <reason>` 으로 노출하고 **종료 코드는 0**.
   - **대체 경로가 없으면** → `errors` 에 기록. 일부 도시만이면 exit 0, 대상 전부면 `isTotalFailure` 로 exit 1.
@@ -532,6 +535,46 @@ PR 자동 생성: `scripts/open_data_pr.sh` (일시 오류면 최대 3번 시도
 사람이 연 PR 이라 `claude-review` 가 자동으로 돈다 (github-actions 가 연 자동 PR #110·#119 에는 검사가 돌지 않았다).
 
 사례: 2026-12-15 `refresh-prices` 실행 49531290533 — `Create PR for outliers` 가 `auto/refresh-prices-outlier-49531290533` 를 push 한 뒤 `Unexpected end of JSON input` 으로 실패했다. 로그로 확인한 실패 지점은 PR 을 만드는 REST 호출 하나다. 당시 쓰던 액션이 빈 응답의 HTTP 상태를 가려 상태 코드는 알 수 없고, 같은 액션이 그 전후로 PR 을 정상으로 열어 GitHub 쪽 일시 오류로 본다. 남은 브랜치로 `gh pr create`(라벨 `outlier`)를 해 PR #131 로 병합했고, 그 뒤 재시도를 넣었다 (ADR-112).
+
+### 7.6 한국 공공 호스트에 연결이 안 될 때
+
+GitHub 러너 중 일부가 한국 공공 호스트(`apis.data.go.kr`·`kosis.kr`)에 연결하지 못할 때가 있다. 그 러너에서는 몇 분 동안 계속 막히고, 다른 러너에서는 바로 된다. 국토부·소비자원·통계청 쪽 자료나 키 문제가 아니다 (ADR-118).
+
+**증상**
+
+- `kr_molit`·`kr_kca`·`kr_kosis` 의 요청이 **전부** `fetch failed after 4 attempts: fetch failed (UND_ERR_CONNECT_TIMEOUT) <URL>` 로 끝나고 exit 1 이 난다.
+  - 원인 코드는 2026-12-24 부터 붙는다. 그 전 로그에는 `fetch failed` 만 있다.
+- 요청 1건이 실패하는 데 약 49초가 걸린다. 연결 타임아웃 10초 × 4번 시도에 재시도 대기 1+2+4초를 더한 시간이다.
+  - `kr_molit` 은 25개 구를 5개씩 묶어 보내므로 약 245초다.
+- 같은 실행의 한국 밖 출처(StatCan·HUD·ONS 등)는 정상이다.
+- HTTP 상태(`HTTP 4xx`·`HTTP 5xx`)나 결과 코드(`API error …`·`API key invalid …`)가 찍혔다면 이 경우가 아니다. 응답을 받은 것이므로 출처 쪽 문제로 조사한다.
+
+**진단** — 그 잡의 `Set up job` 로그에서 러너를 본다.
+
+```
+Runner Image Provisioner
+  Region: us-west-2
+  Cloud: AWS
+```
+
+지금까지 막힌 러너는 AWS us-west-2 둘, Azure eastus3 하나였다. 같은 지역 러너가 다른 날에는 성공했으므로 지역을 보고 판단하지 않는다. 같은 시각 다른 러너에서 돈 실행(예: refresh-rent 와 refresh-prices 를 함께 dispatch)이 같은 호스트에 붙었다면 러너 쪽 문제로 확정한다.
+
+**처치** — 다른 러너에서 다시 돌린다.
+
+- 실패한 실행의 `Re-run jobs` 를 쓰거나, 같은 브랜치로 `gh workflow run` 해 새로 dispatch 한다. 러너는 매번 새로 배정된다.
+  - `refresh-rent`·`refresh-prices` 는 §4.1·§4.2 의 피할 시간대(한국 시간 14:00~22:30)를 확인한다.
+- 다시 돌릴 때까지 값은 기존 값 그대로다. 갱신이 급하지 않으면 다음 정기 실행을 기다려도 된다.
+- 연결 실패를 warnings 로 내리거나 자동 재실행을 넣지 않는다 (ADR-118 대안). 영구 차단이 생겼을 때 빨간불로 드러나야 한다.
+
+사례:
+
+| 날짜 (UTC) | 실행 | 러너 | 막힌 출처 | 회복 |
+| --- | --- | --- | --- | --- |
+| 2026-12-17 13:40 | `refresh-prices` 50066357926 | AWS us-west-2 | `kr_kca`·`kr_kosis` | 이후 다른 러너 실행에서 정상 |
+| 2026-12-23 00:07 | `refresh-prices` 51204777260 | Azure eastus3 | `kr_kca`·`kr_kosis` | 00:11 dispatch(Azure eastus)에서 정상 |
+| 2026-12-23 01:01 | `refresh-rent` 51214147710 | AWS us-west-2 | `kr_molit` 25개 구 | 같은 시각 `refresh-prices`(Azure westus2)는 같은 호스트에 정상 접속 |
+
+`kr_molit` 은 이때 '공개 지연' 경고도 함께 띄워 원인을 헷갈리게 했다. 이제는 오류가 난 구가 하나라도 있으면 그 경고를 넣지 않는다. '자료 없음' 경고는 25개 구가 모두 정상 응답했을 때만 남는다 (ADR-118).
 
 ## 8. 자동화 한계·예외
 
@@ -624,5 +667,6 @@ PR #20 round 11 review 에서 확인된 후속 phase 항목. 각 항목은 별�
 | 2026-12-18 | PR 생성 재시도 — 6개 `refresh-*.yml` 의 `Create PR for …` step 이 `create-pull-request` 액션 대신 `scripts/open_data_pr.sh` 를 부른다 (최대 3번, 30초·60초 대기). 모두 실패하면 종전처럼 워크플로 실패 (§6·§7.1·§7.5, ADR-112) |
 | 2026-12-21 | 시카고 추가 — `us_hud`(HMFA `METRO16980M16980`)·`us_census`(CBSA 16980)·`us_bls`(Midwest 권역 — 닭가슴살만 권역, 우유·달걀·식빵은 미국 전체)·`us_transit`(CTA 전용 파서 `parseCtaFareHtml`)·`universities`·`visas` 에 등록 (ADR-113) |
 | 2026-12-23 | 캘거리·애틀랜타 추가 — 캘거리는 `ca_cmhc`(CMA 146)·`ca_statcan`(앨버타 주 평균)·새 모듈 `ca_calgary_transit`(`refresh-transit.yml` step·게이트 outcome 줄 추가, 택시 근거 문서를 고정 접속일 출처로)·`universities`·`visas`, 애틀랜타는 `us_hud`(HMFA `METRO12060M12060`)·`us_census`(CBSA 12060)·`us_bls`(South 권역, 계수 1.00)·`us_transit`(MARTA 전용 파서 `parseMartaFareHtml`)·`universities`·`visas` 에 등록 (§4.3, ADR-116) |
+| 2026-12-24 | 한국 공공 호스트 연결 실패 대응 — 증상·진단(러너 Region/Cloud)·처치(다른 러너에서 다시 실행) 를 §7.6 에 정리. `fetchWithRetry` 가 네트워크 오류의 `err.cause.code` 를 문구에 붙이고, `kr_molit` 은 오류 난 구가 있으면 '공개 지연' 경고를 넣지 않으며 필수 태그 없는 응답을 errors 로 보낸다 (§7.1·§7.6, ADR-118) |
 
 새 source 추가·schedule 변경·정책 변경 시 본 표 + ADR 갱신.
