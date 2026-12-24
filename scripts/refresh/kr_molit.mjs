@@ -10,6 +10,7 @@
  *       → share/studio/oneBed/twoBed 매핑. 전환율은 DEPOSIT_CONVERSION_RATE (ADR-087).
  * 면적 기준: share (<= 10㎡), studio (11~30㎡), oneBed (31~50㎡), twoBed (51~80㎡)
  * 월세 계약이 MIN_SAMPLE_SIZE 건 미만인 구간은 갱신하지 않고 기존 값 유지 + warnings (ADR-088).
+ * 매물 0건의 '자료 없음' warnings 는 25개 구가 모두 정상 응답했을 때만, 필수 태그가 없는 응답은 errors (ADR-118).
  * 응답 (공공데이터포털 기술문서): 정상 resultCode `000`, deposit·monthlyRent 는 만원 단위.
  */
 
@@ -91,6 +92,21 @@ export function parseRentXml(xml) {
   }
 
   return items;
+}
+
+/** 환산 월세에 꼭 필요한 item 태그. */
+export const REQUIRED_ITEM_TAGS = ['excluUseAr', 'deposit', 'monthlyRent'];
+
+/**
+ * 응답에 `<item>` 이 있는데 필수 태그를 모두 갖춘 item 이 하나도 없는지 (ADR-118).
+ * 태그 이름이 바뀌면 parseRentXml 이 0건을 돌려줘 '자료 없음' 과 구분되지 않는다. 전세(월세 0) item 은
+ * 태그를 갖췄으므로 여기 걸리지 않는다.
+ * @param {string} xml
+ * @returns {boolean}
+ */
+export function hasItemsWithoutRequiredTags(xml) {
+  const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map((m) => m[1]);
+  return items.length > 0 && !items.some((item) => REQUIRED_ITEM_TAGS.every((tag) => item.includes(`<${tag}>`)));
 }
 
 /**
@@ -188,6 +204,14 @@ export default async function refresh(opts = {}) {
           }
           return { items: [], error: { reason: `API error for ${lawd}: ${result.code} ${result.msg}` } };
         }
+        if (hasItemsWithoutRequiredTags(xml)) {
+          return {
+            items: [],
+            error: {
+              reason: `Response items missing required tags (${REQUIRED_ITEM_TAGS.join(', ')}) for ${lawd} (page ${pageNo}) — response format changed?`,
+            },
+          };
+        }
         items.push(...parseRentXml(xml));
         const totalCountMatch = /<totalCount>(\d+)<\/totalCount>/.exec(xml);
         if (!totalCountMatch) {
@@ -225,7 +249,14 @@ export default async function refresh(opts = {}) {
     // NO_DATA — 1-2개월 지연 공개 특성상 일시적으로 발생 가능. 결과값(기존값)은 유효하므로
     // warnings 채널로 기록해 종료 코드에 영향을 주지 않는다 (ADR-079). 구 단위 fetch 실패는
     // 위쪽에서 errors 로 남아 있으므로 그 경우는 여전히 isTotalFailure 대상이다.
-    warnings.push({ cityId: 'seoul', reason: 'No rental data for previous month (MOLIT publication lag, retry next cycle)' });
+    // '자료 없음' 은 25개 구가 모두 정상 응답했을 때만이다 — 오류가 난 구가 있으면 매물 0건의 원인을
+    // 알 수 없으므로 경고를 넣지 않는다 (2026-12-23 연결 실패 때 원인을 '공개 지연' 으로 오인하게 했다, ADR-118).
+    if (errors.length === 0) {
+      warnings.push({
+        cityId: 'seoul',
+        reason: `No rental data for ${dealYm} in all ${SEOUL_DISTRICT_CODES.length} districts (MOLIT publication lag, retry next cycle)`,
+      });
+    }
     return {
       source: 'kr_molit',
       cities: [],

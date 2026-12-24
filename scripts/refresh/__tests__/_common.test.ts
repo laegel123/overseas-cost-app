@@ -461,6 +461,32 @@ describe('fetchWithRetry', () => {
     // maxRetries=2 → 3회 시도 (initial + 2 retries).
     expect(attempt).toBe(3);
   }, 30000);
+
+  // undici 는 연결 단계 실패를 모두 `TypeError: fetch failed` 로 던지고 원인은 cause.code 에만 둔다.
+  // 2026-12-23 kr_molit 실패는 이 코드가 없어 연결 타임아웃인지 DNS 실패인지 로그로 가를 수 없었다 (ADR-118).
+  it('네트워크 에러의 cause.code 를 문구에 붙인다 — cause.message(접속 IP 포함) 는 넣지 않는다', async () => {
+    const cause = Object.assign(
+      new Error('Connect Timeout Error (attempted address: 10.0.0.1:443, timeout: 10000ms)'),
+      { code: 'UND_ERR_CONNECT_TIMEOUT' },
+    );
+    jest.spyOn(global, 'fetch').mockRejectedValueOnce(Object.assign(new TypeError('fetch failed'), { cause }));
+
+    await expect(
+      fetchWithRetry('https://example.com/api?serviceKey=SECRET-123', { maxRetries: 0 }),
+    ).rejects.toMatchObject({
+      code: 'FETCH_RETRY_EXHAUSTED',
+      message:
+        'fetch failed after 1 attempts: fetch failed (UND_ERR_CONNECT_TIMEOUT) https://example.com/api?serviceKey=***REDACTED***',
+    });
+  });
+
+  it('cause.code 가 없는 네트워크 에러는 기존 문구 그대로', async () => {
+    jest.spyOn(global, 'fetch').mockRejectedValueOnce(new TypeError('fetch failed'));
+
+    await expect(fetchWithRetry('https://example.com', { maxRetries: 0 })).rejects.toMatchObject({
+      message: 'fetch failed after 1 attempts: fetch failed https://example.com/',
+    });
+  });
 });
 
 describe('redactSecretsInUrl', () => {

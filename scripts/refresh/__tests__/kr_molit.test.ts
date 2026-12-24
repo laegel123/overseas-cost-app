@@ -12,6 +12,8 @@ import refreshKrMolit, {
   areaToCategory,
   median,
   toConvertedRent,
+  hasItemsWithoutRequiredTags,
+  REQUIRED_ITEM_TAGS,
   DEPOSIT_CONVERSION_RATE,
   MIN_SAMPLE_SIZE,
   SEOUL_DISTRICT_CODES,
@@ -155,6 +157,28 @@ describe('parseRentXml', () => {
   it('보증금 누락 item 무시 — 월세만 남기면 환산 월세가 낮게 치우친다', () => {
     const xml = `<item><excluUseAr>30</excluUseAr><monthlyRent>50</monthlyRent></item>`;
     expect(parseRentXml(xml)).toEqual([]);
+  });
+});
+
+describe('hasItemsWithoutRequiredTags', () => {
+  it('정상 item (전세 포함): false', () => {
+    expect(hasItemsWithoutRequiredTags(VALID_RENT_XML)).toBe(false);
+  });
+
+  it('item 0건: false — 형식 변경이 아니라 자료 없음', () => {
+    expect(hasItemsWithoutRequiredTags(rentResponse([]))).toBe(false);
+  });
+
+  it('모든 item 에 필수 태그(excluUseAr·deposit·monthlyRent) 중 하나가 없음: true', () => {
+    for (const tag of REQUIRED_ITEM_TAGS) {
+      const xml = rentResponse(VALID_RENT_ITEMS.map((item) => item.replace(new RegExp(`<${tag}>[^<]*</${tag}>`), '')));
+      expect(hasItemsWithoutRequiredTags(xml)).toBe(true);
+    }
+  });
+
+  it('필수 태그를 갖춘 item 이 하나라도 있으면: false — 개별 item 누락은 parseRentXml 이 거른다', () => {
+    const missingDeposit = rentItem('25.0', '1,000', '65').replace(/<deposit>[^<]*<\/deposit>/, '');
+    expect(hasItemsWithoutRequiredTags(rentResponse([missingDeposit, rentItem('25.0', '1,000', '65')]))).toBe(false);
   });
 });
 
@@ -548,6 +572,84 @@ describe('refresh (integration)', () => {
     expect(result.errors).toEqual([]);
   }, 30000);
 
+  it('자료 없음 경고에 조회 달(전월)과 25개 구가 모두 정상 응답이었음을 적는다', async () => {
+    jest.setSystemTime(new Date('2026-12-15T03:00:00Z'));
+    try {
+      fetchSpy.mockResolvedValue({ ok: true, status: 200, text: async () => rentResponse([], '03', 'No Data') });
+
+      const result = await refreshKrMolit({ dryRun: true });
+
+      expect(result.warnings).toEqual([
+        {
+          cityId: 'seoul',
+          reason: 'No rental data for 202611 in all 25 districts (MOLIT publication lag, retry next cycle)',
+        },
+      ]);
+    } finally {
+      jest.setSystemTime(jest.getRealSystemTime());
+    }
+  }, 30000);
+
+  it('태그는 갖췄지만 모두 전세(월세 0): 응답 형식 변경이 아니라 월세 계약 0건 — 자료 없음 경고', async () => {
+    fetchSpy.mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: async () => rentResponse([rentItem('84.99', '70,000', '0')]),
+    });
+
+    const result = await refreshKrMolit({ dryRun: true });
+
+    expect(result.errors).toEqual([]);
+    expect((result.warnings ?? [])[0]?.reason).toContain('No rental data');
+  }, 30000);
+
+  it('정상 응답(000·totalCount>0)인데 필수 태그를 갖춘 item 이 없음: 응답 형식 변경으로 errors, 자료 없음 경고 없음', async () => {
+    // 태그 이름이 바뀌면 parseRentXml 이 0건을 돌려준다. 예전에는 이것이 '공개 지연' 경고 + exit 0 으로 묻혔다 (ADR-118).
+    const renamed = VALID_RENT_ITEMS.map((item) => item.replace(/monthlyRent>/g, 'monthlyRentAmt>'));
+    fetchSpy.mockResolvedValue({ ok: true, status: 200, text: async () => rentResponse(renamed) });
+
+    const result = await refreshKrMolit({ dryRun: true });
+
+    expect(result.errors).toHaveLength(25);
+    expect(result.errors[0]).toEqual({
+      cityId: 'seoul',
+      reason: 'Response items missing required tags (excluUseAr, deposit, monthlyRent) for 11110 (page 1) — response format changed?',
+    });
+    expect(result.warnings).toEqual([]);
+    expect(isTotalFailure(result)).toBe(true);
+  }, 30000);
+
+  it('25개 구 모두 연결 실패 (2026-12-23 run 51214147710 재현): errors 25건, 자료 없음 경고 없음 → 전부 실패', async () => {
+    fetchSpy.mockRejectedValue(
+      Object.assign(new TypeError('fetch failed'), { cause: { code: 'UND_ERR_CONNECT_TIMEOUT' } }),
+    );
+
+    const pending = refreshKrMolit({ dryRun: true });
+    // 전역 fake timers — fetchWithRetry 의 재시도 대기(1s·2s·4s)를 넘긴다.
+    await jest.runAllTimersAsync();
+    const result = await pending;
+
+    expect(fetchSpy).toHaveBeenCalledTimes(100);
+    expect(result.errors).toHaveLength(25);
+    expect(result.errors[0]?.reason).toContain('Fetch failed for district 11110');
+    expect(result.warnings).toEqual([]);
+    expect(isTotalFailure(result)).toBe(true);
+  }, 30000);
+
+  it('일부 구 실패 + 나머지 구 매물 0건: 자료 없음 경고 없이 errors 만 → 전부 실패', async () => {
+    fetchSpy.mockImplementation(async (url: string) => {
+      const lawd = new URL(url).searchParams.get('LAWD_CD');
+      if (lawd === '11110') return { ok: false, status: 400 };
+      return { ok: true, status: 200, text: async () => rentResponse([], '03', 'No Data') };
+    });
+
+    const result = await refreshKrMolit({ dryRun: true });
+
+    expect(result.errors).toHaveLength(1);
+    expect(result.warnings).toEqual([]);
+    expect(isTotalFailure(result)).toBe(true);
+  }, 30000);
+
   it('일부 자치구 실패: 나머지 정상 처리', async () => {
     let callCount = 0;
     fetchSpy.mockImplementation(async () => {
@@ -580,6 +682,7 @@ describe('refresh (integration)', () => {
     const result = await refreshKrMolit({ dryRun: true });
 
     expect(result.errors.length).toBeGreaterThan(0);
+    expect(result.warnings).toEqual([]);
   }, 30000);
 
   it('빈 응답: errors에 추가', async () => {
