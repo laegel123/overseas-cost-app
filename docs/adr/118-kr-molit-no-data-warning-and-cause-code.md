@@ -32,11 +32,15 @@
 1. **'자료 없음' 경고는 25개 구가 모두 정상 응답했을 때만 남긴다.** 정상 응답은 결과 코드 `03`, 또는
    `000` 이면서 필수 태그를 갖춘 응답이다. 오류가 난 구가 하나라도 있으면 매물 0건의 원인을 알 수 없으므로
    경고를 넣지 않고 errors 만 돌려준다. 전부 실패면 종전대로 `isTotalFailure` 로 exit 1 이다.
+   이 규칙은 모은 매물이 0건일 때만 적용된다. 일부 구만 실패하고 나머지 구에서 매물을 받았으면 종전대로
+   받은 매물로 갱신하고, 실패한 구는 errors 에 남는다 (부분 실패, exit 0).
    문구에는 조회 달과 구 수를 적는다. 예: `No rental data for 202611 in all 25 districts (MOLIT publication lag, retry next cycle)`.
 2. **응답 형식 변경은 errors 로 보낸다.** `<item>` 이 있는데 `excluUseAr`·`deposit`·`monthlyRent` 를 모두 갖춘
    item 이 하나도 없으면, 그 구는 `Response items missing required tags (…) for <구 코드> (page N) — response format changed?`
    오류로 남기고 매물을 쓰지 않는다 (`hasItemsWithoutRequiredTags`). 전세 item 은 태그를 갖추고 월세만 0 이므로
    여기에 걸리지 않는다. 일부 item 만 태그가 빠진 경우는 종전대로 `parseRentXml` 이 그 item 만 거른다.
+   태그 검사는 `parseRentXml` 과 같이 `<태그>` 그대로의 여는 태그를 본다. 속성이 붙거나 자기닫힘으로 바뀌면 파서도
+   값을 읽지 못하므로 오류로 잡는 것이 맞다.
 3. **`fetchWithRetry` 는 네트워크 오류의 `err.cause.code` 를 문구에 붙인다.** 예:
    `fetch failed after 4 attempts: fetch failed (UND_ERR_CONNECT_TIMEOUT) <URL>`. `cause.message` 는 접속 IP 를
    담고 길어서 넣지 않는다. 문구는 종전대로 `redactErrorMessage` 를 거친다. cause 가 없으면 종전 문구 그대로다.
