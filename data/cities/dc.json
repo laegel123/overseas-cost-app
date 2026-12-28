@@ -1,0 +1,84 @@
+{
+  "id": "dc",
+  "name": {
+    "ko": "워싱턴 DC",
+    "en": "Washington, D.C."
+  },
+  "country": "US",
+  "currency": "USD",
+  "region": "na",
+  "lastUpdated": "2026-12-28",
+  "rent": {
+    "share": null,
+    "studio": null,
+    "oneBed": null,
+    "twoBed": null
+  },
+  "food": {
+    "restaurantMeal": 19.62,
+    "cafe": 6,
+    "groceries": {
+      "milk1L": 1.31,
+      "eggs12": 4.91,
+      "rice1kg": 3.82,
+      "chicken1kg": 10.9,
+      "bread": 3.82,
+      "onion1kg": 3.05,
+      "apple1kg": 4.58,
+      "ramen": 1.64
+    }
+  },
+  "transport": {
+    "monthlyPass": 72,
+    "singleRide": 2.25,
+    "taxiBase": 4
+  },
+  "sources": [
+    {
+      "category": "transport",
+      "name": "WMATA",
+      "url": "https://www.wmata.com/pay/pay-passes.html",
+      "accessedAt": "2026-12-28"
+    },
+    {
+      "category": "transport",
+      "name": "DC 차량영업국(DFHV) 택시 요금 안내 (2024-08-02 시행 요금)",
+      "url": "https://dfhv.dc.gov/page/taxicab-fares",
+      "accessedAt": "2026-12-29"
+    },
+    {
+      "category": "food",
+      "name": "US BLS CPI + 정적 추정치",
+      "url": "https://www.bls.gov/cpi/",
+      "accessedAt": "2026-12-28"
+    },
+    {
+      "category": "tuition",
+      "name": "Georgetown · GWU 공식 국제학생 학비 페이지 (정적 추정치)",
+      "url": "https://studentaccounts.georgetown.edu/tuition/undergraduate/",
+      "accessedAt": "2026-12-28"
+    },
+    {
+      "category": "visa",
+      "name": "미국 국무부 영사국 공식 비자 수수료 페이지 (정적 추정치)",
+      "url": "https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/fees.html",
+      "accessedAt": "2026-12-28"
+    }
+  ],
+  "tuition": [
+    {
+      "school": "Georgetown",
+      "level": "undergrad",
+      "annual": 74731
+    },
+    {
+      "school": "GWU",
+      "level": "undergrad",
+      "annual": 72440
+    }
+  ],
+  "visa": {
+    "studentApplicationFee": 185,
+    "workApplicationFee": 205
+  }
+}
