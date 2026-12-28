@@ -21,7 +21,7 @@
  * 방법: HTML fetch + parse (정적 fallback 포함).
  */
 
-import { fetchWithRetry, readCity, writeCity, createCitySeed, redactErrorMessage } from './_common.mjs';
+import { fetchWithRetry, readCity, writeCity, createCitySeed, redactErrorMessage, hasLegacySourceName } from './_common.mjs';
 import { computePctChange } from './_outlier.mjs';
 
 const FETCH_TIMEOUT_MS = 15000;
@@ -166,16 +166,18 @@ export const CITY_CONFIGS = {
     staticFares: {
       singleRide: 2.50,
       monthlyPass: 75.00,
-      // 택시 flag pull $3.25 — 추정치. 시 BACP 안내 페이지가 거는 2026-07-01 시행 요금표(PDF)는 403 이라 원문을
-      // 확인하지 못했다. 2020 요금표(검색 발췌)와 2026-04 요금 인상 보도("flag pull 그대로, 마일당 $2.25 → $2.79")의
-      // 값이다 (ADR-113). 근거 문서를 `taxiSource` 로 남긴다.
+      // 택시 flag pull(첫 1/9마일) $3.25 — 시 조례 9-112-600(a). 2026-04-15 통과한 조례 SO2025-0019931 은 거리·시간
+      // 요금만 올리고(2026-07-01 시행) 이 값은 그대로 뒀다 (시 의회 사무처 eLMS 의 통과본, 2026-12-28 확인). 같은 조례가
+      // 새로 넣은 러시아워 $2.50·야간 $1.00 은 넣지 않는다 (다른 도시처럼 기본요금만). 근거 문서를 `taxiSource` 로 남긴다 (ADR-119).
       taxiBase: 3.25,
     },
     taxiSource: {
       category: 'transport',
-      name: 'City of Chicago 택시 요금 안내 — 2026-07-01 시행 요금표 원문은 확인하지 못함 (추정치)',
+      name: 'City of Chicago 택시 요금 안내 — 시 조례 9-112-600 (2026-07-01 시행 요금)',
       url: 'https://www.chicago.gov/city/en/depts/bacp/provdrs/vehic/svcs/ridesmartchicago.html',
-      accessedAt: '2026-12-21',
+      accessedAt: '2026-12-28',
+      // ADR-113 때 이름(원문 미확인 추정치) — 값이 그대로여도 한 번 써서 이 항목을 지운다 (ADR-070).
+      legacyNames: ['City of Chicago 택시 요금 안내 — 2026-07-01 시행 요금표 원문은 확인하지 못함 (추정치)'],
     },
   },
   // 애틀랜타 (ADR-116). 1회 = Standard fare(철도·버스·Rapid·Reach 공통, 3시간 안 4회 환승 포함), 월 = 30-Day Pass —
@@ -776,7 +778,10 @@ export default async function refresh(opts = {}) {
       }
     }
 
-    if (!opts.dryRun && hasChanges) {
+    // 값 변동이 없어도 택시 근거 문서의 구 이름이 남아 있으면 한 번은 써서 이름을 이전한다 (ADR-070).
+    const needsSourceRename = config.taxiSource ? hasLegacySourceName(oldData?.sources, config.taxiSource) : false;
+
+    if (!opts.dryRun && (hasChanges || needsSourceRename)) {
       const base = oldData ?? createCitySeed(config);
       const updatedData = { ...base, transport: { ...base.transport, ...newTransport } };
 
@@ -790,7 +795,7 @@ export default async function refresh(opts = {}) {
           reason: `Write failed: ${redactErrorMessage(String(err?.message ?? 'unknown'))}`,
         });
       }
-    } else if (hasChanges) {
+    } else if (hasChanges || needsSourceRename) {
       updatedCities.push(cityId);
     }
   }

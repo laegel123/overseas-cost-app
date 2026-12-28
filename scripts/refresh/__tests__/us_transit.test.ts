@@ -825,14 +825,15 @@ describe('constants', () => {
     });
   });
 
-  it('시카고 정적 값 — L 1회 2.50·30-Day Pass 75, 택시 3.25 는 추정치로 근거 문서를 따로 남긴다 (ADR-113)', () => {
+  it('시카고 정적 값 — L 1회 2.50·30-Day Pass 75, 택시 3.25 는 시 조례 값으로 근거 문서를 따로 남긴다 (ADR-113, ADR-119)', () => {
     expect(CITY_CONFIGS.chicago.staticFares).toEqual({ singleRide: 2.5, monthlyPass: 75, taxiBase: 3.25 });
     expect(CITY_CONFIGS.chicago).not.toHaveProperty('staticFields');
     expect(CITY_CONFIGS.chicago.taxiSource).toEqual({
       category: 'transport',
-      name: 'City of Chicago 택시 요금 안내 — 2026-07-01 시행 요금표 원문은 확인하지 못함 (추정치)',
+      name: 'City of Chicago 택시 요금 안내 — 시 조례 9-112-600 (2026-07-01 시행 요금)',
       url: 'https://www.chicago.gov/city/en/depts/bacp/provdrs/vehic/svcs/ridesmartchicago.html',
-      accessedAt: '2026-12-21',
+      accessedAt: '2026-12-28',
+      legacyNames: ['City of Chicago 택시 요금 안내 — 2026-07-01 시행 요금표 원문은 확인하지 못함 (추정치)'],
     });
   });
 
@@ -1149,17 +1150,62 @@ describe('refresh (integration)', () => {
     expect(result.changes.find((c: RefreshChange) => c.field === 'transport.monthlyPass')?.newValue).toBe(75);
   }, 30000);
 
-  it('시카고: 택시 근거 문서(시 안내 페이지, 추정치)를 교통 출처에 함께 남기고 접속일은 확인한 날로 고정 (ADR-113)', async () => {
+  it('시카고: 택시 근거 문서(시 안내 페이지, 조례 값)를 교통 출처에 함께 남기고 접속일은 확인한 날로 고정 (ADR-113, ADR-119)', async () => {
     const result = await refreshUsTransit({ useStatic: true, cities: ['chicago'] });
 
     expect(result.cities).toEqual(['chicago']);
     const written = JSON.parse(fs.readFileSync(path.join(testDir, 'cities', 'chicago.json'), 'utf-8'));
     const today = new Date().toISOString().slice(0, 10);
     expect(written.transport).toEqual({ singleRide: 2.5, monthlyPass: 75, taxiBase: 3.25 });
+    // legacyNames 는 데이터에 기록되지 않는다.
+    const { legacyNames: _legacyNames, ...taxiEntry } = CITY_CONFIGS.chicago.taxiSource;
     expect(written.sources).toEqual([
       { category: 'transport', name: 'CTA', url: 'https://www.transitchicago.com/fares/', accessedAt: today },
-      { ...CITY_CONFIGS.chicago.taxiSource },
+      taxiEntry,
     ]);
+  }, 30000);
+
+  it('시카고: 값 변동 0 + 택시 근거 문서의 구 이름 잔존 → 한 번 써서 이름만 이전, 재실행은 no-op (ADR-070, ADR-119)', async () => {
+    const config = CITY_CONFIGS.chicago;
+    const cityPath = path.join(testDir, 'cities', 'chicago.json');
+    const legacyName = 'City of Chicago 택시 요금 안내 — 2026-07-01 시행 요금표 원문은 확인하지 못함 (추정치)';
+    const existing = {
+      id: 'chicago',
+      name: config.name,
+      country: config.country,
+      currency: config.currency,
+      region: config.region,
+      lastUpdated: '2026-12-22',
+      rent: { share: null, studio: null, oneBed: null, twoBed: null },
+      food: { restaurantMeal: 0, cafe: 0, groceries: { milk1L: 0, eggs12: 0, rice1kg: 0, chicken1kg: 0, bread: 0 } },
+      transport: { singleRide: 2.5, monthlyPass: 75, taxiBase: 3.25 },
+      sources: [
+        { category: 'transport', name: 'CTA', url: config.fareUrl, accessedAt: '2026-12-21' },
+        { category: 'transport', name: legacyName, url: config.taxiSource.url, accessedAt: '2026-12-21' },
+      ],
+    };
+    fs.writeFileSync(cityPath, JSON.stringify(existing));
+
+    // dryRun: 이전할 도시로 잡되 파일은 쓰지 않는다.
+    const dry = await refreshUsTransit({ dryRun: true, useStatic: true, cities: ['chicago'] });
+    expect(dry.cities).toEqual(['chicago']);
+    expect(dry.changes).toEqual([]);
+    expect(JSON.parse(fs.readFileSync(cityPath, 'utf-8'))).toEqual(existing);
+
+    const first = await refreshUsTransit({ useStatic: true, cities: ['chicago'] });
+    expect(first.cities).toEqual(['chicago']);
+    expect(first.changes).toEqual([]);
+    const written = JSON.parse(fs.readFileSync(cityPath, 'utf-8'));
+    const today = new Date().toISOString().slice(0, 10);
+    expect(written.transport).toEqual(existing.transport);
+    expect(written.sources).toEqual([
+      { category: 'transport', name: 'CTA', url: config.fareUrl, accessedAt: today },
+      { category: 'transport', name: config.taxiSource.name, url: config.taxiSource.url, accessedAt: config.taxiSource.accessedAt },
+    ]);
+
+    const second = await refreshUsTransit({ useStatic: true, cities: ['chicago'] });
+    expect(second.cities).toEqual([]);
+    expect(JSON.parse(fs.readFileSync(cityPath, 'utf-8'))).toEqual(written);
   }, 30000);
 
   it('댈러스: 교통 출처는 DART 하나 (택시 근거는 코드 주석·ADR)', async () => {

@@ -299,6 +299,8 @@ CPI 또는 공공 가격조사 데이터에서 매핑. 항목별 매핑은 도�
 
 - US State Department visa fees: https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/fees.html
 - 자동화: `visas.mjs`
+- 값 (미국 9개 도시 공통, ADR-119): 22 CFR 22.1 Item 21 — `studentApplicationFee` 185 = (a) 청원 없는 비이민 비자(E 제외, F·M·J 포함), `workApplicationFee` 205 = (b) H·L·O·P·Q·R(청원 기반 취업). 2023-06-17 시행. travel.state.gov 가 자동 요청을 403 으로 막아 eCFR 규정 원문으로 확인했다 (2026-12-28)
+- Visa Integrity Fee(P.L. 119-21 §100007 — 발급 때 내는 요금, 징수 시작 공식 미확인)·SEVIS I-901·H-1B 청원 납부금은 신청 수수료가 아니라 넣지 않는다
 
 ---
 
@@ -943,7 +945,7 @@ ADR-113 으로 추가 (2026-12-21).
 - 자동화: `us_transit.mjs` — 전용 파서 `parseCtaFareHtml` (ADR-113). 일반 파서는 "1-Day CTA/Pace Pass $5" 를 먼저 잡고 범위 밖이라 버려 이 페이지를 읽지 못한다
 - 방법: 첫 칸이 정확히 "'L' train fare" 인 행의 Full 칸 = `singleRide` (지금 2.50, 버스 2.25 아님), "30-Day CTA/Pace Pass" 행의 Full 칸 = `monthlyPass` (지금 75). O'Hare 요금(5)·Reduced 칸 미사용
 - 요금 동결: NITA 2027 예산서 — 2027-06-01 전에는 요금을 올리지 않는다. NITA 법에 따라 2028-06-01 까지 지역 요금 상한(fare capping)을 도입한다 — 월 상한이 생기면 월 금액 기준을 다시 본다
-- `taxiBase` = 3.25 **추정치** — 시 BACP 안내 페이지(https://www.chicago.gov/city/en/depts/bacp/provdrs/vehic/svcs/ridesmartchicago.html)가 거는 2026-07-01 시행 요금표 PDF 가 자동 요청을 403 으로 막아 원문을 확인하지 못했다 (2026-12-21). 2020 요금표와 2026-04 요금 인상 보도(flag pull 그대로, 마일당 2.25 → 2.79)의 값이다. 교통 출처에 안내 페이지를 확인일 고정으로 함께 남긴다 (ADR-113)
+- `taxiBase` = 3.25 — 시 조례 9-112-600(a) 첫 1/9마일 요금. 2026-04-15 통과한 조례 SO2025-0019931(시 의회 사무처 eLMS 의 통과본, https://api.chicityclerkelms.chicago.gov/matter/8EF0B273-1F9A-F011-B4CB-001DD80F82AD)은 거리 요금(1/9마일 0.25 → 0.31)·시간 요금(45초 0.31)만 올리고 이 값은 그대로 뒀다. 2026-07-01 시행, 2026-12-28 확인 (ADR-119). 같은 조례가 새로 넣은 러시아워 2.50(15:30~19:00)·야간 1.00(20:00~06:00)은 넣지 않는다. 유류 할증은 2026-11-20 에 끝났다. 시 BACP 의 2026-07-01 요금표 PDF 는 여전히 자동 요청을 403 으로 막는다. 교통 출처에 BACP 안내 페이지(https://www.chicago.gov/city/en/depts/bacp/provdrs/vehic/svcs/ridesmartchicago.html)를 확인일 고정으로 함께 남긴다 — ADR-113 때 이름("… 원문은 확인하지 못함 (추정치)")은 `legacyNames` 로 지운다
 
 ### 학비
 

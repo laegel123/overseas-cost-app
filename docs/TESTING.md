@@ -873,7 +873,7 @@ PR #17 review 이슈 2 — 이전 compare 화면 로컬 정의가 Infinity 반�
 - [x] **실데이터 26개 도시의 월세·교통·비자 출처가 모두 표에 있다** (도시별 기대 이름 고정,
       `en` 이 null 이 아님 — 서울 비자는 출처 자체가 없다)
 - [x] 텍사스 교통 출처 — `dart.org` 댈러스 교통공사, `capmetro.org` 오스틴 교통공사, `austintexas.gov` 오스틴시(택시 근거 문서) (ADR-111)
-- [x] 시카고 교통 출처 — `transitchicago.com` 시카고 교통공사, `chicago.gov` 시카고시(택시 근거 문서, 추정치) (ADR-113)
+- [x] 시카고 교통 출처 — `transitchicago.com` 시카고 교통공사, `chicago.gov` 시카고시(택시 근거 문서, 시 조례 값) (ADR-113, ADR-119)
 - [x] 캘거리·애틀랜타 교통 출처 — `calgarytransit.com` 캘거리 교통공사, `calgary.ca` 캘거리시(택시 근거 문서), `itsmarta.com` 애틀랜타 교통공사, `atlantaga.gov` 애틀랜타시(택시 근거 문서, 추정치) (ADR-116)
 - [x] **학비 출처는 표에 없다** — 모든 대학 출처가 `en=null` + 줄인 이름에 괄호·꼬리말("공식 국제학생 학비 페이지") 없음 — 학교 이름만 (ADR-103)
 
@@ -3617,7 +3617,8 @@ afterEach(() => {
 - [x] 댈러스·오스틴 refresh: 페이지에서 읽고, 댈러스 1회(3-Hour Pass)는 `staticFields` 라 정적 값이어도 warnings 없음 / 댈러스 월 정기권을 못 읽으면 정적 값 + warnings / 오스틴 인상 뒤 페이지면 changes (ADR-111)
 - [x] 오스틴 교통 출처 = CapMetro + 택시 근거 문서(`austintexas.gov`, 접속일 고정), 댈러스 교통 출처 = DART 하나 (ADR-111)
 - [x] `parseCtaFareHtml`: CTA 요금표에서 첫 칸이 정확히 "'L' train fare"·"30-Day CTA/Pace Pass" 인 행의 Full 칸 → 2.50·75 — 버스 2.25·O'Hare 5·1-Day 5·Reduced 35·Ventra Ticket 미사용, `$`·각주 `*` 유무 무관, 인상 뒤 값(2.75·85)이면 새 값, 같은 이름 행이 다른 금액으로 두 번이면 미정·같은 금액이면 읽음, 못 읽는 칸·범위 밖·주석 행·빈 HTML, 일반 파서는 이 페이지를 못 읽음 (ADR-113)
-- [x] 시카고 정적 값 2.50·75·택시 3.25(추정치) + refresh: 페이지에서 읽고 warnings 없음 / 월 정기권을 못 읽으면 정적 값 + warnings / 교통 출처 = CTA + 택시 근거 문서(`chicago.gov`, 접속일 고정) (ADR-113)
+- [x] 시카고 정적 값 2.50·75·택시 3.25(시 조례 9-112-600) + refresh: 페이지에서 읽고 warnings 없음 / 월 정기권을 못 읽으면 정적 값 + warnings / 교통 출처 = CTA + 택시 근거 문서(`chicago.gov`, 접속일 고정, `legacyNames` 는 데이터에 기록 안 함) (ADR-113, ADR-119)
+- [x] 시카고 값 변동 0 + 택시 근거 문서의 구 이름(추정치) 잔존: dryRun 은 대상에 잡되 파일 미갱신, 실행은 한 번 써서 구 항목 제거·새 이름 추가(교통 값·changes 불변), 재실행은 no-op (ADR-070, ADR-119)
 - [x] `parseMartaFareHtml`: 요금 타일(`<h3>` 이름 + 바로 뒤 `<span>` 금액)에서 이름이 정확히 "Standard fare"·"30-Day Pass" 인 타일 → 2.50·95 — Reduced 1·스트리트카 1·7-Day 23.75·대학 할인 68.50 미사용, 구역 제목 바로 뒤 첫 타일도 읽음, 바뀐 요금이면 새 값, script 안 직렬화 데이터·주석 타일 미사용, 같은 이름 타일이 다른 금액으로 두 번이면 미정·같은 금액이면 읽음, 못 읽는 타일·범위 밖·빈 HTML, 일반 파서는 이 페이지의 1회 요금을 못 읽음 (ADR-116)
 - [x] 애틀랜타 정적 값 2.50·95·택시 3.50(추정치 — 시 조례 원문 미확인) + refresh: 페이지에서 읽고 warnings 없음 / 1회 요금을 못 읽으면 정적 값 + warnings / 교통 출처 = MARTA + 택시 근거 문서(`atlantaga.gov` 시의회 안내, 접속일 고정) (ADR-116)
 - [x] MTA, LA Metro, SFMTA, King County Metro, MBTA, DART, CapMetro, CTA, MARTA 9개 fare 페이지
@@ -3912,6 +3913,7 @@ afterEach(() => {
 - [x] 값 변동 0 + 구 출처명 잔존: 이름·URL 만 이전 후 재실행은 no-op (ADR-070, ADR-071)
 - [x] 등록부 금액 하한 — 25개 도시 × 3필드를 `fx_fallback.json` 환율로 원으로 바꿔 1만원 이상 (통화 단위 혼동 차단, ADR-105)
 - [x] 베트남 수수료 = 25·50 USD × `VN_USD_TO_VND` (달러 고시 금액을 동으로 환산, ADR-105)
+- [x] 미국 수수료 = 학생 185(22 CFR 22.1 Item 21(a), F·M·J 포함)·취업 205(Item 21(b) H·L·O·P·Q·R) (ADR-119)
 - [ ] 정부 페이지 fetch + parse (v1.x — HTML 파싱 미구현, 현재 all-static)
 - [ ] 통화별 처리 (USD vs CAD vs EUR vs JPY 등) — registry 단위 매핑 (v1.x — 동적 파싱 미구현)
 

@@ -7,7 +7,7 @@
   "country": "US",
   "currency": "USD",
   "region": "na",
-  "lastUpdated": "2026-12-14",
+  "lastUpdated": "2026-12-28",
   "rent": {
     "share": 1398,
     "studio": 2151,
@@ -53,7 +53,7 @@
   ],
   "visa": {
     "studentApplicationFee": 185,
-    "workApplicationFee": 190
+    "workApplicationFee": 205
   },
   "sources": [
     {
@@ -84,7 +84,7 @@
       "category": "visa",
       "name": "미국 국무부 영사국 공식 비자 수수료 페이지 (정적 추정치)",
       "url": "https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/fees.html",
-      "accessedAt": "2026-12-14"
+      "accessedAt": "2026-12-28"
     },
     {
       "category": "rent",
