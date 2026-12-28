@@ -1200,7 +1200,7 @@ describe('refresh (integration)', () => {
     expect(written.transport).toEqual(existing.transport);
     expect(written.sources).toEqual([
       { category: 'transport', name: 'CTA', url: config.fareUrl, accessedAt: today },
-      { category: 'transport', name: config.taxiSource.name, url: config.taxiSource.url, accessedAt: '2026-12-28' },
+      { category: 'transport', name: config.taxiSource.name, url: config.taxiSource.url, accessedAt: config.taxiSource.accessedAt },
     ]);
 
     const second = await refreshUsTransit({ useStatic: true, cities: ['chicago'] });
