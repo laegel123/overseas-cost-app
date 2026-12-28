@@ -39,8 +39,9 @@ export const VISA_REGISTRY = {
   US: {
     name: '미국 국무부 영사국',
     url: 'https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/fees.html',
-    studentApplicationFee: 185,
-    workApplicationFee: 190,
+    // 22 CFR 22.1 Item 21 (2023-06-17 시행, eCFR 2026-12-28 확인 — travel.state.gov 는 자동 요청 403) (ADR-119).
+    studentApplicationFee: 185, // (a) 청원 없는 비이민 비자(E 제외) — F·M·J 포함
+    workApplicationFee: 205, // (b) H·L·O·P·Q·R (청원 기반 취업 비자). 2023-06-16 까지는 190
   },
   GB: {
     name: '영국 정부(GOV.UK)',

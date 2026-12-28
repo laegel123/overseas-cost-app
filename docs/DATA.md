@@ -432,7 +432,7 @@ v1.0 은 항목별 신고 없음(ADR-010). v1.1:
 - 정부가 **다른 통화로 고시**하는 수수료(베트남 = USD)도 도시 통화로 환산해 저장한다 — `visas.mjs` 의
   `VN_USD_TO_VND` 고정 기준 환율 (ADR-105). 고시 금액을 그대로 넣으면 25 VND ≈ 1원이 된다.
 - studentApplicationFee: 정부 공식 신청 수수료
-- workApplicationFee: 한국인 적용 카테고리 (워홀 협정국가)
+- workApplicationFee: 한국인 적용 카테고리 (워홀 협정국가). 한국과 워홀이 없는 미국은 청원 기반 취업 비자(H·L·O·P·Q·R) 수수료 (ADR-119)
 - `settlementApprox`(정착 비용 추정)는 **없앴다** (ADR-110) — 내역·공식 출처가 없는 값이었다. 새 앱은 기기에
   남은 옛 JSON 의 이 필드를 읽지 않고 버린다.
 

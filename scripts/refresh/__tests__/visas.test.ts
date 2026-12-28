@@ -101,6 +101,11 @@ describe('VISA_REGISTRY', () => {
     expect(vn.studentApplicationFee).toBe(25 * VN_USD_TO_VND);
     expect(vn.workApplicationFee).toBe(50 * VN_USD_TO_VND);
   });
+
+  it('미국: 22 CFR 22.1 Item 21 — 학생(F·M·J, 청원 없는 비자) 185 · 취업(H·L·O·P·Q·R 청원 기반) 205 (ADR-119)', () => {
+    expect(VISA_REGISTRY.US.studentApplicationFee).toBe(185);
+    expect(VISA_REGISTRY.US.workApplicationFee).toBe(205);
+  });
 });
 
 describe('CITY_TO_COUNTRY', () => {

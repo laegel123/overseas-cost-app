@@ -71,7 +71,7 @@ const AGENCY_BY_HOST: Record<string, { ko: string; en: string }> = {
   // 오스틴 택시 기본요금의 근거 문서 (시 요금 비교표 — 2018 자율화 이전 자료, ADR-111).
   'austintexas.gov': { ko: '오스틴시', en: 'City of Austin' },
   'transitchicago.com': { ko: '시카고 교통공사', en: 'CTA' },
-  // 시카고 택시 기본요금의 근거 문서 (시 BACP 택시 요금 안내 — 추정치, ADR-113).
+  // 시카고 택시 기본요금의 근거 문서 (시 BACP 택시 요금 안내 — 시 조례 값, ADR-113·ADR-119).
   'chicago.gov': { ko: '시카고시', en: 'City of Chicago' },
   'itsmarta.com': { ko: '애틀랜타 교통공사', en: 'MARTA' },
   // 애틀랜타 택시 기본요금의 근거 문서 (시의회 요금 인상 안내 — 원문 미확인 추정치, ADR-116).
