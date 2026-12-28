@@ -97,6 +97,26 @@ export const UNIVERSITY_REGISTRY = {
     // 사립이라 거주 구분 없음. 학생 건강보험은 넣지 않는다.
     { school: 'Emory', level: 'undergrad', url: 'https://studentfinancials.emory.edu/_includes/documents/website_eu_bot_2026-2027-tuition-and-fee-schedule_final-3_updated-7.16.26.pdf', staticAnnual: 71448 },
   ],
+  // 워싱턴 DC·샌디에이고도 학교 공식 페이지에서 직접 확인한 2026-27 학부 국제학생(비거주) 금액만 쓴다 (2026-12-29 확인, ADR-120).
+  dc: [
+    // Student Accounts "Tuition and Fees: Academic Year 2026-2027" — Full-Time 학기당 $37,260 × 2 + Student Activity Fee
+    // 학기당 $105.50 × 2 = 74,731. 학생 건강보험(연 $4,450)은 넣지 않는다. 사립이라 거주 구분 없음.
+    { school: 'Georgetown', level: 'undergrad', url: 'https://studentaccounts.georgetown.edu/tuition/undergraduate/', staticAnnual: 74731 },
+    // 2026-2027 Bulletin "Fees and Financial Regulations" — 2026-27 입학 학부(CCAS·GWSB·Elliott·Milken·SEAS) 수업료 $72,000
+    // + 학생회비(학점당 $3, 학기 최대 $45) × 2 + U-Pass $115 × 2 + 국제학생 수수료(F-1·J-1) $60 × 2 = 72,440.
+    // 입학 1회 수수료(matriculation $350)·기숙사생 활동비는 넣지 않는다. 사립이라 거주 구분 없음.
+    { school: 'GWU', level: 'undergrad', url: 'https://bulletin.gwu.edu/fees-financial-regulations/', staticAnnual: 72440 },
+  ],
+  sandiego: [
+    // Registration Fees 2026-27, Undergraduates First Enrolled 2026-2027 — 분기마다 Student Services Fee $462 + Tuition $4,734
+    // + Nonresident Supplemental Tuition $13,090, 전 학부생 분기 fees $821.32 (Campus Activity·University Center·RIMAC·
+    // Canyonview·ICA·CAPS·Student Transportation·PRESS) × 3분기 = 57,322. 건강보험(분기 $1,065)·1회성 수수료(Enrollment
+    // Services $225·비자 행정 $200)·칼리지별 활동비는 넣지 않는다.
+    { school: 'UC San Diego', level: 'undergrad', url: 'https://students.ucsd.edu/finances/fees/registration/2026-27/index.html', staticAnnual: 57322 },
+    // Undergraduate Educational Cost 2026-27 Full-Time (12-18 Units/Semester) — Tuition $64,100 + Fees $1,099 = 65,199.
+    // 건강보험($4,158)·기숙사·식비는 넣지 않는다. 사립이라 거주 구분 없음.
+    { school: 'University of San Diego', level: 'undergrad', url: 'https://www.sandiego.edu/torero-hub/tuition-and-fees/undergraduate.php', staticAnnual: 65199 },
+  ],
   london: [
     { school: 'Imperial College', level: 'undergrad', url: 'https://www.imperial.ac.uk/study/fees-and-funding/tuition-fees/', staticAnnual: 38000 },
     { school: 'UCL', level: 'undergrad', url: 'https://www.ucl.ac.uk/prospective-students/undergraduate/fees-funding', staticAnnual: 35000 },

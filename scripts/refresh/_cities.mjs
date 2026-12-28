@@ -1,8 +1,9 @@
 /**
  * scripts/refresh/_cities.mjs
  *
- * 26개 도시 (서울 + 해외 25개) 공통 메타 — id / name / country / currency / region.
- * 댈러스·오스틴은 ADR-111, 시카고는 ADR-113, 캘거리·애틀랜타는 ADR-116 으로 추가 (PRD v1.0 의 20개 도시 목록 밖).
+ * 28개 도시 (서울 + 해외 27개) 공통 메타 — id / name / country / currency / region.
+ * 댈러스·오스틴은 ADR-111, 시카고는 ADR-113, 캘거리·애틀랜타는 ADR-116, 워싱턴 DC·샌디에이고는 ADR-120 으로 추가
+ * (PRD v1.0 의 20개 도시 목록 밖).
  *
  * **존재 이유**:
  *   `visas.mjs` / `universities.mjs` 가 각자 동일한 20도시 CITY_CONFIGS 를 선언해 도시명·통화
@@ -42,6 +43,8 @@ export const OVERSEAS_CITY_CONFIGS = {
   austin: { id: 'austin', name: { ko: '오스틴', en: 'Austin' }, country: 'US', currency: 'USD', region: 'na' },
   chicago: { id: 'chicago', name: { ko: '시카고', en: 'Chicago' }, country: 'US', currency: 'USD', region: 'na' },
   atlanta: { id: 'atlanta', name: { ko: '애틀랜타', en: 'Atlanta' }, country: 'US', currency: 'USD', region: 'na' },
+  dc: { id: 'dc', name: { ko: '워싱턴 DC', en: 'Washington, D.C.' }, country: 'US', currency: 'USD', region: 'na' },
+  sandiego: { id: 'sandiego', name: { ko: '샌디에이고', en: 'San Diego' }, country: 'US', currency: 'USD', region: 'na' },
   london: { id: 'london', name: { ko: '런던', en: 'London' }, country: 'GB', currency: 'GBP', region: 'eu' },
   berlin: { id: 'berlin', name: { ko: '베를린', en: 'Berlin' }, country: 'DE', currency: 'EUR', region: 'eu' },
   munich: { id: 'munich', name: { ko: '뮌헨', en: 'Munich' }, country: 'DE', currency: 'EUR', region: 'eu' },

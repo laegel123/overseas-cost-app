@@ -1,7 +1,7 @@
 /**
  * scripts/refresh/us_transit.mjs
  *
- * 9개 미국 도시 교통 운임 → transport 갱신.
+ * 11개 미국 도시 교통 운임 → transport 갱신.
  *
  * 출처: 각 도시 공식 교통공사 페이지
  * - NYC: MTA (https://www.mta.info/fares-tolls/subway-bus) — 전용 파서 `parseMtaFareHtml` (ADR-101)
@@ -16,6 +16,8 @@
  *   — 전용 파서 `parseCapMetroFareHtml` (ADR-111)
  * - Chicago: CTA (https://www.transitchicago.com/fares/) — 전용 파서 `parseCtaFareHtml` (ADR-113)
  * - Atlanta: MARTA (https://itsmarta.com/ride/how-to-pay/fares-and-transfers) — 전용 파서 `parseMartaFareHtml` (ADR-116)
+ * - Washington, D.C.: WMATA (https://www.wmata.com/pay/pay-passes.html) — 전용 파서 `parseWmataFareHtml` (ADR-120)
+ * - San Diego: MTS (https://www.sdmts.com/fares/fare-chart) — 전용 파서 `parseMtsFareHtml` (ADR-120)
  *
  * API 키 불필요 (공개 데이터).
  * 방법: HTML fetch + parse (정적 fallback 포함).
@@ -204,6 +206,57 @@ export const CITY_CONFIGS = {
       name: 'Atlanta City Council 택시 요금 인상 안내 (조례 23-O-1235, 2023-06) — 원문은 확인하지 못함 (추정치)',
       url: 'https://citycouncil.atlantaga.gov/Home/Components/News/News/3457/175',
       accessedAt: '2026-12-23',
+    },
+  },
+  // 워싱턴 DC (ADR-120). 1회 = Metro Bus 성인 요금(철도 최저 요금과 같다 — 철도는 거리별 $2.25~$6.75),
+  // 월 = Monthly Unlimited Pass 의 가장 낮은 단계 — WMATA 패스 페이지 (2026-12-29 확인).
+  dc: {
+    id: 'dc',
+    name: { ko: '워싱턴 DC', en: 'Washington, D.C.' },
+    country: 'US',
+    currency: 'USD',
+    region: 'na',
+    fareUrl: 'https://www.wmata.com/pay/pay-passes.html',
+    agency: 'WMATA',
+    parse: parseWmataFareHtml,
+    staticFares: {
+      singleRide: 2.25,
+      monthlyPass: 72.00,
+      // 택시 첫 1/8마일 $4.00 — DC 차량영업국(DFHV) 택시 요금 안내 "District of Columbia taxi rates effective at midnight
+      // on August 2, 2024" (2026-12-29 확인). 승객 할증 $0.50·유류 할증 $1.00 은 넣지 않는다 (다른 도시처럼 기본요금만).
+      taxiBase: 4.00,
+    },
+    taxiSource: {
+      category: 'transport',
+      name: 'DC 차량영업국(DFHV) 택시 요금 안내 (2024-08-02 시행 요금)',
+      url: 'https://dfhv.dc.gov/page/taxicab-fares',
+      accessedAt: '2026-12-29',
+    },
+  },
+  // 샌디에이고 (ADR-120). 1회 = MTS Bus 성인 요금(트롤리·Rapid 도 같다, 2시간 환승 포함), 월 = Regional Adult Month Pass 의
+  // Standard Price — MTS 요금표 (2026-12-29 확인). Premium Price(급행·농촌 노선 포함)는 읽지 않는다.
+  sandiego: {
+    id: 'sandiego',
+    name: { ko: '샌디에이고', en: 'San Diego' },
+    country: 'US',
+    currency: 'USD',
+    region: 'na',
+    fareUrl: 'https://www.sdmts.com/fares/fare-chart',
+    agency: 'MTS',
+    parse: parseMtsFareHtml,
+    staticFares: {
+      singleRide: 3.00,
+      monthlyPass: 85.00,
+      // 택시 flag drop $4.00 — MTS 가 정하는 2026 택시 최대 요금(MTS 정책 34). 2026-02-27 공청회 공고의 표 값이다
+      // (2026-12-29 확인). 최대 요금이라 2025 요금(3.80)을 계속 받는 차도 있고, 카드 단말기(POS) 차는 6% 더 받을 수 있다(4.20).
+      // MTS 택시 안내 페이지(https://www.sdmts.com/taxi)는 이 망에서 403 이라 공고 PDF 를 근거로 남긴다.
+      taxiBase: 4.00,
+    },
+    taxiSource: {
+      category: 'transport',
+      name: 'MTS 2026 택시 최대 요금 공청회 공고 (일반 택시 flag drop)',
+      url: 'https://www.sdmts.com/sites/default/files/2026-02/public-hearing-notice-2026-taxicab-maximum-rates-of-fare-2.pdf',
+      accessedAt: '2026-12-29',
     },
   },
 };
@@ -684,9 +737,125 @@ export function parseMartaFareHtml(html) {
   return fares;
 }
 
+// WMATA 패스 페이지 (2026-12-29). 사이트 머리의 요금 카드와 패스 표 두 곳에서 읽는다.
+//  요금 카드: <span class="cmp-metro-fare-card__box-title">Local bus, one-way …</span>
+//             <p class="cmp-metro-fare-card__box-desc">Full fare <span class="cmp-metro-fare-card__price">$2.25</span></p>
+//  패스 표:   <span class="cmp-fare-table__fare-type">Monthly Metro Rail and Metro Bus Pass</span>
+//             <span class="cmp-fare-table__fare-cost">$72.00 - $216.00</span>
+// 월 패스는 1회 요금 단계마다 값이 다르다(32회분). 범위의 가장 낮은 값 = 1회 $2.25 단계다 — 시애틀 PugetPass 에서
+// 1회 요금과 같은 단계를 고른 것과 같은 기준이다. 할인(Senior / Reduced)·철도 거리 요금·7-Day·Short Trip Pass 는 읽지 않는다.
+const WMATA_FARE_CARD_BOX_OPEN = 'class="cmp-metro-fare-card__box"';
+const WMATA_FARE_CARD_TITLE_PATTERN = /<span class="cmp-metro-fare-card__box-title">([\s\S]*?)<\/span>/i;
+const WMATA_FARE_CARD_DESC_PATTERN = /<p class="cmp-metro-fare-card__box-desc">([\s\S]*?)<span class="cmp-metro-fare-card__price">([\s\S]*?)<\/span>/gi;
+const WMATA_BUS_CARD_TITLE = /^Local bus, one-way$/i;
+const WMATA_FULL_FARE_LABEL = /^Full fare$/i;
+const WMATA_PASS_ROW_PATTERN =
+  /<span class="cmp-fare-table__fare-type">([\s\S]*?)<\/span>\s*<span class="cmp-fare-table__fare-cost">([\s\S]*?)<\/span>/gi;
+const WMATA_MONTHLY_PASS_NAME = /^Monthly Metro Rail and Metro Bus Pass$/i;
+const WMATA_SINGLE_AMOUNT = new RegExp(`^${AMOUNT}$`);
+// "$72.00 - $216.00" (단계별 범위) 또는 "$72.00" (단계가 하나뿐일 때).
+const WMATA_PASS_COST = /^\$(\d+(?:\.\d+)?)(?:\s*-\s*\$\d+(?:\.\d+)?)?$/;
+
+/**
+ * WMATA 패스 페이지 파싱 (ADR-120).
+ *  - singleRide = 요금 카드 "Local bus, one-way" 의 Full fare (Metro Bus, 철도 최저 요금과 같다).
+ *  - monthlyPass = 패스 표 "Monthly Metro Rail and Metro Bus Pass" 범위의 가장 낮은 값.
+ * 같은 칸이 여러 번 나오면 금액이 하나로 정해질 때만 채운다 (금액을 못 읽는 칸이 섞여도 정하지 않는다).
+ *
+ * @param {string} html
+ * @returns {{singleRide?: number, monthlyPass?: number}}
+ */
+export function parseWmataFareHtml(html) {
+  const fares = {};
+  const visible = html.replace(HTML_COMMENT_PATTERN, ' ').replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ');
+  const single = new Set();
+  const monthly = new Set();
+
+  for (const box of visible.split(WMATA_FARE_CARD_BOX_OPEN).slice(1)) {
+    const title = WMATA_FARE_CARD_TITLE_PATTERN.exec(box);
+    if (!title || !WMATA_BUS_CARD_TITLE.test(htmlToText(title[1]).trim())) continue;
+    for (const [, label, price] of box.matchAll(WMATA_FARE_CARD_DESC_PATTERN)) {
+      if (!WMATA_FULL_FARE_LABEL.test(htmlToText(label).trim())) continue;
+      const amount = WMATA_SINGLE_AMOUNT.exec(htmlToText(price).trim())?.[1];
+      single.add(amount === undefined ? undefined : parseFloat(amount));
+    }
+  }
+
+  for (const [, name, cost] of visible.matchAll(WMATA_PASS_ROW_PATTERN)) {
+    if (!WMATA_MONTHLY_PASS_NAME.test(htmlToText(name).trim())) continue;
+    const amount = WMATA_PASS_COST.exec(htmlToText(cost).trim())?.[1];
+    monthly.add(amount === undefined ? undefined : parseFloat(amount));
+  }
+
+  const singleRide = single.size === 1 ? [...single][0] : undefined;
+  if (singleRide > 0.5 && singleRide < 10) {
+    fares.singleRide = singleRide;
+  }
+  const monthlyPass = monthly.size === 1 ? [...monthly][0] : undefined;
+  if (monthlyPass > 30 && monthlyPass < 300) {
+    fares.monthlyPass = monthlyPass;
+  }
+  return fares;
+}
+
+// MTS 요금표 페이지 (2026-12-29). 표 두 개 — 행마다 첫 칸이 이름, 둘째 칸이 금액이다. 둘째 칸 앞의 이름표 span
+// ("Adult Fare: "·"Standard Price:")은 모바일에서만 보이는 머리말이다.
+//  <tr><td><span><svg …/></span><p><strong>MTS Bus</strong></p></td><td><span …>Adult Fare: </span>$3</td><td>…PRONTO LIFE…</td><td>…Reduced…</td></tr>
+//  <tr><td>Regional Adult Month Pass¹</td><td><span …>Standard Price:</span> $85</td><td><span …>Premium Price:</span> $125</td></tr>
+// 첫 칸 글자가 정확히 그 이름인 행만 읽는다 — PRONTO LIFE·Reduced 칸, Rapid Express/Premium·Rural·COASTER 행,
+// Premium Price 칸은 읽지 않는다.
+const MTS_ROW_PATTERN = /<tr\b[^>]*>([\s\S]*?)<\/tr>/gi;
+const MTS_CELL_PATTERN = /<td\b[^>]*>([\s\S]*?)<\/td>/gi;
+const MTS_FOOTNOTE_PATTERN = /[¹²³]|<sup\b[\s\S]*?<\/sup>/g;
+const MTS_SINGLE_LABEL = /^MTS Bus$/i;
+const MTS_MONTHLY_LABEL = /^Regional Adult Month Pass$/i;
+const MTS_SINGLE_AMOUNT = new RegExp(`^(?:Adult Fare:\\s*)?${AMOUNT}$`, 'i');
+const MTS_MONTHLY_AMOUNT = new RegExp(`^(?:Standard Price:\\s*)?${AMOUNT}$`, 'i');
+
+/**
+ * MTS 요금표 페이지 파싱 (ADR-120).
+ *  - singleRide = "MTS Bus" 행의 Adult 칸 (PRONTO 1회, 2시간 환승 포함 — 트롤리·Rapid 도 같은 요금).
+ *  - monthlyPass = "Regional Adult Month Pass" 행의 Standard Price 칸.
+ * 같은 이름의 행이 여러 번 나오면 금액이 하나로 정해질 때만 채운다 (금액을 못 읽는 행이 섞여도 정하지 않는다).
+ *
+ * @param {string} html
+ * @returns {{singleRide?: number, monthlyPass?: number}}
+ */
+export function parseMtsFareHtml(html) {
+  const fares = {};
+  const visible = html.replace(HTML_COMMENT_PATTERN, ' ').replace(/<(script|style|svg)\b[\s\S]*?<\/\1>/gi, ' ');
+  const single = new Set();
+  const monthly = new Set();
+
+  for (const [, row] of visible.matchAll(MTS_ROW_PATTERN)) {
+    const cells = [...row.matchAll(MTS_CELL_PATTERN)].map(([, cell]) =>
+      htmlToText(cell.replace(MTS_FOOTNOTE_PATTERN, '')).trim(),
+    );
+    if (cells.length < 2) continue;
+    if (MTS_SINGLE_LABEL.test(cells[0])) {
+      const amount = MTS_SINGLE_AMOUNT.exec(cells[1])?.[1];
+      single.add(amount === undefined ? undefined : parseFloat(amount));
+    }
+    if (MTS_MONTHLY_LABEL.test(cells[0])) {
+      const amount = MTS_MONTHLY_AMOUNT.exec(cells[1])?.[1];
+      monthly.add(amount === undefined ? undefined : parseFloat(amount));
+    }
+  }
+
+  const singleRide = single.size === 1 ? [...single][0] : undefined;
+  if (singleRide > 0.5 && singleRide < 10) {
+    fares.singleRide = singleRide;
+  }
+  const monthlyPass = monthly.size === 1 ? [...monthly][0] : undefined;
+  if (monthlyPass > 30 && monthlyPass < 300) {
+    fares.monthlyPass = monthlyPass;
+  }
+  return fares;
+}
+
 export const SOURCE = {
   category: 'transport',
-  name: 'US Transit Agencies (MTA/LA Metro/SFMTA/King County Metro/MBTA/DART/CapMetro/CTA/MARTA)',
+  name: 'US Transit Agencies (MTA/LA Metro/SFMTA/King County Metro/MBTA/DART/CapMetro/CTA/MARTA/WMATA/MTS)',
   url: 'https://www.transit.dot.gov/',
 };
 
@@ -695,7 +864,7 @@ export const SOURCE = {
  */
 
 /**
- * US Transit → 9개 미국 도시 transport 갱신.
+ * US Transit → 11개 미국 도시 transport 갱신.
  * @param {{dryRun?: boolean, cities?: string[], useStatic?: boolean}} [opts]
  * @returns {Promise<RefreshResult>}
  */

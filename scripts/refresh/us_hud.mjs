@@ -1,7 +1,7 @@
 /**
  * scripts/refresh/us_hud.mjs
  *
- * HUD Fair Market Rents (FMR) → 9개 미국 도시 rent 갱신.
+ * HUD Fair Market Rents (FMR) → 11개 미국 도시 rent 갱신.
  *
  * 출처: HUD User FMR API
  * URL: https://www.huduser.gov/hudapi/public/fmr
@@ -13,6 +13,7 @@
  * 댈러스는 HMFA 코드가 MSA 꼴이고, 오스틴은 MSA 하나가 FMR 지역이다 (둘 다 listMetroAreas 로 확인, ADR-111).
  * 시카고도 HMFA 코드가 MSA 꼴이다 (HUD FY2027 FMR 공개 파일로 확인, ADR-113).
  * 애틀랜타도 HMFA 코드가 MSA 꼴이다 (HUD Fair Market Rents ArcGIS 레이어로 확인, ADR-116).
+ * 워싱턴 DC 도 HMFA 코드가 MSA 꼴이고, 샌디에이고는 MSA 하나가 FMR 지역이다 (같은 ArcGIS 레이어로 확인, ADR-120).
  * 값은 월세 USD (40th percentile gross rent, 연도 미지정 시 최신 회계연도).
  * 0BR → studio, 1BR → oneBed, 2BR → twoBed, share → studio × 0.65 추정 (ADR-059)
  */
@@ -107,6 +108,25 @@ export const CITY_CONFIGS = {
     // (Butts N13035·Haralson N13143·Lumpkin N13187·Meriwether N13199·Morgan N13211)은 넣지 않는다 (ADR-116).
     entityId: 'METRO12060M12060',
   },
+  dc: {
+    id: 'dc',
+    name: { ko: '워싱턴 DC', en: 'Washington, D.C.' },
+    country: 'US',
+    currency: 'USD',
+    region: 'na',
+    // Washington-Arlington-Alexandria, DC-VA-MD HUD Metro FMR Area. 같은 MSA 의 외곽 4개 FMR 지역
+    // (Jefferson WV MM3630·Warren VA MM8820·Culpeper VA N51047·Rappahannock VA N51157)은 넣지 않는다 (ADR-120).
+    entityId: 'METRO47900M47900',
+  },
+  sandiego: {
+    id: 'sandiego',
+    name: { ko: '샌디에이고', en: 'San Diego' },
+    country: 'US',
+    currency: 'USD',
+    region: 'na',
+    // San Diego-Chula Vista-Carlsbad, CA MSA — San Diego 카운티 하나 (ADR-120)
+    entityId: 'METRO41740M41740',
+  },
 };
 
 export const SOURCE = {
@@ -171,7 +191,7 @@ export function mapToRent(parsed) {
  */
 
 /**
- * HUD FMR → 9개 미국 도시 rent 갱신.
+ * HUD FMR → 11개 미국 도시 rent 갱신.
  * @param {{dryRun?: boolean, cities?: string[]}} [opts]
  * @returns {Promise<RefreshResult>}
  */

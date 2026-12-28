@@ -1,7 +1,7 @@
 /**
  * scripts/refresh/us_bls.mjs
  *
- * US BLS (Bureau of Labor Statistics) CPI → 9개 미국 도시 food 갱신.
+ * US BLS (Bureau of Labor Statistics) CPI → 11개 미국 도시 food 갱신.
  *
  * 출처: US BLS Average Retail Food Prices + CPI by Region
  * API: https://api.bls.gov/publicAPI/v2/timeseries/data/
@@ -108,6 +108,29 @@ export const CITY_CONFIGS = {
     region: 'na',
     blsRegion: 'south',
     adjustmentFactor: 1.00,
+  },
+  // 워싱턴 DC 는 BLS South 권역(South Atlantic) — 대도시(S35A)·소권역(0350) 식품 평균가 시리즈가 없다.
+  // 보정계수는 같은 규칙: BEA 2024 대도시 RPP(All items) ÷ 100 반올림 (CBSA 47900 = 108.811 — BEA
+  // MARPP_MSA_2008_2025.csv, 2026-12-29 확인) → 1.09 (ADR-120).
+  dc: {
+    id: 'dc',
+    name: { ko: '워싱턴 DC', en: 'Washington, D.C.' },
+    country: 'US',
+    currency: 'USD',
+    region: 'na',
+    blsRegion: 'south',
+    adjustmentFactor: 1.09,
+  },
+  // 샌디에이고는 BLS West 권역 — 대도시(S49E) 식품 평균가 시리즈가 없다. 보정계수도 같은 규칙 (CBSA 41740 = 111.998 —
+  // 같은 파일, 2026-12-29 확인) → 1.12 (ADR-120). 같은 권역의 LA(1.05)·SF(1.25)·시애틀(1.00) 계수는 이 규칙으로 만든 값이 아니다.
+  sandiego: {
+    id: 'sandiego',
+    name: { ko: '샌디에이고', en: 'San Diego' },
+    country: 'US',
+    currency: 'USD',
+    region: 'na',
+    blsRegion: 'west',
+    adjustmentFactor: 1.12,
   },
 };
 
@@ -348,7 +371,7 @@ export function mapToGroceries(blsData, seriesIds, adjustmentFactor) {
  */
 
 /**
- * BLS → 9개 미국 도시 food 갱신.
+ * BLS → 11개 미국 도시 food 갱신.
  * @param {{dryRun?: boolean, cities?: string[], useStatic?: boolean}} [opts]
  * @returns {Promise<RefreshResult>}
  */

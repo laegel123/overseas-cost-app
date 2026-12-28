@@ -113,6 +113,8 @@ export const CITY_TO_COUNTRY = {
   austin: 'US',
   chicago: 'US',
   atlanta: 'US',
+  dc: 'US',
+  sandiego: 'US',
   london: 'GB',
   berlin: 'DE',
   munich: 'DE',
