@@ -1,7 +1,7 @@
 /**
  * scripts/refresh/us_census.mjs
  *
- * US Census ACS (American Community Survey) → 9개 미국 도시 rent 교차 검증용.
+ * US Census ACS (American Community Survey) → 11개 미국 도시 rent 교차 검증용.
  *
  * 출처: US Census Bureau ACS 5-Year Estimates
  * API: https://api.census.gov/data/{ACS_YEAR}/acs/acs5 (현재 ACS_YEAR=2024)
@@ -105,6 +105,23 @@ export const CITY_CONFIGS = {
     // Atlanta-Sandy Springs-Roswell, GA MSA 전체 — HUD 가 나눈 외곽 5개 카운티 FMR 지역도 포함한다 (교차 검증 전용, ADR-116).
     cbsaCode: '12060',
   },
+  dc: {
+    id: 'dc',
+    name: { ko: '워싱턴 DC', en: 'Washington, D.C.' },
+    country: 'US',
+    currency: 'USD',
+    region: 'na',
+    // Washington-Arlington-Alexandria, DC-VA-MD-WV MSA 전체 — HUD 가 나눈 외곽 4개 FMR 지역도 포함한다 (교차 검증 전용, ADR-120).
+    cbsaCode: '47900',
+  },
+  sandiego: {
+    id: 'sandiego',
+    name: { ko: '샌디에이고', en: 'San Diego' },
+    country: 'US',
+    currency: 'USD',
+    region: 'na',
+    cbsaCode: '41740',
+  },
 };
 
 export const SOURCE = {
@@ -160,7 +177,7 @@ async function isAcsDatasetPublished(year) {
  */
 
 /**
- * Census ACS → 9개 미국 도시 rent 교차 검증.
+ * Census ACS → 11개 미국 도시 rent 교차 검증.
  * @param {{dryRun?: boolean, cities?: string[]}} [opts]
  * @returns {Promise<RefreshResult>}
  */

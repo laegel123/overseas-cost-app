@@ -46,7 +46,7 @@ scripts/refresh/
   ├── _outlier.mjs        # 변동 폭 검증 + iterNumericFields
   ├── _diff.mjs           # 직전 분기 대비 비교
   ├── _registry.mjs       # 도시 ↔ 출처 매핑 (DATA_SOURCES.md 의 코드화)
-  ├── _cities.mjs         # 25개 해외 도시 공통 메타 (visas / universities 단일 출처)
+  ├── _cities.mjs         # 27개 해외 도시 공통 메타 (visas / universities 단일 출처)
   ├── _run.mjs            # CLI wrapper — 모든 fetcher default export 를 호출 + path traversal 방어
   │
   ├── kr_molit.mjs        # 한국 국토부 실거래가 (임차료)
@@ -648,7 +648,7 @@ PR #20 round 11 review 에서 확인된 후속 phase 항목. 각 항목은 별�
 - [x] fetch 실패 → exponential backoff 3회 후 throw
 - [x] 응답 shape 변경 → 명시적 에러
 - [x] `classifyChange` 경계값 (0.049, 0.05, 0.299, 0.30, 신규, 제거)
-- [x] `build_data.mjs` 가 26개 도시 모두 처리
+- [x] `build_data.mjs` 가 28개 도시 모두 처리
 - [x] outlier PR 생성 시 라벨 정확
 - [x] 빈 응답·HTML 응답 처리
 
@@ -668,5 +668,6 @@ PR #20 round 11 review 에서 확인된 후속 phase 항목. 각 항목은 별�
 | 2026-12-21 | 시카고 추가 — `us_hud`(HMFA `METRO16980M16980`)·`us_census`(CBSA 16980)·`us_bls`(Midwest 권역 — 닭가슴살만 권역, 우유·달걀·식빵은 미국 전체)·`us_transit`(CTA 전용 파서 `parseCtaFareHtml`)·`universities`·`visas` 에 등록 (ADR-113) |
 | 2026-12-23 | 캘거리·애틀랜타 추가 — 캘거리는 `ca_cmhc`(CMA 146)·`ca_statcan`(앨버타 주 평균)·새 모듈 `ca_calgary_transit`(`refresh-transit.yml` step·게이트 outcome 줄 추가, 택시 근거 문서를 고정 접속일 출처로)·`universities`·`visas`, 애틀랜타는 `us_hud`(HMFA `METRO12060M12060`)·`us_census`(CBSA 12060)·`us_bls`(South 권역, 계수 1.00)·`us_transit`(MARTA 전용 파서 `parseMartaFareHtml`)·`universities`·`visas` 에 등록 (§4.3, ADR-116) |
 | 2026-12-24 | 한국 공공 호스트 연결 실패 대응 — 증상·진단(러너 Region/Cloud)·처치(다른 러너에서 다시 실행) 를 §7.6 에 정리. `fetchWithRetry` 가 네트워크 오류의 `err.cause.code` 를 문구에 붙이고, `kr_molit` 은 오류 난 구가 있으면 '공개 지연' 경고를 넣지 않으며 필수 태그 없는 응답을 errors 로 보낸다 (§7.1·§7.6, ADR-118) |
+| 2026-12-29 | 워싱턴 DC·샌디에이고 추가 — `us_hud`(DC HMFA `METRO47900M47900`·샌디에이고 MSA `METRO41740M41740`)·`us_census`(CBSA 47900·41740)·`us_bls`(DC South 권역 계수 1.09·샌디에이고 West 권역 계수 1.12, BEA 2024 RPP)·`us_transit`(WMATA 전용 파서 `parseWmataFareHtml`·MTS 전용 파서 `parseMtsFareHtml`, 택시 근거 문서를 고정 접속일 출처로)·`universities`·`visas` 에 등록. 새 모듈·워크플로 step 없음 (ADR-120) |
 
 새 source 추가·schedule 변경·정책 변경 시 본 표 + ADR 갱신.

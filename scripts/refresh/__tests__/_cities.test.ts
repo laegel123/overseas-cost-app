@@ -8,8 +8,25 @@ import { CITY_CONFIGS as VISA_CITY_CONFIGS } from '../visas.mjs';
 import { CITY_CONFIGS as UNI_CITY_CONFIGS } from '../universities.mjs';
 
 describe('OVERSEAS_CITY_CONFIGS', () => {
-  it('25개 도시 (서울 제외 — v1.0 의 20개 + 댈러스·오스틴 ADR-111 + 시카고 ADR-113 + 캘거리·애틀랜타 ADR-116) 포함', () => {
-    expect(Object.keys(OVERSEAS_CITY_CONFIGS)).toHaveLength(25);
+  it('27개 도시 (서울 제외 — v1.0 의 20개 + 댈러스·오스틴 ADR-111 + 시카고 ADR-113 + 캘거리·애틀랜타 ADR-116 + 워싱턴 DC·샌디에이고 ADR-120) 포함', () => {
+    expect(Object.keys(OVERSEAS_CITY_CONFIGS)).toHaveLength(27);
+  });
+
+  it('워싱턴 DC·샌디에이고: 미국·달러·북미, 한글 이름 "워싱턴 DC" 는 워싱턴주(시애틀)와 구분한다 (ADR-120)', () => {
+    expect(OVERSEAS_CITY_CONFIGS.dc).toEqual({
+      id: 'dc',
+      name: { ko: '워싱턴 DC', en: 'Washington, D.C.' },
+      country: 'US',
+      currency: 'USD',
+      region: 'na',
+    });
+    expect(OVERSEAS_CITY_CONFIGS.sandiego).toEqual({
+      id: 'sandiego',
+      name: { ko: '샌디에이고', en: 'San Diego' },
+      country: 'US',
+      currency: 'USD',
+      region: 'na',
+    });
   });
 
   it('캘거리: 캐나다·캐나다 달러·북미, 애틀랜타: 미국·달러·북미 (ADR-116)', () => {

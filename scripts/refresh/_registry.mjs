@@ -26,9 +26,9 @@ export const SOURCE_TO_CITIES = {
   ca_calgary_transit: ['calgary'],
 
   // --- 미국 ---
-  us_hud: ['nyc', 'la', 'sf', 'seattle', 'boston', 'dallas', 'austin', 'chicago', 'atlanta'],
-  us_census: ['nyc', 'la', 'sf', 'seattle', 'boston', 'dallas', 'austin', 'chicago', 'atlanta'],
-  us_bls: ['nyc', 'la', 'sf', 'seattle', 'boston', 'dallas', 'austin', 'chicago', 'atlanta'],
+  us_hud: ['nyc', 'la', 'sf', 'seattle', 'boston', 'dallas', 'austin', 'chicago', 'atlanta', 'dc', 'sandiego'],
+  us_census: ['nyc', 'la', 'sf', 'seattle', 'boston', 'dallas', 'austin', 'chicago', 'atlanta', 'dc', 'sandiego'],
+  us_bls: ['nyc', 'la', 'sf', 'seattle', 'boston', 'dallas', 'austin', 'chicago', 'atlanta', 'dc', 'sandiego'],
   us_mta: ['nyc'],
   us_lacmta: ['la'],
   us_bart: ['sf'],
@@ -38,6 +38,8 @@ export const SOURCE_TO_CITIES = {
   us_capmetro: ['austin'],
   us_cta: ['chicago'],
   us_marta: ['atlanta'],
+  us_wmata: ['dc'],
+  us_mts: ['sandiego'],
 
   // --- 영국 ---
   uk_ons: ['london'],
@@ -92,6 +94,8 @@ export const SOURCE_TO_CITIES = {
     'austin',
     'chicago',
     'atlanta',
+    'dc',
+    'sandiego',
     'london',
     'berlin',
     'munich',
@@ -119,6 +123,8 @@ export const SOURCE_TO_CITIES = {
     'austin',
     'chicago',
     'atlanta',
+    'dc',
+    'sandiego',
     'london',
     'berlin',
     'munich',
@@ -152,7 +158,8 @@ export const CITY_TO_SOURCES = Object.entries(SOURCE_TO_CITIES).reduce(
 );
 
 /**
- * 출시 도시 26개 (서울 + 25 — v1.0 의 20개 + 댈러스·오스틴 ADR-111 + 시카고 ADR-113 + 캘거리·애틀랜타 ADR-116).
+ * 출시 도시 28개 (서울 + 27 — v1.0 의 20개 + 댈러스·오스틴 ADR-111 + 시카고 ADR-113 + 캘거리·애틀랜타 ADR-116
+ * + 워싱턴 DC·샌디에이고 ADR-120).
  * DATA_SOURCES.md 도시별 절과 동기화.
  */
 export const ALL_CITIES = [
@@ -170,6 +177,8 @@ export const ALL_CITIES = [
   'austin',
   'chicago',
   'atlanta',
+  'dc',
+  'sandiego',
   'london',
   'berlin',
   'munich',

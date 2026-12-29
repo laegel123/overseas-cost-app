@@ -38,8 +38,8 @@ afterEach(() => {
 });
 
 describe('UNIVERSITY_REGISTRY', () => {
-  it('25개 도시 모두 포함', () => {
-    expect(Object.keys(UNIVERSITY_REGISTRY)).toHaveLength(25);
+  it('27개 도시 모두 포함', () => {
+    expect(Object.keys(UNIVERSITY_REGISTRY)).toHaveLength(27);
   });
 
   it('각 도시에 최소 1개 대학 매핑', () => {
@@ -125,11 +125,52 @@ describe('UNIVERSITY_REGISTRY', () => {
       },
     ]);
   });
+
+  it('워싱턴 DC: 공식 페이지에서 확인한 2026-27 학부 수업료 + 필수 수수료, 건강보험·1회성 수수료 제외 (ADR-120)', () => {
+    expect(UNIVERSITY_REGISTRY.dc).toEqual([
+      {
+        school: 'Georgetown',
+        level: 'undergrad',
+        url: 'https://studentaccounts.georgetown.edu/tuition/undergraduate/',
+        // Full-Time $37,260/학기 + Student Activity Fee $105.50/학기, 2학기.
+        staticAnnual: (37260 + 105.5) * 2,
+      },
+      {
+        school: 'GWU',
+        level: 'undergrad',
+        url: 'https://bulletin.gwu.edu/fees-financial-regulations/',
+        // 수업료 $72,000 + (학생회비 최대 $45 + U-Pass $115 + 국제학생 수수료 $60)/학기, 2학기.
+        staticAnnual: 72000 + (45 + 115 + 60) * 2,
+      },
+    ]);
+  });
+
+  it('샌디에이고: 공식 페이지에서 확인한 2026-27 학부 비거주 수업료 + 분기 fees, 건강보험·1회성 수수료 제외 (ADR-120)', () => {
+    // 분기 — Student Services $462 + Tuition $4,734 + Nonresident Supplemental $13,090 + 전 학부생 fees
+    // (Campus Activity 96.77 · University Center 117.37 · RIMAC 100 · Canyonview 22 · ICA 365.07 · CAPS 38.63 ·
+    // Student Transportation 77.85 · PRESS 3.63), 3분기.
+    const ucsd = (462 + 4734 + 13090 + (96.77 + 117.37 + 100 + 22 + 365.07 + 38.63 + 77.85 + 3.63)) * 3;
+    expect(UNIVERSITY_REGISTRY.sandiego).toEqual([
+      {
+        school: 'UC San Diego',
+        level: 'undergrad',
+        url: 'https://students.ucsd.edu/finances/fees/registration/2026-27/index.html',
+        staticAnnual: Math.round(ucsd),
+      },
+      {
+        school: 'University of San Diego',
+        level: 'undergrad',
+        url: 'https://www.sandiego.edu/torero-hub/tuition-and-fees/undergraduate.php',
+        // Tuition $64,100 + Fees $1,099 (연).
+        staticAnnual: 64100 + 1099,
+      },
+    ]);
+  });
 });
 
 describe('CITY_CONFIGS', () => {
-  it('25개 도시 설정', () => {
-    expect(Object.keys(CITY_CONFIGS)).toHaveLength(25);
+  it('27개 도시 설정', () => {
+    expect(Object.keys(CITY_CONFIGS)).toHaveLength(27);
   });
 
   it('각 도시 필수 필드 포함', () => {
@@ -154,7 +195,7 @@ describe('buildSource', () => {
     expect(buildSource('tokyo').url).toBe(UNIVERSITY_REGISTRY.tokyo[0]!.url);
   });
 
-  it('url 이 우리 저장소(github.com) 를 가리키지 않음 — 25개 도시 전부 (ADR-071)', () => {
+  it('url 이 우리 저장소(github.com) 를 가리키지 않음 — 27개 도시 전부 (ADR-071)', () => {
     for (const cityId of Object.keys(UNIVERSITY_REGISTRY)) {
       expect(buildSource(cityId).url).not.toContain('github.com');
     }

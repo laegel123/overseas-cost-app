@@ -1,0 +1,97 @@
+{
+  "id": "sandiego",
+  "name": {
+    "ko": "샌디에이고",
+    "en": "San Diego"
+  },
+  "country": "US",
+  "currency": "USD",
+  "region": "na",
+  "lastUpdated": "2026-12-29",
+  "rent": {
+    "share": 1425,
+    "studio": 2192,
+    "oneBed": 2335,
+    "twoBed": 2823,
+    "censusMedian": 2246
+  },
+  "food": {
+    "restaurantMeal": 20.16,
+    "cafe": 6.16,
+    "groceries": {
+      "milk1L": 1.35,
+      "eggs12": 2.58,
+      "rice1kg": 3.92,
+      "chicken1kg": 10.9,
+      "bread": 2.49,
+      "onion1kg": 3.14,
+      "apple1kg": 4.7,
+      "ramen": 1.68
+    }
+  },
+  "transport": {
+    "monthlyPass": 85,
+    "singleRide": 3,
+    "taxiBase": 4
+  },
+  "sources": [
+    {
+      "category": "transport",
+      "name": "MTS",
+      "url": "https://www.sdmts.com/fares/fare-chart",
+      "accessedAt": "2026-12-28"
+    },
+    {
+      "category": "transport",
+      "name": "MTS 2026 택시 최대 요금 공청회 공고 (일반 택시 flag drop)",
+      "url": "https://www.sdmts.com/sites/default/files/2026-02/public-hearing-notice-2026-taxicab-maximum-rates-of-fare-2.pdf",
+      "accessedAt": "2026-12-29"
+    },
+    {
+      "category": "food",
+      "name": "US BLS CPI + 정적 추정치",
+      "url": "https://www.bls.gov/cpi/",
+      "accessedAt": "2026-12-29"
+    },
+    {
+      "category": "tuition",
+      "name": "UC San Diego · University of San Diego 공식 국제학생 학비 페이지 (정적 추정치)",
+      "url": "https://students.ucsd.edu/finances/fees/registration/2026-27/index.html",
+      "accessedAt": "2026-12-28"
+    },
+    {
+      "category": "visa",
+      "name": "미국 국무부 영사국 공식 비자 수수료 페이지 (정적 추정치)",
+      "url": "https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/fees.html",
+      "accessedAt": "2026-12-28"
+    },
+    {
+      "category": "rent",
+      "name": "HUD Fair Market Rents (share 는 studio×0.65 추정)",
+      "url": "https://www.huduser.gov/portal/datasets/fmr.html",
+      "accessedAt": "2026-12-29"
+    },
+    {
+      "category": "rent",
+      "name": "US Census ACS 5-Year Median Gross Rent (cross-validation)",
+      "url": "https://www.census.gov/programs-surveys/acs",
+      "accessedAt": "2026-12-29"
+    }
+  ],
+  "tuition": [
+    {
+      "school": "UC San Diego",
+      "level": "undergrad",
+      "annual": 57322
+    },
+    {
+      "school": "University of San Diego",
+      "level": "undergrad",
+      "annual": 65199
+    }
+  ],
+  "visa": {
+    "studentApplicationFee": 185,
+    "workApplicationFee": 205
+  }
+}

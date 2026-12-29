@@ -16,6 +16,8 @@ import refreshUsTransit, {
   parseDartFareHtml,
   parseCtaFareHtml,
   parseMartaFareHtml,
+  parseWmataFareHtml,
+  parseMtsFareHtml,
   monthlyFromSevenDayCap,
   CITY_CONFIGS,
   SOURCE,
@@ -176,6 +178,66 @@ function martaPage(standard = '$2.50', pass30 = '$95'): string {
 <h2 class="_heading_16rw8_7">Passes</h2>${tile('1-Day (24-hr) Pass', '$9.00')}${tile('7-Day Pass', '$23.75')}${tile('30-Day Pass', pass30)}${tile('Streetcar 1-Day (24-hr) Pass', '$3.00')}${tile('10-Trip Pass', '$25')}
 <p>Participating universities offer 30-Day Passes at discounted prices for students and faculty. Students can purchase these passes for $68.50</p>
 <script>window.__data = ["Standard fare","$1.00","Streetcar 1-Day (24-hr) Pass","$95",{"_43":48},"30-Day Pass","$23.75"];</script>
+</body></html>`;
+}
+
+// WMATA 패스 페이지(https://www.wmata.com/pay/pay-passes.html, 2026-12-29) 발췌. 사이트 머리의 요금 카드(철도·시내버스)와
+// 패스 표. 월 패스 칸은 1회 요금 단계별 범위다.
+function wmataPage(busFull = '$2.25', monthly = '$72.00 - $216.00'): string {
+  const card = (title: string, full: string, reduced: string) => `
+            <div class="cmp-metro-fare-card__box">
+            <span class="cmp-metro-fare-card__box-title">${title}
+                    <div class="cmp-metro-fare-card__icon" style="mask-image: url(/content/dam/wmata-com/imagery/icons/Bus.svg);">
+                        <img class="cmp-metro-fare-card__icon-sizing-image" src="/content/dam/wmata-com/imagery/icons/Bus.svg" aria-hidden="true" alt=""/>
+                    </div>
+            </span>
+                    <p class="cmp-metro-fare-card__box-desc">
+                        Full fare
+                        <span class="cmp-metro-fare-card__price">${full}</span>
+                    </p>
+                    <p class="cmp-metro-fare-card__box-desc">
+                        Senior / Reduced fare
+                        <span class="cmp-metro-fare-card__price">${reduced}</span>
+                    </p>
+            </div>`;
+  const row = (type: string, cost: string) => `
+                <tr>
+                    <td>
+                        <span class="cmp-fare-table__fare-type">${type}</span>    
+                        <span class="cmp-fare-table__fare-cost">${cost}</span>
+                    </td>
+                </tr>`;
+  return `<html><body>
+<div class="metro-fare-card"><div>
+    <a class="cmp-metro-fare-card" href="/pay.html">
+        <span class="cmp-metro-fare-card__title">Metro Fares</span>${card('Rail, one-way', '$2.25-$6.75', '$1.10-$3.35')}${card('Local bus, one-way', busFull, '$1.10')}
+    </a>
+</div></div>
+<div class="cmp-fare-table"><div class="cmp-fare-table__type"><p>Passes</p></div>
+    <table><tbody>
+            <tr><th scope="col">Fare Type</th><th scope="col">Price</th></tr>${row('7-Day Metro Bus + Regional Partners Pass', '$13.50')}${row('1-Day Metro Rail and Metro Bus Pass', '$13.50')}${row('3-Day Metro Rail and Metro Bus Pass', '$33.75')}${row('7-Day Metro Rail and Metro Bus Pass', '$60.75')}${row('Monthly Metro Rail and Metro Bus Pass', monthly)}${row('7-Day Short Trip Pass', '$40.50')}
+    </tbody></table>
+</div>
+<div class="cmp-fare-table"><div class="cmp-fare-table__type"><p>Regional bus passes</p></div>
+    <table><tbody>${row('7-Day Regional Bus Pass', '$13.50 (Reduced fare: $6.75)')}</tbody></table>
+</div>
+</body></html>`;
+}
+
+// MTS 요금표 페이지(https://www.sdmts.com/fares/fare-chart, 2026-12-29) 발췌. 첫 칸이 이름, 둘째 칸 앞에 모바일 전용
+// 이름표 span 이 붙는다. 1회 요금 행의 첫 칸에는 아이콘 svg 가 있다.
+function mtsPage(busAdult = '$3', monthStandard = '$85'): string {
+  const label = (text: string) => `<span class="tw-inline tw-font-bold lg:tw-hidden">${text}</span>`;
+  const oneWay = (name: string, adult: string, life: string, reduced: string) =>
+    `<tr><td class="tw-py-4"><span class="tw-mr-1 tw-mt-0.5 tw-float-left"><svg height="18" width="18"><title>${name.replace(/<[^>]+>/g, '')} icon</title><path d="M0 0" fill="#0A0B09" /></svg></span><p>${name}</p></td><td class="tw-py-4">${label('Adult Fare: ')}${adult}</td><td class="tw-py-4">${label('PRONTO LIFE Fare: ')}${life}</td><td class="tw-py-4">${label('Reduced Fare: ')}${reduced}</td></tr>`;
+  const pass = (name: string, standard: string, premium: string) =>
+    `<tr><td>${name}</td><td>${label('Standard Price:')} ${standard}</td><td>${premium === '-' ? '-' : `${label('Premium Price:')} ${premium}`}</td></tr>`;
+  return `<html><body>
+<h2>One-Way Fares</h2>
+<table class="table tw-table-auto"><thead><tr><th scope="col"><strong>One Way Fares</strong></th><th scope="col"><strong>Adult</strong></th><th scope="col"><strong>PRONTO LIFE</strong></th><th scope="col">Reduced Fare</th></tr></thead><tbody>${oneWay('<strong>MTS Trolley</strong>', '$3', '$2.50', '$1.50')}${oneWay('<strong>MTS Bus</strong>', busAdult, '$2.50', '$1.50')}${oneWay('<strong>MTS </strong><em><strong>Rapid Express</strong></em><strong>/Premium</strong><br><small>(Routes 280, 290)</small>', '$6', '—', '$3')}${oneWay('<strong>MTS Rural</strong><br><small>(Routes 888, 891, 892, 894)</small>', '$10', '—', '$5')}</tbody></table>
+<h2>Pass Prices</h2>
+<table class="table tw-table-auto"><thead><tr><th scope="col">Passes</th><th scope="col">Standard Price</th><th scope="col">Premium Price</th></tr></thead><tbody>${pass('Regional Adult Month Pass¹', monthStandard, '$125')}${pass('Regional PRONTO LIFE Month Pass¹', '$72', '-')}${pass('Regional Reduced Fare Month Pass¹', '$28', '$42')}${pass('Adult 1-Day Pass', '$7', '$14')}${pass('COASTER Adult Month Pass¹', '$185', '-')}</tbody></table>
+<p>¹ Month passes are valid for a full calendar month (e.g. January 1-31, February 1-28).</p>
 </body></html>`;
 }
 
@@ -719,6 +781,101 @@ describe('parseMartaFareHtml', () => {
   });
 });
 
+describe('parseWmataFareHtml', () => {
+  it('시내버스 Full fare 2.25·월 패스 범위의 가장 낮은 값 72 를 읽는다 — 철도 거리 요금·할인·7-Day 아님 (ADR-120)', () => {
+    expect(parseWmataFareHtml(wmataPage())).toEqual({ singleRide: 2.25, monthlyPass: 72 });
+  });
+
+  it('요금이 바뀐 페이지면 새 값을 읽는다 (월 패스 단계가 하나뿐인 칸도 읽는다)', () => {
+    expect(parseWmataFareHtml(wmataPage('$2.50', '$80.00 - $240.00'))).toEqual({ singleRide: 2.5, monthlyPass: 80 });
+    expect(parseWmataFareHtml(wmataPage('$2.25', '$72.00'))).toEqual({ singleRide: 2.25, monthlyPass: 72 });
+  });
+
+  it('철도 카드의 Full fare("$2.25-$6.75")는 1회 요금으로 읽지 않는다 — 버스 카드가 없으면 정하지 않는다', () => {
+    const html = wmataPage().replace('Local bus, one-way', 'Express bus, one-way');
+    expect(parseWmataFareHtml(html)).toEqual({ monthlyPass: 72 });
+  });
+
+  it('이름이 정확히 같은 패스 행만 읽는다 — 없으면 다른 패스로 대신하지 않는다', () => {
+    const html = wmataPage().replace('>Monthly Metro Rail and Metro Bus Pass<', '>Monthly Metro Rail Pass<');
+    expect(parseWmataFareHtml(html)).toEqual({ singleRide: 2.25 });
+  });
+
+  it('같은 칸이 서로 다른 금액으로 두 번 나오면 읽지 않고, 같은 금액이면 읽는다', () => {
+    expect(parseWmataFareHtml(wmataPage() + wmataPage('$2.50', '$80.00 - $240.00'))).toEqual({});
+    expect(parseWmataFareHtml(wmataPage() + wmataPage())).toEqual({ singleRide: 2.25, monthlyPass: 72 });
+  });
+
+  it('금액을 못 읽는 칸·범위 밖 금액이면 그 값은 정하지 않는다', () => {
+    expect(parseWmataFareHtml(wmataPage('Free', 'Varies'))).toEqual({});
+    expect(parseWmataFareHtml(wmataPage('$2.25', '$720.00 - $2,160.00'))).toEqual({ singleRide: 2.25 });
+  });
+
+  it('주석·script 안의 칸은 읽지 않는다', () => {
+    const stale =
+      '<span class="cmp-fare-table__fare-type">Monthly Metro Rail and Metro Bus Pass</span><span class="cmp-fare-table__fare-cost">$64.00 - $192.00</span>';
+    expect(parseWmataFareHtml(`<!-- ${stale} -->${wmataPage()}<script>var t='${stale}';</script>`)).toEqual({
+      singleRide: 2.25,
+      monthlyPass: 72,
+    });
+  });
+
+  it('빈 HTML: 빈 객체 반환', () => {
+    expect(parseWmataFareHtml('')).toEqual({});
+  });
+
+  it('일반 파서(parseFareHtml)는 이 페이지에서 월 패스를 읽지 못한다 — 전용 파서가 필요한 이유', () => {
+    expect(parseFareHtml(wmataPage(), 'WMATA').monthlyPass).toBeUndefined();
+  });
+});
+
+describe('parseMtsFareHtml', () => {
+  it('MTS Bus Adult 3·Regional Adult Month Pass Standard 85 를 읽는다 — PRONTO LIFE·Reduced·Premium·급행 아님 (ADR-120)', () => {
+    expect(parseMtsFareHtml(mtsPage())).toEqual({ singleRide: 3, monthlyPass: 85 });
+  });
+
+  it('요금이 바뀐 페이지면 새 값을 읽는다', () => {
+    expect(parseMtsFareHtml(mtsPage('$3.25', '$90'))).toEqual({ singleRide: 3.25, monthlyPass: 90 });
+  });
+
+  it('아이콘 svg 안의 글자는 이름으로 읽지 않는다', () => {
+    expect(parseMtsFareHtml(mtsPage().replace(/<title>[^<]*<\/title>/g, '<title>MTS Bus</title>'))).toEqual({
+      singleRide: 3,
+      monthlyPass: 85,
+    });
+  });
+
+  it('이름이 정확히 같은 행만 읽는다 — 없으면 다른 행(트롤리·PRONTO LIFE 정기권)으로 대신하지 않는다', () => {
+    const html = mtsPage()
+      .replace('<strong>MTS Bus</strong>', '<strong>MTS Bus (cash)</strong>')
+      .replace('Regional Adult Month Pass¹', 'Adult Month Pass¹');
+    expect(parseMtsFareHtml(html)).toEqual({});
+  });
+
+  it('같은 이름의 행이 서로 다른 금액으로 두 번 나오면 읽지 않고, 같은 금액이면 읽는다', () => {
+    expect(parseMtsFareHtml(mtsPage() + mtsPage('$3.25', '$90'))).toEqual({});
+    expect(parseMtsFareHtml(mtsPage() + mtsPage())).toEqual({ singleRide: 3, monthlyPass: 85 });
+  });
+
+  it('금액을 못 읽는 칸·범위 밖 금액이면 그 값은 정하지 않는다', () => {
+    expect(parseMtsFareHtml(mtsPage('Free', '—'))).toEqual({});
+    expect(parseMtsFareHtml(mtsPage('$3', '$850'))).toEqual({ singleRide: 3 });
+  });
+
+  it('주석 처리된 행은 읽지 않는다', () => {
+    const html = mtsPage().replace('<h2>Pass Prices</h2>', '<!-- <table><tr><td>Regional Adult Month Pass</td><td>$72</td></tr></table> --><h2>Pass Prices</h2>');
+    expect(parseMtsFareHtml(html)).toEqual({ singleRide: 3, monthlyPass: 85 });
+  });
+
+  it('빈 HTML: 빈 객체 반환', () => {
+    expect(parseMtsFareHtml('')).toEqual({});
+  });
+
+  it('일반 파서(parseFareHtml)는 이 페이지에서 월 정기권을 읽지 못한다 — 전용 파서가 필요한 이유', () => {
+    expect(parseFareHtml(mtsPage(), 'MTS').monthlyPass).toBeUndefined();
+  });
+});
+
 describe('parseFareHtml', () => {
   it('저소득층 정기권(Lifeline)을 일반 월 정기권으로 읽지 않는다', () => {
     const html = '<h3>Lifeline Pass</h3><p>Monthly pass for qualified customers on a limited income</p><b>$43.00</b>';
@@ -775,8 +932,10 @@ describe('parseFareHtml', () => {
 });
 
 describe('constants', () => {
-  it('CITY_CONFIGS: 9개 미국 도시', () => {
-    expect(Object.keys(CITY_CONFIGS)).toHaveLength(9);
+  it('CITY_CONFIGS: 11개 미국 도시', () => {
+    expect(Object.keys(CITY_CONFIGS)).toHaveLength(11);
+    expect(CITY_CONFIGS.dc).toBeDefined();
+    expect(CITY_CONFIGS.sandiego).toBeDefined();
     expect(CITY_CONFIGS.atlanta).toBeDefined();
     expect(CITY_CONFIGS.chicago).toBeDefined();
     expect(CITY_CONFIGS.dallas).toBeDefined();
@@ -810,6 +969,32 @@ describe('constants', () => {
     expect(CITY_CONFIGS.austin.agency).toBe('CapMetro');
     expect(CITY_CONFIGS.chicago.agency).toBe('CTA');
     expect(CITY_CONFIGS.atlanta.agency).toBe('MARTA');
+    expect(CITY_CONFIGS.dc.agency).toBe('WMATA');
+    expect(CITY_CONFIGS.sandiego.agency).toBe('MTS');
+  });
+
+  it('워싱턴 DC 정적 값 — 시내버스 2.25·월 패스 가장 낮은 단계 72, 택시 4.00 은 DFHV 요금 안내로 근거 문서를 따로 남긴다 (ADR-120)', () => {
+    expect(CITY_CONFIGS.dc.staticFares).toEqual({ singleRide: 2.25, monthlyPass: 72, taxiBase: 4 });
+    expect(CITY_CONFIGS.dc).not.toHaveProperty('staticFields');
+    expect(CITY_CONFIGS.dc.fareUrl).toBe('https://www.wmata.com/pay/pay-passes.html');
+    expect(CITY_CONFIGS.dc.taxiSource).toEqual({
+      category: 'transport',
+      name: 'DC 차량영업국(DFHV) 택시 요금 안내 (2024-08-02 시행 요금)',
+      url: 'https://dfhv.dc.gov/page/taxicab-fares',
+      accessedAt: '2026-12-29',
+    });
+  });
+
+  it('샌디에이고 정적 값 — MTS Bus 3·Regional Adult Month Pass 85, 택시 4.00 은 MTS 2026 최대 요금 공고로 근거 문서를 따로 남긴다 (ADR-120)', () => {
+    expect(CITY_CONFIGS.sandiego.staticFares).toEqual({ singleRide: 3, monthlyPass: 85, taxiBase: 4 });
+    expect(CITY_CONFIGS.sandiego).not.toHaveProperty('staticFields');
+    expect(CITY_CONFIGS.sandiego.fareUrl).toBe('https://www.sdmts.com/fares/fare-chart');
+    expect(CITY_CONFIGS.sandiego.taxiSource).toEqual({
+      category: 'transport',
+      name: 'MTS 2026 택시 최대 요금 공청회 공고 (일반 택시 flag drop)',
+      url: 'https://www.sdmts.com/sites/default/files/2026-02/public-hearing-notice-2026-taxicab-maximum-rates-of-fare-2.pdf',
+      accessedAt: '2026-12-29',
+    });
   });
 
   it('애틀랜타 정적 값 — Standard fare 2.50·30-Day Pass 95, 택시 3.50 은 추정치로 근거 문서를 따로 남긴다 (ADR-116)', () => {
@@ -872,6 +1057,8 @@ describe('constants', () => {
     expect(SOURCE.name).toContain('CapMetro');
     expect(SOURCE.name).toContain('CTA');
     expect(SOURCE.name).toContain('MARTA');
+    expect(SOURCE.name).toContain('WMATA');
+    expect(SOURCE.name).toContain('MTS');
   });
 });
 
@@ -1114,6 +1301,67 @@ describe('refresh (integration)', () => {
     ]);
   }, 30000);
 
+  it('워싱턴 DC·샌디에이고: WMATA·MTS 페이지에서 1회·월 정기권을 읽고 warnings 없음 (ADR-120)', async () => {
+    fetchSpy.mockImplementation(async (url: unknown) => ({
+      ok: true,
+      status: 200,
+      text: async () => (String(url).includes('wmata.com') ? wmataPage() : mtsPage()),
+    }));
+
+    const result = await refreshUsTransit({ dryRun: true, cities: ['dc', 'sandiego'] });
+
+    const newValue = (cityId: string, field: string) =>
+      result.changes.find((c: RefreshChange) => c.cityId === cityId && c.field === field)?.newValue;
+    expect(newValue('dc', 'transport.singleRide')).toBe(2.25);
+    expect(newValue('dc', 'transport.monthlyPass')).toBe(72);
+    expect(newValue('dc', 'transport.taxiBase')).toBe(4);
+    expect(newValue('sandiego', 'transport.singleRide')).toBe(3);
+    expect(newValue('sandiego', 'transport.monthlyPass')).toBe(85);
+    expect(newValue('sandiego', 'transport.taxiBase')).toBe(4);
+    expect(result.warnings).toEqual([]);
+    expect(result.errors).toEqual([]);
+    expect(fetchSpy.mock.calls.map((call) => String(call[0]))).toEqual([
+      'https://www.wmata.com/pay/pay-passes.html',
+      'https://www.sdmts.com/fares/fare-chart',
+    ]);
+  }, 30000);
+
+  it('워싱턴 DC·샌디에이고: 월 정기권을 못 읽으면 정적 값 + warnings', async () => {
+    fetchSpy.mockImplementation(async (url: unknown) => ({
+      ok: true,
+      status: 200,
+      text: async () => (String(url).includes('wmata.com') ? wmataPage('$2.25', 'Varies') : mtsPage('$3', 'See PRONTO')),
+    }));
+
+    const result = await refreshUsTransit({ dryRun: true, cities: ['dc', 'sandiego'] });
+
+    expect((result.warnings ?? []).map((w: { cityId: string; reason: string }) => [w.cityId, w.reason])).toEqual([
+      ['dc', 'WMATA fare parse failed (singleRide=2.25, monthlyPass=none), using static fallback'],
+      ['sandiego', 'MTS fare parse failed (singleRide=3, monthlyPass=none), using static fallback'],
+    ]);
+    expect(result.changes.find((c: RefreshChange) => c.cityId === 'dc' && c.field === 'transport.monthlyPass')?.newValue).toBe(72);
+    expect(result.changes.find((c: RefreshChange) => c.cityId === 'sandiego' && c.field === 'transport.monthlyPass')?.newValue).toBe(85);
+  }, 30000);
+
+  it('워싱턴 DC·샌디에이고: 택시 근거 문서(DFHV 안내·MTS 공고)를 교통 출처에 함께 남기고 접속일은 확인한 날로 고정 (ADR-120)', async () => {
+    const result = await refreshUsTransit({ useStatic: true, cities: ['dc', 'sandiego'] });
+
+    expect(result.cities).toEqual(['dc', 'sandiego']);
+    const today = new Date().toISOString().slice(0, 10);
+    const dc = JSON.parse(fs.readFileSync(path.join(testDir, 'cities', 'dc.json'), 'utf-8'));
+    expect(dc.transport).toEqual({ singleRide: 2.25, monthlyPass: 72, taxiBase: 4 });
+    expect(dc.sources).toEqual([
+      { category: 'transport', name: 'WMATA', url: 'https://www.wmata.com/pay/pay-passes.html', accessedAt: today },
+      { ...CITY_CONFIGS.dc.taxiSource },
+    ]);
+    const sandiego = JSON.parse(fs.readFileSync(path.join(testDir, 'cities', 'sandiego.json'), 'utf-8'));
+    expect(sandiego.transport).toEqual({ singleRide: 3, monthlyPass: 85, taxiBase: 4 });
+    expect(sandiego.sources).toEqual([
+      { category: 'transport', name: 'MTS', url: 'https://www.sdmts.com/fares/fare-chart', accessedAt: today },
+      { ...CITY_CONFIGS.sandiego.taxiSource },
+    ]);
+  }, 30000);
+
   it('시카고: CTA 페이지에서 1회·월 정기권을 읽고 warnings 없음 (ADR-113)', async () => {
     fetchSpy.mockResolvedValue({ ok: true, status: 200, text: async () => ctaPage() });
 
@@ -1270,10 +1518,12 @@ describe('refresh (integration)', () => {
     expect((result.warnings ?? [])[0]?.reason).toContain('MTA fare parse failed');
   }, 30000);
 
-  it('9개 도시 모두 갱신', async () => {
+  it('11개 도시 모두 갱신', async () => {
     const result = await refreshUsTransit({ dryRun: true, useStatic: true });
 
-    expect(result.cities).toHaveLength(9);
+    expect(result.cities).toHaveLength(11);
+    expect(result.cities).toContain('dc');
+    expect(result.cities).toContain('sandiego');
     expect(result.cities).toContain('atlanta');
     expect(result.cities).toContain('chicago');
     expect(result.cities).toContain('dallas');

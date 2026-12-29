@@ -354,6 +354,46 @@ describe('mapToGroceries', () => {
     }
   });
 
+  it('BLS 실제 값 → 워싱턴 DC(South × 1.09)·샌디에이고(West × 1.12), 정적 품목은 정적 값 × 계수 (ADR-120)', () => {
+    // BLS v2 공개 API 2026-12-29 조회 — South 2026-11: 우유 gallon 3.944, 달걀 doz 2.383, 식빵 lb 1.765, 닭가슴살 lb 3.919.
+    // West: 우유 gallon 4.546 (2026-10 이 마지막 달), 식빵 lb 2.225, 닭가슴살 lb 4.416 (2026-11), 달걀은 미국 전체 doz 2.301.
+    const south = new Map([
+      ['APU0300709112', 3.944],
+      ['APU0300708111', 2.383],
+      ['APU0300702111', 1.765],
+      ['APU0300FF1101', 3.919],
+    ]);
+    const west = new Map([
+      ['APU0400709112', 4.546],
+      ['APU0000708111', 2.301],
+      ['APU0400702111', 2.225],
+      ['APU0400FF1101', 4.416],
+    ]);
+    const dc = mapToGroceries(south, BLS_SERIES.south, CITY_CONFIGS.dc.adjustmentFactor);
+    const sandiego = mapToGroceries(west, BLS_SERIES.west, CITY_CONFIGS.sandiego.adjustmentFactor);
+
+    expect(dc).toEqual({
+      milk1L: 1.14,
+      eggs12: 2.6,
+      rice1kg: 3.82,
+      chicken1kg: 9.42,
+      bread: 1.92,
+      onion1kg: 3.05,
+      apple1kg: 4.58,
+      ramen: 1.64,
+    });
+    expect(sandiego).toEqual({
+      milk1L: 1.35,
+      eggs12: 2.58,
+      rice1kg: 3.92,
+      chicken1kg: 10.9,
+      bread: 2.49,
+      onion1kg: 3.14,
+      apple1kg: 4.7,
+      ramen: 1.68,
+    });
+  });
+
   it('BLS 데이터 부재: static fallback 사용 (milk 는 milk static 값)', () => {
     const blsData = new Map();
     const seriesIds = BLS_SERIES.northeast;
@@ -383,8 +423,10 @@ describe('mapToGroceries', () => {
 });
 
 describe('constants', () => {
-  it('CITY_CONFIGS: 9개 미국 도시', () => {
-    expect(Object.keys(CITY_CONFIGS)).toHaveLength(9);
+  it('CITY_CONFIGS: 11개 미국 도시', () => {
+    expect(Object.keys(CITY_CONFIGS)).toHaveLength(11);
+    expect(CITY_CONFIGS.dc).toBeDefined();
+    expect(CITY_CONFIGS.sandiego).toBeDefined();
     expect(CITY_CONFIGS.atlanta).toBeDefined();
     expect(CITY_CONFIGS.chicago).toBeDefined();
     expect(CITY_CONFIGS.nyc).toBeDefined();
@@ -426,6 +468,13 @@ describe('constants', () => {
   it('애틀랜타 = South 권역, 보정계수 = BEA 2024 대도시 RPP ÷ 100 반올림 (CBSA 12060 = 100.047 — ADR-116)', () => {
     expect(CITY_CONFIGS.atlanta).toMatchObject({ blsRegion: 'south', adjustmentFactor: 1.0 });
     expect(CITY_CONFIGS.atlanta.adjustmentFactor).toBe(Math.round(100.047) / 100);
+  });
+
+  it('워싱턴 DC = South·샌디에이고 = West 권역, 보정계수 = BEA 2024 대도시 RPP ÷ 100 반올림 (CBSA 47900 = 108.811, 41740 = 111.998 — ADR-120)', () => {
+    expect(CITY_CONFIGS.dc).toMatchObject({ blsRegion: 'south', adjustmentFactor: 1.09 });
+    expect(CITY_CONFIGS.sandiego).toMatchObject({ blsRegion: 'west', adjustmentFactor: 1.12 });
+    expect(CITY_CONFIGS.dc.adjustmentFactor).toBe(Math.round(108.811) / 100);
+    expect(CITY_CONFIGS.sandiego.adjustmentFactor).toBe(Math.round(111.998) / 100);
   });
 
   it('BLS_SERIES: northeast + midwest + south + west 지역', () => {

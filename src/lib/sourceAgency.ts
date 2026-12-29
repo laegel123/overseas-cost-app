@@ -76,6 +76,11 @@ const AGENCY_BY_HOST: Record<string, { ko: string; en: string }> = {
   'itsmarta.com': { ko: '애틀랜타 교통공사', en: 'MARTA' },
   // 애틀랜타 택시 기본요금의 근거 문서 (시의회 요금 인상 안내 — 원문 미확인 추정치, ADR-116).
   'atlantaga.gov': { ko: '애틀랜타시', en: 'City of Atlanta' },
+  'wmata.com': { ko: '워싱턴 교통공사', en: 'WMATA' },
+  // 워싱턴 DC 택시 기본요금의 근거 문서 (DC 차량영업국 DFHV 요금 안내, ADR-120).
+  'dc.gov': { ko: '워싱턴 DC 정부', en: 'DC Government' },
+  // 샌디에이고 택시 기본요금도 MTS 가 정한다 (2026 최대 요금 공청회 공고 PDF, ADR-120).
+  'sdmts.com': { ko: '샌디에이고 교통공사', en: 'MTS' },
   'tfl.gov.uk': { ko: '런던 교통공사', en: 'Transport for London' },
   'bvg.de': { ko: '베를린 교통공사', en: 'BVG' },
   'mvv-muenchen.de': { ko: '뮌헨 교통연합', en: 'MVV' },
