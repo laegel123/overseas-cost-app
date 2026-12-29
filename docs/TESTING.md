@@ -354,8 +354,8 @@ UI_GUIDE.md §카테고리별 상세 화면 사양 의 5개 카테고리에 대�
 
 - [x] schema 통과 도시 객체 빌더 — `src/__fixtures__/cities/{seoul-valid, vancouver-valid}.ts`. citySchema 테스트 + 통합 smoke 에서 사용.
 - [x] `src/__fixtures__/cities/tokyo-valid.ts` — JPY(소수 없는 통화) 도시. 값·모양은 실데이터(`data/cities/tokyo.json`) 를 따른다: `tuition` 3개 + `visa` 보유, **`tax` 없음**. 밴쿠버 fixture 는 tax 를 갖고 있어 두 fixture 를 맞붙이면 도시끼리 비교의 "한쪽만 결측" 조합이 그대로 재현된다 (ADR-089, §9.24 참조).
-- [x] `data/seed/all.json` — 시드 = **실 도시 데이터 26개 전량** (ADR-074, ADR-045 supersede — 댈러스·오스틴 ADR-111, 시카고 ADR-113, 캘거리·애틀랜타 ADR-116). `scripts/build_data.mjs` 가 `data/all.json` 과 같은 내용으로 함께 쓴다. 네트워크 실패 시에도 도시 수가 퇴행하지 않는다.
-- [x] `src/__fixtures__/seed-roundtrip.test.ts` — 시드 round-trip + 26개 계약 + `시드 == data/all.json` drift 검증 (ADR-074).
+- [x] `data/seed/all.json` — 시드 = **실 도시 데이터 28개 전량** (ADR-074, ADR-045 supersede — 댈러스·오스틴 ADR-111, 시카고 ADR-113, 캘거리·애틀랜타 ADR-116, 워싱턴 DC·샌디에이고 ADR-120). `scripts/build_data.mjs` 가 `data/all.json` 과 같은 내용으로 함께 쓴다. 네트워크 실패 시에도 도시 수가 퇴행하지 않는다.
+- [x] `src/__fixtures__/seed-roundtrip.test.ts` — 시드 round-trip + 28개 계약 + `시드 == data/all.json` drift 검증 (ADR-074).
 - [ ] 정상 도시 (서울, 밴쿠버, 도쿄)
 - [ ] JPY 통화 (도쿄) — 소수점 없는 통화 검증
 - [ ] VND 통화 (호치민) — 큰 수 검증
@@ -867,14 +867,15 @@ PR #17 review 이슈 2 — 이전 compare 화면 로컬 정의가 Infinity 반�
 - [x] 하위 도메인·대문자·포트·http 동일, 끝만 같은 다른 호스트는 미대응
 - [x] 표에 없는 출처 → 줄인 이름만 (`en=null`), http(s) 가 아닌 URL 도 throw 없음
 - [x] `resolveSourceAgencies` — 같은 기관 한 번만, 순서 유지, 빈 목록
-- [x] **실데이터 26개 도시의 식비 출처가 모두 표에 있다** (도시별 기대 이름 고정)
+- [x] **실데이터 28개 도시의 식비 출처가 모두 표에 있다** (도시별 기대 이름 고정)
 - [x] 겹치는 도메인은 **가장 구체적인(긴) 일치**가 이긴다 — `www.ons.gov.uk` 영국 통계청 /
       `tfl.gov.uk` 런던 교통공사 / `www.gov.uk` 영국 정부, 표 선언 순서 무관 (ADR-103)
-- [x] **실데이터 26개 도시의 월세·교통·비자 출처가 모두 표에 있다** (도시별 기대 이름 고정,
+- [x] **실데이터 28개 도시의 월세·교통·비자 출처가 모두 표에 있다** (도시별 기대 이름 고정,
       `en` 이 null 이 아님 — 서울 비자는 출처 자체가 없다)
 - [x] 텍사스 교통 출처 — `dart.org` 댈러스 교통공사, `capmetro.org` 오스틴 교통공사, `austintexas.gov` 오스틴시(택시 근거 문서) (ADR-111)
 - [x] 시카고 교통 출처 — `transitchicago.com` 시카고 교통공사, `chicago.gov` 시카고시(택시 근거 문서, 시 조례 값) (ADR-113, ADR-119)
 - [x] 캘거리·애틀랜타 교통 출처 — `calgarytransit.com` 캘거리 교통공사, `calgary.ca` 캘거리시(택시 근거 문서), `itsmarta.com` 애틀랜타 교통공사, `atlantaga.gov` 애틀랜타시(택시 근거 문서, 추정치) (ADR-116)
+- [x] 워싱턴 DC·샌디에이고 교통 출처 — `wmata.com` 워싱턴 교통공사, `dc.gov` 워싱턴 DC 정부(택시 근거 문서 — DFHV 요금 안내), `sdmts.com` 샌디에이고 교통공사(요금표·택시 최대 요금 공고 PDF 가 같은 기관이라 한 번만) (ADR-120)
 - [x] **학비 출처는 표에 없다** — 모든 대학 출처가 `en=null` + 줄인 이름에 괄호·꼬리말("공식 국제학생 학비 페이지") 없음 — 학교 이름만 (ADR-103)
 
 ### 9.3.4 `src/lib/josa.ts` (ADR-103 — 요약 카드 첫 줄의 조사)
@@ -919,19 +920,19 @@ Home 화면 (`app/(tabs)/index.tsx`) 에서 추출한 단순화 총비용/배수
 - [x] 수수료는 `studentApplicationFee` 우선, 없으면 `workApplicationFee`
 - [x] 비자 데이터가 없거나 빈 객체 → `null` (0원으로 내지 않는다)
 - [x] 기기에 남은 옛 JSON 의 `settlementApprox` 는 더하지 않는다 (정착 비용만 있던 도시 = 수수료 없음 → `null`)
-- [x] 번들 시드의 서울을 뺀 25개 도시 모두 수수료가 있다
+- [x] 번들 시드의 서울을 뺀 27개 도시 모두 수수료가 있다
 
 #### 두 화면 일치 — `app/compare/__tests__/visaParity.test.tsx`
 
 번들 시드(`data/seed/all.json`)에서 비자 데이터가 있는 도시를 소수 환율로 **두 화면에 실제로 그려** 글자를 비교한다.
 
-- [x] 번들 시드에 비자 데이터가 있는 도시는 서울을 뺀 25개
-- [x] 도시 25개 각각 — 비교 화면 비자 줄 금액 = 상세 화면 요약 카드 금액
+- [x] 번들 시드에 비자 데이터가 있는 도시는 서울을 뺀 27개
+- [x] 도시 27개 각각 — 비교 화면 비자 줄 금액 = 상세 화면 요약 카드 금액
 - [x] 밴쿠버 — 신청 수수료 150 CAD 만 (138,296원)
 
 ### 9.4 `src/lib/data.ts` (단일 batch fetch)
 
-ADR-031 에 따라 26개 도시(서울 + 25) 는 단일 `all.json` 으로 fetch.
+ADR-031 에 따라 28개 도시(서울 + 27) 는 단일 `all.json` 으로 fetch.
 
 #### `loadAllCities(options?)`
 
@@ -948,7 +949,7 @@ ADR-031 에 따라 26개 도시(서울 + 25) 는 단일 `all.json` 으로 fetch.
 
 **HTTP (primary GitHub Raw):**
 
-- [ ] 200 + 정상 JSON: schemaVersion 검증 → cities 26개 모두 validateCity 통과 → 반환
+- [ ] 200 + 정상 JSON: schemaVersion 검증 → cities 28개 모두 validateCity 통과 → 반환
 - [ ] 200 + schemaVersion 미일치: throws `DataSchemaVersionError`
 - [ ] 200 + cities 일부 누락 (예: 21개만): warn + 있는 도시만 반환
 - [ ] 200 + 깨진 JSON: throws `DataParseError` → backup 시도
@@ -1103,12 +1104,12 @@ ADR-031 에 따라 26개 도시(서울 + 25) 는 단일 `all.json` 으로 fetch.
 
 시드 fallback 경로 + 환율 변환 round-trip 을 모듈 경계 너머 검증. 실 네트워크 의존 없음.
 
-- [x] 네트워크 실패 → 시드 fallback (26개 전량) → 메모리 맵 갱신 → `getCity('vancouver')` / `getAllCities()` 즉시 반환
+- [x] 네트워크 실패 → 시드 fallback (28개 전량) → 메모리 맵 갱신 → `getCity('vancouver')` / `getAllCities()` 즉시 반환
 - [ ] 서울 KRW pass-through (`convertToKRW(amount, 'KRW', {})` === amount)
 - [ ] 밴쿠버 CAD → KRW 변환 (`fetchExchangeRates({ bypassCache: true })` 가 fetch 실패 시 hardcoded baseline 반환 → `convertToKRW` 가 정수 KRW)
 - [x] `refreshCache()`: 네트워크 전멸 → `ok: false` + 기존 도시 맵 보존 (ADR-074)
 - [x] `refreshCache()` 실패가 캐시를 지우지 않는다 (ADR-074)
-- [x] `getAllCities()` 가 loadAllCities 호출 전 빈 객체, 후 시드 도시 **26개** 반환
+- [x] `getAllCities()` 가 loadAllCities 호출 전 빈 객체, 후 시드 도시 **28개** 반환
 
 ### 9.4.2 `src/store/hydration.ts` (waitForAllStoresHydrated, stores phase step 4)
 
@@ -2417,7 +2418,7 @@ screens phase step 1 구현 — v1.0 1차 타겟 food + 다른 카테고리는 �
 
 **tax 카테고리 — 서울 기준 모드 (ADR-103 step 5 — 학비와 같은 틀·같은 코드 경로):**
 
-> **실데이터는 26개 도시 모두 `tax` 가 비어 있다** (ADR-089) — 값이 있는 경로는 fixture 로만 검증된다.
+> **실데이터는 28개 도시 모두 `tax` 가 비어 있다** (ADR-089) — 값이 있는 경로는 fixture 로만 검증된다.
 
 - [x] 실데이터 모양 (tax 없음) → 빈 상태 "세금 데이터가 아직 준비되지 않았어요." 안내만 — 주황 `직접 입력` 버튼(`detail-picker-empty-tax`) 없음 (주인 결정 2026-12-14) + 환율 띠·출처 띠는 그대로
 - [x] 옛 구성 없음: `detail-section-월 세금 (대략)`·`detail-row-…-mult`·`detail-hero-footer` 부재
@@ -3360,10 +3361,11 @@ afterEach(() => {
 
 #### `_cities.mjs` `OVERSEAS_CITY_CONFIGS` (PR #20 review round 10)
 
-- [x] 25개 해외 도시 (서울 제외) — id / name / country / currency / region 필수 필드
+- [x] 27개 해외 도시 (서울 제외) — id / name / country / currency / region 필수 필드
 - [x] 댈러스·오스틴 — 미국·USD·`na`, 한글 이름 "댈러스"(외교부 표기)·"오스틴" (ADR-111)
 - [x] 시카고 — 미국·USD·`na`, 한글 이름 "시카고" (ADR-113)
 - [x] 캘거리 — 캐나다·CAD·`na`, 애틀랜타 — 미국·USD·`na` (ADR-116)
+- [x] 워싱턴 DC(`dc`, 한글 이름 "워싱턴 DC")·샌디에이고(`sandiego`) — 미국·USD·`na` (ADR-120)
 - [x] visas.mjs / universities.mjs 의 `CITY_CONFIGS` 가 본 모듈과 동일 reference (단일 출처 회귀 차단)
 - [x] 서울(seoul) 비포함 — 본 모듈은 해외 도시 전용
 
@@ -3540,11 +3542,12 @@ afterEach(() => {
 - [x] 댈러스(Small Area FMR)·오스틴(일반) 실제 응답 fixture (FY2027, 2026-12-17 진단 실행) → 지역 전체 값, share = studio × 0.65 (ADR-111)
 - [x] 시카고 = Chicago-Joliet-Naperville HMFA `METRO16980M16980`, Small Area FMR 응답의 "MSA level" 행(브랜치 refresh-rent 실행 50945416339 의 API 응답 값 1678·1780·2011) → share 1091 (ADR-113)
 - [x] 애틀랜타 = Atlanta-Sandy Springs-Roswell HMFA `METRO12060M12060` — 같은 MSA 의 외곽 5개 카운티 FMR 지역(Butts·Haralson·Lumpkin·Meriwether·Morgan) 제외. 브랜치 refresh-rent 실행 51214147710 의 API 응답 값 1554·1619·1762 → share 1010 (ADR-116)
+- [x] 워싱턴 DC = HMFA `METRO47900M47900` — 같은 MSA 의 외곽 4개 FMR 지역(Jefferson WV·Warren VA·Culpeper VA·Rappahannock VA) 제외, 샌디에이고 = MSA `METRO41740M41740` (HUD ArcGIS FMR 레이어로 확인, ADR-120)
 - [x] Small Area FMR 지역 (LA·시애틀): `basicdata` 배열에서 `zip_code: "MSA level"` 행 사용 — 순서 무관, 행 없으면 null (ADR-086)
 - [x] # bedrooms 매핑 (Efficiency → studio, One-Bedroom → oneBed, Two-Bedroom → twoBed)
 - [x] share = studio × 0.65 추정 (ADR-059)
 - [x] `mapToRent` 변환
-- [x] `CITY_CONFIGS` 9개 도시 정의
+- [x] `CITY_CONFIGS` 11개 도시 정의
 - [x] `SOURCE` 정의 (HUD Fair Market Rents)
 - [x] `refresh` 함수: dryRun, cities 옵션
 - [x] RefreshResult 반환 구조
@@ -3555,7 +3558,7 @@ afterEach(() => {
 #### `us_census.mjs`
 
 - [x] ACS B25064 (median rent) fetch
-- [x] 9-city CBSA 코드 매핑 (35620, 31080, 41860, 42660, 14460, 19100, 12420, 16980, 12060 — 댈러스 19100 은 포트워스 포함 ADR-111, 시카고 16980 은 인디애나 포함 ADR-113, 애틀랜타 12060 은 HUD 가 나눈 외곽 5개 카운티 포함 ADR-116)
+- [x] 11-city CBSA 코드 매핑 (35620, 31080, 41860, 42660, 14460, 19100, 12420, 16980, 12060, 47900, 41740 — 댈러스 19100 은 포트워스 포함 ADR-111, 시카고 16980 은 인디애나 포함 ADR-113, 애틀랜타 12060 은 HUD 가 나눈 외곽 5개 카운티 포함 ADR-116, 워싱턴 DC 47900 은 HUD 가 나눈 외곽 4개 FMR 지역 포함 ADR-120)
 - [x] 오스틴 실제 응답 (ACS 2024) → censusMedian 1726 (ADR-111)
 - [x] `parseCensusResponse` 파싱
 - [x] `US_CENSUS_API_KEY` 환경변수 필수 (MissingApiKeyError)
@@ -3576,12 +3579,14 @@ afterEach(() => {
 - [x] `mapToGroceries` 2026-11 South 실제 값 → 댈러스·오스틴 기대값 — 두 도시 차이는 보정계수뿐 (ADR-111)
 - [x] `mapToGroceries` 2026-11 실제 값 → 시카고 기대값 (우유·달걀·식빵 미국 전체, 닭가슴살 Midwest, × 1.04) (ADR-113)
 - [x] `mapToGroceries` 2026-11 South 실제 값 → 애틀랜타 기대값 1.04·2.38·8.64·1.77 (텍사스와 같은 시리즈 × 1.00), 정적 품목은 시애틀(1.00)과 같다 (ADR-116)
+- [x] `mapToGroceries` BLS 실제 값 → 워싱턴 DC(South × 1.09)·샌디에이고(West × 1.12) 기대값 — South 는 2026-11, West 우유는 마지막 유효 달 2026-10 (ADR-120)
 - [x] `validateBlsValues` West 닭가슴살 실제 값(4.739·5.324 USD/lb) 통과, 우유 ½ gallon 단위 값(2.2)은 invalid (ADR-096)
 - [x] Region 별 데이터 (Northeast, Midwest, South, West — BLS_SERIES). South 는 달걀·우유도 권역 시리즈 `APU0300…` (ADR-111). Midwest 는 닭가슴살만 `APU0200FF1101`, 우유·달걀·식빵은 미국 전체 — Midwest 식빵은 2026-05 뒤로 끊겼다 (ADR-113)
 - [x] 도시별 보정계수 ADR-059 (NYC=1.15, SF=1.25, LA=1.05, Seattle=1.00, Boston=1.10)
 - [x] 텍사스 보정계수 = BEA 2024 대도시 RPP ÷ 100 반올림 (Dallas=1.03, Austin=0.98, ADR-111)
 - [x] 시카고 보정계수 = 같은 규칙 (BEA 2024 RPP 103.505 → Chicago=1.04, ADR-113)
 - [x] 애틀랜타 = South 권역, 보정계수 = 같은 규칙 (BEA 2024 RPP 100.047 → Atlanta=1.00, ADR-116)
+- [x] 워싱턴 DC = South 권역(BEA 2024 RPP 108.811 → 1.09), 샌디에이고 = West 권역(111.998 → 1.12) — 같은 규칙 (ADR-120)
 - [x] `parseBlsResponse` 응답 파싱
 - [x] `parseBlsResponse` 최신 달에 값이 있으면 그 값, `substitutions` 비어 있음 (ADR-097)
 - [x] `parseBlsResponse` 최신 달이 `"-"` 이면 직전 유효한 달 값 + `substitutions` (연달아 빈 달·연도 경계 포함) (ADR-097)
@@ -3621,7 +3626,10 @@ afterEach(() => {
 - [x] 시카고 값 변동 0 + 택시 근거 문서의 구 이름(추정치) 잔존: dryRun 은 대상에 잡되 파일 미갱신, 실행은 한 번 써서 구 항목 제거·새 이름 추가(교통 값·changes 불변), 재실행은 no-op (ADR-070, ADR-119)
 - [x] `parseMartaFareHtml`: 요금 타일(`<h3>` 이름 + 바로 뒤 `<span>` 금액)에서 이름이 정확히 "Standard fare"·"30-Day Pass" 인 타일 → 2.50·95 — Reduced 1·스트리트카 1·7-Day 23.75·대학 할인 68.50 미사용, 구역 제목 바로 뒤 첫 타일도 읽음, 바뀐 요금이면 새 값, script 안 직렬화 데이터·주석 타일 미사용, 같은 이름 타일이 다른 금액으로 두 번이면 미정·같은 금액이면 읽음, 못 읽는 타일·범위 밖·빈 HTML, 일반 파서는 이 페이지의 1회 요금을 못 읽음 (ADR-116)
 - [x] 애틀랜타 정적 값 2.50·95·택시 3.50(추정치 — 시 조례 원문 미확인) + refresh: 페이지에서 읽고 warnings 없음 / 1회 요금을 못 읽으면 정적 값 + warnings / 교통 출처 = MARTA + 택시 근거 문서(`atlantaga.gov` 시의회 안내, 접속일 고정) (ADR-116)
-- [x] MTA, LA Metro, SFMTA, King County Metro, MBTA, DART, CapMetro, CTA, MARTA 9개 fare 페이지
+- [x] `parseWmataFareHtml`: 요금 카드 "Local bus, one-way" 의 Full fare 2.25, 표 행 "Monthly Metro Rail and Metro Bus Pass" 의 `$72.00 - $216.00` 에서 가장 낮은 단계 72 — 철도 거리 요금(`$2.25-$6.75`)·할인·7-Day 미사용, 버스 카드가 없으면 미정, 이름이 정확히 같은 행만, 바뀐 요금이면 새 값, 같은 칸이 다른 금액으로 두 번이면 미정·같은 금액이면 읽음, 못 읽는 칸·범위 밖·주석·script·빈 HTML, 일반 파서는 이 페이지의 월 패스를 못 읽음 (ADR-120)
+- [x] `parseMtsFareHtml`: 요금표 행 "MTS Bus" 의 Adult 3, "Regional Adult Month Pass" 의 Standard 85 — PRONTO LIFE·Reduced·Premium(125)·급행·트롤리 행으로 대신하지 않음, 아이콘 svg 글자·각주 표시 무시, 바뀐 요금이면 새 값, 같은 이름 행이 다른 금액으로 두 번이면 미정·같은 금액이면 읽음, 못 읽는 칸·범위 밖·주석 행·빈 HTML, 일반 파서는 이 페이지의 월 정기권을 못 읽음 (ADR-120)
+- [x] 워싱턴 DC 정적 값 2.25·72·택시 4.00(DFHV 첫 1/8마일), 샌디에이고 3·85·택시 4.00(MTS 2026 최대 요금 flag drop) + refresh: 페이지에서 읽고 warnings 없음 / 월 정기권을 못 읽으면 정적 값 + warnings / 교통 출처 = WMATA·MTS + 택시 근거 문서(`dfhv.dc.gov` 요금 안내·`sdmts.com` 공고 PDF, 접속일 고정) (ADR-120)
+- [x] MTA, LA Metro, SFMTA, King County Metro, MBTA, DART, CapMetro, CTA, MARTA, WMATA, MTS 11개 fare 페이지
 - [x] `parseFareHtml` HTML 파싱 (singleRide, monthlyPass 패턴 매칭)
 - [x] 각 도시별 staticFares fallback
 - [x] useStatic 옵션으로 fetch 없이 정적 데이터 사용
@@ -3874,12 +3882,13 @@ afterEach(() => {
 - [x] 댈러스(UT Dallas 40164·SMU 71816)·오스틴(UT Austin 42554) — 공식 페이지에서 확인한 2026-27 학부 비거주 금액 (ADR-111)
 - [x] 시카고(UIC 35596·UChicago 78675 = 분기 수업료 + 분기 fees × 3) — 공식 페이지에서 확인한 2026-27 학부 국제학생 금액 (ADR-113)
 - [x] 캘거리(UCalgary 32148 = 수업료 + 일반 수수료, 보험·기부금 제외 · Mount Royal 26710 = 학교가 적은 합계)·애틀랜타(Georgia Tech 37326 · Emory 71448 = 수업료 + 필수 수수료) — 공식 페이지에서 확인한 2026-27 학부 국제학생 금액 (ADR-116)
+- [x] 워싱턴 DC(Georgetown 74731 · GWU 72440)·샌디에이고(UC San Diego 57322 = 분기 수업료·수수료 × 3 · University of San Diego 65199) — 공식 페이지에서 확인한 2026-27 학부 국제학생 금액, 학생 보험은 제외 (ADR-120)
 - [x] 페이지 fetch 실패: `{cityId, reason}` warnings + static, errors 는 비어 있음 (ADR-079)
 - [x] `getTuitionForCity` 알 수 없는 도시: errors 에 `{cityId, reason}` 객체 (문자열 아님)
 - [x] 워크플로우에서 `--useStatic` 강제 (refresh-tuition.yml, PR #20 review round 7)
 - [x] `buildSource(cityId).category` = 'tuition'
 - [x] `buildSource(cityId).url` = 해당 도시 registry 첫 대학의 실제 페이지 (밴쿠버·도쿄) (ADR-071)
-- [x] `buildSource(cityId).url` 이 `github.com` 미포함 — 25개 도시 전부 (ADR-071)
+- [x] `buildSource(cityId).url` 이 `github.com` 미포함 — 27개 도시 전부 (ADR-071)
 - [x] `buildSource(cityId).name` 한국어 + 도시별 대학명 나열 + "정적 추정치" 마커 (ADR-070, AUTOMATION.md §8)
 - [x] `buildSource` 출처명이 도시별로 다름 (밴쿠버 ≠ 도쿄) + 전 도시 마커 유지
 - [x] `buildSource(cityId).legacyNames` 에 구 한국어명·구 영문명 둘 다 포함 (데이터 중복 방지)
@@ -3898,6 +3907,7 @@ afterEach(() => {
 - [x] 댈러스·오스틴 → `US` 등록부 재사용 (ADR-111)
 - [x] 시카고 → `US` 등록부 재사용 (ADR-113)
 - [x] 캘거리 → `CA`, 애틀랜타 → `US` 등록부 재사용 (ADR-116)
+- [x] 워싱턴 DC·샌디에이고 → `US` 등록부 재사용 (ADR-120)
 - [x] 정부 페이지 reachability check (HTML 파싱 미구현, static 항상 반환)
 - [x] 등록부에 `settlementApprox` 없음 (ADR-110) + 수수료 변동 0 이어도 도시 JSON 에 남은 옛 `settlementApprox` 는 변경(`newValue: null`)으로 잡아 지운다 — visa 밖의 값 불변, 재실행은 no-op
 - [x] 페이지 변경 시 graceful fail — fetchedFromPage:false 면 warnings 에 기록, errors 미추가 (ADR-079)
@@ -3905,13 +3915,13 @@ afterEach(() => {
 - [x] `VISA_REGISTRY[code].name` 기관 표기 non-empty (11개국)
 - [x] `buildSource(cityId).category` = 'visa'
 - [x] `buildSource(cityId).url` = `VISA_REGISTRY[CITY_TO_COUNTRY[cityId]].url` (밴쿠버·도쿄) (ADR-071)
-- [x] `buildSource(cityId).url` 이 `github.com` 미포함 — 25개 도시 전부 (ADR-071)
+- [x] `buildSource(cityId).url` 이 `github.com` 미포함 — 27개 도시 전부 (ADR-071)
 - [x] `buildSource(cityId).name` 한국어 + 기관 고유명 + "정적 추정치" 마커 (ADR-070, AUTOMATION.md §8)
 - [x] `buildSource` 출처명이 도시별로 다름 (밴쿠버 ≠ 도쿄) + 같은 국가는 동일 (도쿄 = 오사카)
 - [x] `buildSource(cityId).legacyNames` 에 구 한국어명·구 영문명 둘 다 포함 (데이터 중복 방지)
 - [x] `buildSource` registry 미등록 도시 id: 명시적 throw (silent fallback 금지)
 - [x] 값 변동 0 + 구 출처명 잔존: 이름·URL 만 이전 후 재실행은 no-op (ADR-070, ADR-071)
-- [x] 등록부 금액 하한 — 25개 도시 × 3필드를 `fx_fallback.json` 환율로 원으로 바꿔 1만원 이상 (통화 단위 혼동 차단, ADR-105)
+- [x] 등록부 금액 하한 — 27개 도시 × 3필드를 `fx_fallback.json` 환율로 원으로 바꿔 1만원 이상 (통화 단위 혼동 차단, ADR-105)
 - [x] 베트남 수수료 = 25·50 USD × `VN_USD_TO_VND` (달러 고시 금액을 동으로 환산, ADR-105)
 - [x] 미국 수수료 = 학생 185(22 CFR 22.1 Item 21(a), F·M·J 포함)·취업 205(Item 21(b) H·L·O·P·Q·R) (ADR-119)
 - [ ] 정부 페이지 fetch + parse (v1.x — HTML 파싱 미구현, 현재 all-static)
@@ -3961,7 +3971,7 @@ afterEach(() => {
 
 #### `scripts/build_data.mjs`
 
-- [ ] 26개 city JSON (seoul.json 포함) 모두 읽음
+- [ ] 28개 city JSON (seoul.json 포함) 모두 읽음
 - [ ] 각각 `validateCity` 통과 검증
 - [ ] `data/all.json` 생성 (schemaVersion=1, generatedAt, fxBaseDate, cities map)
 - [ ] `data/seed/all.json` 동시 생성 (동일 내용)
@@ -3977,7 +3987,7 @@ afterEach(() => {
 
 #### `scripts/validate_cities.mjs`
 
-- [ ] 26개 city 모두 검증
+- [ ] 28개 city 모두 검증
 - [ ] 각 city 의 schema 통과
 - [ ] cross-field consistency (currency vs country)
 - [ ] 직전 분기 대비 ±30% 이상 변동: warn (block 아님) — 분리되어 `detect_outliers.mjs` 가 담당.
@@ -4049,7 +4059,7 @@ ADR-072 / in-app-policy-pages step 5. 정본 `src/lib/privacyPolicy.json` → `d
 
 #### `data/fx_fallback.json`
 
-- [ ] 26개 도시 통화 모두 포함
+- [ ] 28개 도시 통화 모두 포함
 - [ ] KRW base 환산값 양수
 - [ ] generatedAt 형식
 - [ ] 분기 갱신 일자 매칭
@@ -4093,9 +4103,10 @@ actionlint 가 CI 워크플로우로 자동화되어 있지 않다 — 본 항�
 
 DATA_SOURCES.md 부록 A 의 코드화. registry 가 사실상 단일 출처.
 
-- [ ] 모든 26개 도시(서울 포함) cover
+- [ ] 모든 28개 도시(서울 포함) cover
 - [x] 시카고 = `us_hud`·`us_census`·`us_bls`·`us_cta`·`universities`·`visas` (ADR-113)
-- [x] 캘거리 = `ca_cmhc`·`ca_statcan`·`ca_calgary_transit`·`universities`·`visas`, 애틀랜타 = `us_hud`·`us_census`·`us_bls`·`us_marta`·`universities`·`visas`, `ALL_CITIES` 26개 (ADR-116)
+- [x] 캘거리 = `ca_cmhc`·`ca_statcan`·`ca_calgary_transit`·`universities`·`visas`, 애틀랜타 = `us_hud`·`us_census`·`us_bls`·`us_marta`·`universities`·`visas` (ADR-116)
+- [x] 워싱턴 DC = `us_hud`·`us_census`·`us_bls`·`us_wmata`·`universities`·`visas`, 샌디에이고 = `us_hud`·`us_census`·`us_bls`·`us_mts`·`universities`·`visas`, `ALL_CITIES` 28개 (ADR-120)
 - [ ] 각 도시 × 6 카테고리 매핑 존재 (없으면 `null` 명시)
 - [ ] 매핑된 스크립트 이름이 실제 존재 (refresh dir 의 파일과 매칭)
 - [ ] DATA_SOURCES.md 부록 A 와 정합성 (테스트로 자동 검증)
@@ -4294,7 +4305,7 @@ it('비교 화면 모든 카드에 a11y label', () => {
 ### 12.4 메모리
 
 - [ ] 5화면 한 사이클 후 메모리 leak 없음 (Xcode Instruments 또는 수동)
-- [ ] 26개 도시 fetch 후 메모리 < 100MB
+- [ ] 28개 도시 fetch 후 메모리 < 100MB
 
 ---
 
@@ -4369,7 +4380,7 @@ it('비교 화면 모든 카드에 a11y label', () => {
 
 ### 14.3 각 도시별 fixture 검증
 
-- [ ] 26개 (서울 + 25) JSON 모두 validateCity 통과
+- [ ] 28개 (서울 + 27) JSON 모두 validateCity 통과
 - [ ] 분기 갱신 시 직전 분기 대비 변동 ≤ 30% (별도 스크립트)
 
 ---
@@ -4522,7 +4533,7 @@ it('비교 화면 모든 카드에 a11y label', () => {
 ### 17.11 장기 세션 (long-running)
 
 - [ ] 1시간 사용 시뮬레이션 (Maestro/Detox 또는 수동): 메모리 누수 < 50MB 증가
-- [ ] 모든 26개 도시 한 번씩 비교 → 메모리 OK
+- [ ] 모든 28개 도시 한 번씩 비교 → 메모리 OK
 - [ ] 페르소나 변경 100회: store 누수 없음
 - [ ] 즐겨찾기 add/remove 1000회: AsyncStorage 일관성
 
@@ -4559,7 +4570,7 @@ it('비교 화면 모든 카드에 a11y label', () => {
 - [ ] 첫 사용자 첫 실행: AsyncStorage 비어있음 → 1차 fetch 시도 → 실패 → 시드 사용 → OfflineBadge 표시
 - [ ] 자동화 1회 도는 후 진입: cities/\*.json 채워짐 → fetch 성공 → 시드 무시
 - [ ] 시드도 비어있음 (빌드 사고): ErrorView fatal "데이터를 불러올 수 없어요" + [재시도] (이론 케이스, EAS Build 가 검증)
-- [ ] M6 출시 전 시드 검증: assets/data/seed/all.json 26개 도시 모두 포함
+- [ ] M6 출시 전 시드 검증: assets/data/seed/all.json 28개 도시 모두 포함
 
 ### 17.14b 디자인 mock 텍스트 vs strings.ko 일치
 
@@ -4685,7 +4696,7 @@ Maestro 로 자동화하지 않는다 (§18-A.1). dev build(테스트 광고 단
 ### 18-A.1 정책
 
 - **앵커·리터럴 단일 출처 = 실제 구현 코드**(PRD/UI_GUIDE 스펙 아님). 스펙과 구현이 갈리는 항목은 구현 기준으로 검증하고 격차는 PLAN.md 로 추적.
-- **결정성:** 실시간 환율 의존 값(정확한 배수·KRW)은 단정 금지 — 방향(↑/↓)·정규식 패턴·testID 구조만 검증. 도시는 번들 시드(`data/seed/all.json` — ADR-074 이후 전량, 지금 26개) 보장 도시 중 `seoul`/`vancouver` 우선. **예외:** 두 도시의 통화가 같으면 KRW 환산이 약분돼 배수가 환율과 무관해진다 — 밴쿠버·토론토(둘 다 CAD)의 학비 배수는 리터럴로 단정한다 (`city-pair-tuition`).
+- **결정성:** 실시간 환율 의존 값(정확한 배수·KRW)은 단정 금지 — 방향(↑/↓)·정규식 패턴·testID 구조만 검증. 도시는 번들 시드(`data/seed/all.json` — ADR-074 이후 전량, 지금 28개) 보장 도시 중 `seoul`/`vancouver` 우선. **예외:** 두 도시의 통화가 같으면 KRW 환산이 약분돼 배수가 환율과 무관해진다 — 밴쿠버·토론토(둘 다 CAD)의 학비 배수는 리터럴로 단정한다 (`city-pair-tuition`).
 - **독립성:** 각 flow 는 `launchApp: clearState` 로 시작해 독립. 온보딩·Compare 진입은 `common/` 서브플로우(runFlow 전용, 워크스페이스 글롭 제외) 재사용.
 - **자동 검증 밖(한계):** 색 토큰/그림자/애니메이션/햅틱/폰트 → §18(수동) + `07-visual-a11y` screenshot 수동 리뷰로 보완. `tax` 카테고리는 데이터 부재로 no-data 경로만 검증 가능.
 - **광고는 E2E 단언 대상 아님** — 테스트 광고도 네트워크 의존이라 비결정적. `ad-banner` testID 는 존재 확인용으로만. 동의 폼(ATT·GDPR)은 수동 체크 (§18.9). Maestro `launchApp` 기본 permissions 가 추적 권한을 미리 허용해 ATT 는 flow 안에서 구조적으로 뜨지 않는다 (ADR-077).

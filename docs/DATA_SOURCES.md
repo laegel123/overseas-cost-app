@@ -1038,6 +1038,82 @@ ADR-116 으로 추가 (2026-12-23).
 
 ---
 
+## 27. 워싱턴 DC (USD)
+
+ADR-120 으로 추가 (2026-12-29).
+
+### 임차료
+
+- HUD FMR `Washington-Arlington-Alexandria, DC-VA-MD HUD Metro FMR Area` (HMFA `METRO47900M47900`). 같은 MSA 의 외곽 4개 FMR 지역(Jefferson WV·Warren VA·Culpeper VA·Rappahannock VA)은 쓰지 않는다 (ADR-120)
+- Census ACS 교차 검증(화면 미노출): CBSA 47900 Washington-Arlington-Alexandria, DC-VA-MD-WV — 외곽 4개 FMR 지역 포함
+- 버지니아·메릴랜드 교외를 포함한 지역 값이라 DC 시내 체감가보다 낮을 수 있다 (다른 미국 도시도 같은 구조)
+- 자동화: `us_hud.mjs` + `us_census.mjs`
+
+### 식재료·외식
+
+- BLS South region × 보정계수 **1.09** = BEA 2024 대도시 RPP(CBSA 47900 All items 108.811) ÷ 100 — 텍사스와 같은 규칙 (ADR-111·ADR-120)
+- 우유·달걀·식빵·닭가슴살 모두 South 시리즈(`APU0300…`) — 댈러스·오스틴·애틀랜타와 같은 시리즈라 차이는 보정계수뿐이다
+- DC 대도시(`S35A`)·South Atlantic(`0350`) 식품 평균가 시리즈는 없다
+- 쌀·양파·사과·라면·외식·카페는 정적 추정치 × 1.09
+- 자동화: `us_bls.mjs`
+
+### 교통 — WMATA
+
+- URL: https://www.wmata.com/pay/pay-passes.html (서버 렌더 HTML — 요금 카드 + 패스 표)
+- 자동화: `us_transit.mjs` — 전용 파서 `parseWmataFareHtml` (ADR-120). 일반 파서는 이 페이지에서 월 패스를 읽지 못한다
+- 방법: 요금 카드 "Local bus, one-way" 의 Full fare = `singleRide` (지금 2.25). Metrorail 은 거리 요금(`$2.25-$6.75`)이라 1회 요금으로 쓰지 않는다. 패스 표 "Monthly Metro Rail and Metro Bus Pass" 의 `$72.00 - $216.00` 에서 가장 낮은 값 = `monthlyPass` (지금 72 — 1회 2.25 단계 × 32회분, 시애틀 PugetPass 와 같은 기준). 할인·7-Day·Short Trip Pass 미사용
+- `taxiBase` = 4.00 — DC 차량영업국(DFHV) 택시 요금 안내(https://dfhv.dc.gov/page/taxicab-fares)의 첫 1/8마일 요금 (2024-08-02 시행, 2026-12-29 확인). 승객 추가 0.50·유류 할증 1.00 은 넣지 않는다. 교통 출처에 확인일 고정으로 함께 남긴다
+
+### 학비
+
+- Georgetown: https://studentaccounts.georgetown.edu/tuition/undergraduate/ — 2026-27 Full-Time 학기당 37,260 × 2 + Student Activity Fee 105.50 × 2 = **74,731** (건강보험 제외, 사립)
+- GWU: https://bulletin.gwu.edu/fees-financial-regulations/ — 2026-27 입학 학부 수업료 72,000 + 학생회비(학기 최대 45) × 2 + U-Pass 115 × 2 + 국제학생 수수료 60 × 2 = **72,440** (입학 1회 수수료·기숙사생 활동비 제외). Student Accounts 페이지는 403 이라 Bulletin 을 쓴다
+- 자동화: `universities.mjs`
+
+### 세금/비자
+
+- 미국 공통
+
+---
+
+## 28. 샌디에이고 (USD)
+
+ADR-120 으로 추가 (2026-12-29).
+
+### 임차료
+
+- HUD FMR `San Diego-Chula Vista-Carlsbad, CA MSA` (`METRO41740M41740` — San Diego 카운티 하나)
+- Census ACS 교차 검증(화면 미노출): CBSA 41740
+- 카운티 전체 값이라 해안·시내 체감가보다 낮을 수 있다
+- 자동화: `us_hud.mjs` + `us_census.mjs`
+
+### 식재료·외식
+
+- BLS West region × 보정계수 **1.12** = BEA 2024 대도시 RPP(CBSA 41740 All items 111.998) ÷ 100 (ADR-111·ADR-120)
+- 우유·식빵·닭가슴살은 West 시리즈(`APU0400…`), 달걀은 미국 전체(`APU0000708111`, ADR-096) — LA·SF·시애틀과 같은 시리즈
+- 샌디에이고 대도시(`S49E`) 식품 평균가 시리즈는 없다
+- 같은 권역 LA(1.05)·SF(1.25)·시애틀(1.00)의 계수는 RPP 규칙으로 만든 값이 아니라, 정적 품목·외식·카페가 LA 보다 비싸게 나온다
+- 자동화: `us_bls.mjs`
+
+### 교통 — MTS
+
+- URL: https://www.sdmts.com/fares/fare-chart (서버 렌더 HTML 요금표)
+- 자동화: `us_transit.mjs` — 전용 파서 `parseMtsFareHtml` (ADR-120). 일반 파서는 이 페이지에서 월 정기권을 읽지 못한다
+- 방법: 행 "MTS Bus" 의 Adult = `singleRide` (지금 3, 트롤리와 같다), 행 "Regional Adult Month Pass" 의 Standard = `monthlyPass` (지금 85). Premium(125)·Reduced·PRONTO LIFE 미사용
+- `taxiBase` = 4.00 — MTS 2026 택시 최대 요금 공청회 공고 PDF(https://www.sdmts.com/sites/default/files/2026-02/public-hearing-notice-2026-taxicab-maximum-rates-of-fare-2.pdf)의 일반 택시 flag drop (MTS 이사회 정책 34, 2026-12-29 확인). **최대** 요금이라 회사는 더 낮게 받을 수 있다. 카드 단말기(POS) 차 상한 4.20 은 쓰지 않는다. MTS 택시 안내 페이지(https://www.sdmts.com/taxi)는 403 이라 공고 PDF 를 확인일 고정으로 남긴다
+
+### 학비
+
+- UC San Diego: https://students.ucsd.edu/finances/fees/registration/2026-27/index.html — 2026-27 첫 등록 학부생 분기 Student Services Fee 462 + Tuition 4,734 + Nonresident Supplemental Tuition 13,090 + 전 학부생 분기 fees 821.32, × 3분기 = **57,322** (건강보험·1회성 수수료·칼리지별 활동비 제외)
+- University of San Diego: https://www.sandiego.edu/torero-hub/tuition-and-fees/undergraduate.php — 2026-27 Full-Time 수업료 64,100 + Fees 1,099 = **65,199** (건강보험 제외, 사립)
+- 자동화: `universities.mjs`
+
+### 세금/비자
+
+- 미국 공통
+
+---
+
 ## 부록 A — 자동화 스크립트 매핑
 
 > **`sources[].url` 은 도시별 실제 공공 출처를 가리킨다 (ADR-071).** `universities.mjs` / `visas.mjs` 는 모듈 상수 `SOURCE` 대신 `buildSource(cityId)` 로 도시별 디스크립터를 만든다 — 학비는 위 각 도시 §학비 절의 **첫 번째 대학 URL**, 비자는 §비자 절의 **정부 공식 페이지 URL** 이 그대로 기록되고, 출처명도 `UBC · SFU · BCIT 공식 국제학생 학비 페이지 (정적 추정치)` / `캐나다 이민·난민·시민권부(IRCC) 공식 비자 수수료 페이지 (정적 추정치)` 처럼 도시별로 구체화된다. 이전에는 두 카테고리 40개 출처가 모두 본 문서의 GitHub URL 을 가리켰다. 도시별 학비·비자 URL 을 수정할 때는 본 문서와 `scripts/refresh/{universities,visas}.mjs` 의 registry 를 함께 갱신한다 (registry 가 코드상 단일 출처).
@@ -1058,6 +1134,8 @@ ADR-116 으로 추가 (2026-12-23).
 | 오스틴     | us_hud·us_census | us_bls          | us_transit     | universities | static | visas |
 | 시카고     | us_hud·us_census | us_bls          | us_transit     | universities | static | visas |
 | 애틀랜타   | us_hud·us_census | us_bls          | us_transit     | universities | static | visas |
+| 워싱턴 DC  | us_hud·us_census | us_bls          | us_transit     | universities | static | visas |
+| 샌디에이고 | us_hud·us_census | us_bls          | us_transit     | universities | static | visas |
 | 런던       | uk_ons           | uk_ons·static   | uk_tfl         | universities | static | visas |
 | 베를린     | de_destatis      | de_destatis     | de_transit     | universities | static | visas |
 | 뮌헨       | de_destatis      | de_destatis     | de_transit     | universities | static | visas |
