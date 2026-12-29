@@ -7,7 +7,7 @@
   "country": "US",
   "currency": "USD",
   "region": "na",
-  "lastUpdated": "2026-12-28",
+  "lastUpdated": "2026-12-29",
   "rent": {
     "share": null,
     "studio": null,
@@ -18,11 +18,11 @@
     "restaurantMeal": 19.62,
     "cafe": 6,
     "groceries": {
-      "milk1L": 1.31,
-      "eggs12": 4.91,
+      "milk1L": 1.14,
+      "eggs12": 2.6,
       "rice1kg": 3.82,
-      "chicken1kg": 10.9,
-      "bread": 3.82,
+      "chicken1kg": 9.42,
+      "bread": 1.92,
       "onion1kg": 3.05,
       "apple1kg": 4.58,
       "ramen": 1.64
@@ -50,7 +50,7 @@
       "category": "food",
       "name": "US BLS CPI + 정적 추정치",
       "url": "https://www.bls.gov/cpi/",
-      "accessedAt": "2026-12-28"
+      "accessedAt": "2026-12-29"
     },
     {
       "category": "tuition",
