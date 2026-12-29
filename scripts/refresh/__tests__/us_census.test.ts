@@ -85,8 +85,10 @@ describe('parseCensusResponse', () => {
 });
 
 describe('constants', () => {
-  it('CITY_CONFIGS: 9개 미국 도시', () => {
-    expect(Object.keys(CITY_CONFIGS)).toHaveLength(9);
+  it('CITY_CONFIGS: 11개 미국 도시', () => {
+    expect(Object.keys(CITY_CONFIGS)).toHaveLength(11);
+    expect(CITY_CONFIGS.dc).toBeDefined();
+    expect(CITY_CONFIGS.sandiego).toBeDefined();
     expect(CITY_CONFIGS.atlanta).toBeDefined();
     expect(CITY_CONFIGS.chicago).toBeDefined();
     expect(CITY_CONFIGS.nyc).toBeDefined();
@@ -115,6 +117,11 @@ describe('constants', () => {
 
   it('애틀랜타 = Atlanta-Sandy Springs-Roswell, GA 12060 (ADR-116)', () => {
     expect(CITY_CONFIGS.atlanta.cbsaCode).toBe('12060');
+  });
+
+  it('워싱턴 DC = Washington-Arlington-Alexandria, DC-VA-MD-WV 47900, 샌디에이고 = San Diego-Chula Vista-Carlsbad, CA 41740 (ADR-120)', () => {
+    expect(CITY_CONFIGS.dc.cbsaCode).toBe('47900');
+    expect(CITY_CONFIGS.sandiego.cbsaCode).toBe('41740');
   });
 
   it('SOURCE 정의', () => {

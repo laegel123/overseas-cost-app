@@ -80,6 +80,29 @@ describe('resolveSourceAgency', () => {
     ).toEqual({ ko: '애틀랜타시', en: 'City of Atlanta' });
   });
 
+  it('워싱턴 DC·샌디에이고 교통 출처 — WMATA·DC 차량영업국·MTS 택시 근거 문서 (ADR-120)', () => {
+    expect(resolveSourceAgency({ name: 'WMATA', url: 'https://www.wmata.com/pay/pay-passes.html' })).toEqual({
+      ko: '워싱턴 교통공사',
+      en: 'WMATA',
+    });
+    expect(
+      resolveSourceAgency({
+        name: 'DC 차량영업국(DFHV) 택시 요금 안내 (2024-08-02 시행 요금)',
+        url: 'https://dfhv.dc.gov/page/taxicab-fares',
+      }),
+    ).toEqual({ ko: '워싱턴 DC 정부', en: 'DC Government' });
+    expect(resolveSourceAgency({ name: 'MTS', url: 'https://www.sdmts.com/fares/fare-chart' })).toEqual({
+      ko: '샌디에이고 교통공사',
+      en: 'MTS',
+    });
+    expect(
+      resolveSourceAgency({
+        name: 'MTS 2026 택시 최대 요금 공청회 공고 (일반 택시 flag drop)',
+        url: 'https://www.sdmts.com/sites/default/files/2026-02/public-hearing-notice-2026-taxicab-maximum-rates-of-fare-2.pdf',
+      }),
+    ).toEqual({ ko: '샌디에이고 교통공사', en: 'MTS' });
+  });
+
   it('도메인 끝이 우연히 같은 다른 호스트는 대응하지 않는다', () => {
     expect(resolveSourceAgency({ name: 'Fake', url: 'https://notbls.gov/' })).toEqual({
       ko: 'Fake',
@@ -146,7 +169,7 @@ describe('resolveSourceAgencies', () => {
   });
 });
 
-describe('실데이터 — 26개 도시의 식비 출처는 모두 표에 있다', () => {
+describe('실데이터 — 28개 도시의 식비 출처는 모두 표에 있다', () => {
   const EXPECTED: Record<string, string[]> = {
     seoul: ['한국소비자원', '통계청'],
     vancouver: ['캐나다 통계청'],
@@ -162,6 +185,8 @@ describe('실데이터 — 26개 도시의 식비 출처는 모두 표에 있다
     austin: ['미국 노동통계국'],
     chicago: ['미국 노동통계국'],
     atlanta: ['미국 노동통계국'],
+    dc: ['미국 노동통계국'],
+    sandiego: ['미국 노동통계국'],
     london: ['영국 통계청'],
     berlin: ['독일 연방통계청'],
     munich: ['독일 연방통계청'],
@@ -190,7 +215,7 @@ describe('실데이터 — 26개 도시의 식비 출처는 모두 표에 있다
   });
 });
 
-describe('실데이터 — 26개 도시의 월세·교통·비자 출처는 모두 표에 있다 (ADR-103)', () => {
+describe('실데이터 — 28개 도시의 월세·교통·비자 출처는 모두 표에 있다 (ADR-103)', () => {
   type Expected = { rent: string[]; transport: string[]; visa: string[] };
 
   // 서울 비자는 데이터에 출처가 없다 (한국 거주 기준 — 비자 비용이 0원, ADR-089).
@@ -257,6 +282,18 @@ describe('실데이터 — 26개 도시의 월세·교통·비자 출처는 모�
     atlanta: {
       rent: ['미국 주택도시개발부', '미국 인구조사국'],
       transport: ['애틀랜타 교통공사', '애틀랜타시'],
+      visa: ['미국 국무부'],
+    },
+    // 워싱턴 DC 택시 기본요금은 DC 차량영업국(DFHV) 요금 안내를 근거 문서로 따로 남긴다 (ADR-120).
+    dc: {
+      rent: ['미국 주택도시개발부', '미국 인구조사국'],
+      transport: ['워싱턴 교통공사', '워싱턴 DC 정부'],
+      visa: ['미국 국무부'],
+    },
+    // 샌디에이고 택시 기본요금 근거 문서도 MTS 것이라 기관은 하나로 묶인다 (ADR-120).
+    sandiego: {
+      rent: ['미국 주택도시개발부', '미국 인구조사국'],
+      transport: ['샌디에이고 교통공사'],
       visa: ['미국 국무부'],
     },
     london: { rent: ['영국 통계청'], transport: ['런던 교통공사'], visa: ['영국 정부'] },

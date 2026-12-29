@@ -233,8 +233,10 @@ describe('mapToRent', () => {
 });
 
 describe('constants', () => {
-  it('CITY_CONFIGS: 9개 미국 도시', () => {
-    expect(Object.keys(CITY_CONFIGS)).toHaveLength(9);
+  it('CITY_CONFIGS: 11개 미국 도시', () => {
+    expect(Object.keys(CITY_CONFIGS)).toHaveLength(11);
+    expect(CITY_CONFIGS.dc).toBeDefined();
+    expect(CITY_CONFIGS.sandiego).toBeDefined();
     expect(CITY_CONFIGS.atlanta).toBeDefined();
     expect(CITY_CONFIGS.chicago).toBeDefined();
     expect(CITY_CONFIGS.dallas).toBeDefined();
@@ -265,6 +267,11 @@ describe('constants', () => {
 
   it('entityId: 애틀랜타 = Atlanta-Sandy Springs-Roswell HMFA (외곽 Butts·Haralson·Lumpkin·Meriwether·Morgan FMR 지역 제외, ADR-116)', () => {
     expect(CITY_CONFIGS.atlanta.entityId).toBe('METRO12060M12060'); // Atlanta-Sandy Springs-Roswell, GA HUD Metro FMR Area
+  });
+
+  it('entityId: 워싱턴 DC = Washington-Arlington-Alexandria HMFA (외곽 Jefferson·Warren·Culpeper·Rappahannock FMR 지역 제외), 샌디에이고 = MSA (ADR-120)', () => {
+    expect(CITY_CONFIGS.dc.entityId).toBe('METRO47900M47900'); // Washington-Arlington-Alexandria, DC-VA-MD HUD Metro FMR Area
+    expect(CITY_CONFIGS.sandiego.entityId).toBe('METRO41740M41740'); // San Diego-Chula Vista-Carlsbad, CA MSA
   });
 
   it('각 도시 설정에 필수 필드 포함', () => {
@@ -337,7 +344,7 @@ describe('refresh (integration)', () => {
     expect(result.errors[0]?.reason).not.toContain(TEST_TOKEN);
   }, 30000);
 
-  it('정상 응답: 9개 도시 rent 매핑', async () => {
+  it('정상 응답: 11개 도시 rent 매핑', async () => {
     fetchSpy.mockResolvedValue({
       ok: true,
       status: 200,

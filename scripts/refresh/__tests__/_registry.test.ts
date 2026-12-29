@@ -45,6 +45,11 @@ describe('SOURCE_TO_CITIES', () => {
     expect(CITY_TO_SOURCES.atlanta).toEqual(['us_hud', 'us_census', 'us_bls', 'us_marta', 'universities', 'visas']);
   });
 
+  it('워싱턴 DC·샌디에이고: 미국 공통 출처(HUD·Census·BLS) + WMATA·MTS + 대학·비자 (ADR-120)', () => {
+    expect(CITY_TO_SOURCES.dc).toEqual(['us_hud', 'us_census', 'us_bls', 'us_wmata', 'universities', 'visas']);
+    expect(CITY_TO_SOURCES.sandiego).toEqual(['us_hud', 'us_census', 'us_bls', 'us_mts', 'universities', 'visas']);
+  });
+
   it('대학 출처는 모든 해외 도시 포함', () => {
     expect(SOURCE_TO_CITIES.universities!.length).toBeGreaterThanOrEqual(20);
     expect(SOURCE_TO_CITIES.universities!).not.toContain('seoul');
@@ -81,9 +86,11 @@ describe('CITY_TO_SOURCES', () => {
 });
 
 describe('ALL_CITIES', () => {
-  it('26개 도시 (서울 + 25, ADR-111·ADR-113·ADR-116)', () => {
-    expect(ALL_CITIES).toHaveLength(26);
-    expect(ALL_CITIES).toEqual(expect.arrayContaining(['dallas', 'austin', 'chicago', 'calgary', 'atlanta']));
+  it('28개 도시 (서울 + 27, ADR-111·ADR-113·ADR-116·ADR-120)', () => {
+    expect(ALL_CITIES).toHaveLength(28);
+    expect(ALL_CITIES).toEqual(
+      expect.arrayContaining(['dallas', 'austin', 'chicago', 'calgary', 'atlanta', 'dc', 'sandiego']),
+    );
   });
 
   it('서울 포함', () => {
