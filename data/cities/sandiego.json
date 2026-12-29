@@ -7,22 +7,23 @@
   "country": "US",
   "currency": "USD",
   "region": "na",
-  "lastUpdated": "2026-12-28",
+  "lastUpdated": "2026-12-29",
   "rent": {
-    "share": null,
-    "studio": null,
-    "oneBed": null,
-    "twoBed": null
+    "share": 1425,
+    "studio": 2192,
+    "oneBed": 2335,
+    "twoBed": 2823,
+    "censusMedian": 2246
   },
   "food": {
     "restaurantMeal": 20.16,
     "cafe": 6.16,
     "groceries": {
-      "milk1L": 1.34,
-      "eggs12": 5.04,
+      "milk1L": 1.35,
+      "eggs12": 2.58,
       "rice1kg": 3.92,
-      "chicken1kg": 11.2,
-      "bread": 3.92,
+      "chicken1kg": 10.9,
+      "bread": 2.49,
       "onion1kg": 3.14,
       "apple1kg": 4.7,
       "ramen": 1.68
@@ -50,7 +51,7 @@
       "category": "food",
       "name": "US BLS CPI + 정적 추정치",
       "url": "https://www.bls.gov/cpi/",
-      "accessedAt": "2026-12-28"
+      "accessedAt": "2026-12-29"
     },
     {
       "category": "tuition",
@@ -63,6 +64,18 @@
       "name": "미국 국무부 영사국 공식 비자 수수료 페이지 (정적 추정치)",
       "url": "https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/fees.html",
       "accessedAt": "2026-12-28"
+    },
+    {
+      "category": "rent",
+      "name": "HUD Fair Market Rents (share 는 studio×0.65 추정)",
+      "url": "https://www.huduser.gov/portal/datasets/fmr.html",
+      "accessedAt": "2026-12-29"
+    },
+    {
+      "category": "rent",
+      "name": "US Census ACS 5-Year Median Gross Rent (cross-validation)",
+      "url": "https://www.census.gov/programs-surveys/acs",
+      "accessedAt": "2026-12-29"
     }
   ],
   "tuition": [
