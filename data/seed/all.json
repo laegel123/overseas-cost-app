@@ -1119,24 +1119,24 @@
       "country": "GB",
       "currency": "GBP",
       "region": "eu",
-      "lastUpdated": "2026-12-14",
+      "lastUpdated": "2027-01-01",
       "rent": {
         "share": 1105,
         "studio": 1700,
         "oneBed": 1774,
-        "twoBed": 2251
+        "twoBed": 2253
       },
       "food": {
         "restaurantMeal": 15,
         "cafe": 4,
         "groceries": {
-          "milk1L": 0.81,
-          "eggs12": 3.96,
+          "milk1L": 0.84,
+          "eggs12": 3.99,
           "rice1kg": 2.2,
-          "chicken1kg": 9.13,
+          "chicken1kg": 9.15,
           "bread": 0.84,
-          "onion1kg": 1.15,
-          "apple1kg": 2.26,
+          "onion1kg": 1.14,
+          "apple1kg": 2.23,
           "ramen": 1.2
         }
       },
@@ -1189,13 +1189,13 @@
           "category": "rent",
           "name": "ONS Price Index of Private Rents (1·2베드 평균 월세 · studio·share 는 정적 추정치)",
           "url": "https://www.ons.gov.uk/economy/inflationandpriceindices/datasets/priceindexofprivaterentsukmonthlypricestatistics",
-          "accessedAt": "2026-12-07"
+          "accessedAt": "2027-01-01"
         },
         {
           "category": "food",
           "name": "ONS Shopping Prices Comparison Tool (영국 전체 평균 · 쌀·라면·외식·카페는 정적 추정치)",
           "url": "https://www.ons.gov.uk/economy/inflationandpriceindices/articles/shoppingpricescomparisontool/2023-05-03",
-          "accessedAt": "2026-12-08"
+          "accessedAt": "2027-01-01"
         }
       ]
     },
@@ -1297,12 +1297,12 @@
       "country": "CA",
       "currency": "CAD",
       "region": "na",
-      "lastUpdated": "2026-12-14",
+      "lastUpdated": "2027-01-01",
       "rent": {
-        "share": 655,
-        "studio": 1008,
-        "oneBed": 1200,
-        "twoBed": 1364
+        "share": 675,
+        "studio": 1038,
+        "oneBed": 1262,
+        "twoBed": 1443
       },
       "food": {
         "restaurantMeal": 19,
@@ -1361,7 +1361,7 @@
           "category": "rent",
           "name": "Adapted from Statistics Canada, Table 34-10-0133-01 (CMHC 평균 월세 · share 는 studio×0.65 추정)",
           "url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3410013301",
-          "accessedAt": "2026-09-16"
+          "accessedAt": "2027-01-01"
         },
         {
           "category": "food",
@@ -2357,12 +2357,12 @@
       "country": "CA",
       "currency": "CAD",
       "region": "na",
-      "lastUpdated": "2026-12-14",
+      "lastUpdated": "2027-01-01",
       "rent": {
-        "share": 971,
-        "studio": 1494,
-        "oneBed": 1761,
-        "twoBed": 2056
+        "share": 957,
+        "studio": 1472,
+        "oneBed": 1748,
+        "twoBed": 2047
       },
       "food": {
         "restaurantMeal": 21,
@@ -2427,7 +2427,7 @@
           "category": "rent",
           "name": "Adapted from Statistics Canada, Table 34-10-0133-01 (CMHC 평균 월세 · share 는 studio×0.65 추정)",
           "url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3410013301",
-          "accessedAt": "2026-09-16"
+          "accessedAt": "2027-01-01"
         },
         {
           "category": "food",
@@ -2446,12 +2446,12 @@
       "country": "CA",
       "currency": "CAD",
       "region": "na",
-      "lastUpdated": "2026-12-23",
+      "lastUpdated": "2027-01-01",
       "rent": {
-        "share": 1085,
-        "studio": 1669,
-        "oneBed": 1809,
-        "twoBed": 2367
+        "share": 1086,
+        "studio": 1670,
+        "oneBed": 1842,
+        "twoBed": 2420
       },
       "food": {
         "restaurantMeal": 22,
@@ -2516,7 +2516,7 @@
           "category": "rent",
           "name": "Adapted from Statistics Canada, Table 34-10-0133-01 (CMHC 평균 월세 · share 는 studio×0.65 추정)",
           "url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3410013301",
-          "accessedAt": "2026-09-16"
+          "accessedAt": "2027-01-01"
         },
         {
           "category": "food",
